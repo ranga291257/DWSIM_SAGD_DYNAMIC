@@ -1,0 +1,157 @@
+Property ID,Preferred name,Default unit,values
+lrv,LRV,eng_unit,1036
+urv,URV,eng_unit,1036
+eng_unit,Engineering unit,—,1036
+service,Service,—,488
+arrangement,Arrangement,—,259
+design_pressure,Design pressure,kPa(g),234
+operating_temperature,Operating temperature,°C,234
+operating_pressure,Operating pressure,kPa(g),234
+design_temperature,Design temperature,°C,234
+rated_power,Rated power,kW,94
+rated_flow,Rated flow,m³/h,77
+design_steam_rate,Design steam rate,m³/d CWE,47
+design_bitumen_rate,Design bitumen rate,bbl/d,41
+fluid_service,Fluid service,—,41
+supplied_as,Supplied as,—,22
+working_capacity,Working capacity,m³,13
+duty,Duty,MW,13
+dosing_rate,Dosing rate,L/h,8
+volume,Volume,m³,8
+rated_std_gas_flow,Rated standard gas flow,Sm³/h,6
+rated_mass_flow,Rated mass flow,t/h,6
+rated_gas_flow,Rated gas flow,Sm³/d,5
+rated_voltage,Rated voltage,kV,5
+rated_liquid_flow,Rated liquid flow,m³/d,3
+nominal_capacity,Nominal capacity,m³,3
+chemical,Chemical,—,2
+design_relief_load,Design relief load,t/h,2
+rated_solids_feed,Rated solids feed,t/d,2
+nps,NPS,—,1
+fired_duty,Fired duty,MW,1
+rated_steam_flow,Rated steam flow,t/h,1
+rated_oil_flow,Rated oil flow,m³/d,1
+cooling_class,Cooling class,—,1
+rated_feedwater_flow,Rated feedwater flow,t/h,1
+rated_air_mass_flow,Rated air mass flow,kg/h,1
+design_steam_quality,Design steam quality,%,0
+design_temperature_tube,Design temperature (tube),°C,0
+design_temperature_shell,Design temperature (shell),°C,0
+design_pressure_tube,Design pressure (tube),kPa(g),0
+autonomy,Autonomy,min,0
+body_size,Body size,NPS,0
+bed_volume,Bed volume,m³,0
+calibration_interval,Calibration interval,months,0
+compressor_type,Compressor type,—,0
+accuracy,Accuracy,—,0
+actuator_type,Actuator type,—,0
+aer_licence_line,AER licence line,—,0
+api610_type,API 610 type,—,0
+design_pressure_shell,Design pressure (shell),kPa(g),0
+crn,CRN,—,0
+datasheet_ref,Datasheet reference,—,0
+design_code,Design code,—,0
+criticality,Criticality,—,0
+corrosion_allowance,Corrosion allowance,mm,0
+d017_measurement_point,D017 measurement point,—,0
+fail_action,Fail action,—,0
+enclosure_rating,Enclosure rating,—,0
+ex_marking,Ex marking,—,0
+driver_type,Driver type,—,0
+ex_protection,Ex protection,—,0
+manufacturer,Manufacturer,—,0
+loop_number,Loop number,—,0
+lift_method,Lift method,—,0
+length,Length,m,0
+measurement_principle,Measurement principle,—,0
+media,Media,—,0
+material_of_construction,Material of construction,—,0
+mawp,MAWP,kPa(g),0
+model_number,Model number,—,0
+meter_type,Meter type,—,0
+motor_rated_power,Motor rated power,kW,0
+mop,MOP,kPa(g),0
+motor_voltage,Motor voltage,V,0
+npsh_available,NPSHa,m,0
+mdmt,MDMT,°C,0
+document_type,Document type,—,0
+flare_type,Flare type,—,0
+firmware_version,Firmware version,—,0
+function,Loop function,—,0
+fuel_type,Fuel type,—,0
+harmonic_mitigation,Harmonic mitigation,—,0
+hazardous_area,Hazardous area,—,0
+heat_transfer_area,Heat transfer area,m²,0
+function_letters,Function letters,—,0
+horizontal_length,Horizontal length,m,0
+impedance,Impedance,%,0
+inside_diameter,Inside diameter,mm,0
+inherent_characteristic,Inherent characteristic,—,0
+fan_motor_power,Fan motor power,kW,0
+filter_type,Filter type,—,0
+effective_date,Effective date,—,0
+discharge_pressure,Discharge pressure,kPa(g),0
+pressure_class,Pressure class,—,0
+positioner,Positioner,—,0
+platform,Platform,—,0
+pid_ref,P&ID reference,—,0
+phases,Phases,—,0
+partial_stroke_test,Partial stroke test,—,0
+pad_sor,Pad SOR,—,0
+overfill_category,Overfill category,—,0
+output_signal,Output signal,—,0
+orifice_letter,Orifice letter,—,0
+orientation,Orientation,—,0
+occupancy_type,Occupancy type,—,0
+number_of_fans,Number of fans,—,0
+number_of_stages,Number of stages,—,0
+npsh_required,NPSHr,m,0
+number_of_bays,Number of bays,—,0
+measured_variable,Measured variable,—,0
+rated_differential_head,Rated differential head,m,0
+rated_differential_pressure,Rated differential pressure,kPa,0
+rated_cv,Rated Cv,—,0
+proof_test_interval,Proof test interval,months,0
+proven_in_use,Proven in use,—,0
+rated_output_current,Rated output current,A,0
+rated_speed,Rated speed,rpm,0
+redundancy,Redundancy,—,0
+redundancy_suffix,Redundancy suffix,—,0
+relieving_capacity,Relieving capacity,kg/h,0
+prime_mover,Prime mover,—,0
+rated_current,Rated current,A,0
+pwht,PWHT,—,0
+process_connection,Process connection,—,0
+primary_voltage,Primary voltage,kV,0
+seal_flush_plan,Seal flush plan,—,0
+roof_type,Roof type,—,0
+revision,Revision,—,0
+resin_type,Resin type,—,0
+required_closure_time,Required closure time,s,0
+security_zone,Security zone,—,0
+security_level_target,Security level target,—,0
+seat_leakage_class,Seat leakage class,—,0
+short_circuit_rating,Short-circuit rating,kA,0
+sil_capability,SIL capability,—,0
+status,Status,—,0
+smokeless_capacity,Smokeless capacity,t/h,0
+stroke_time,Stroke time,s,0
+set_pressure,Set pressure,kPa(g),0
+setting_depth,Setting depth,m MD,0
+secondary_voltage,Secondary voltage,kV,0
+tema_type,TEMA type,—,0
+tan_tan_length,Tan-tan length,mm,0
+suction_pressure,Suction pressure,kPa(g),0
+train_suffix,Train suffix,—,0
+uwi,UWI,—,0
+valve_body_type,Valve body type,—,0
+turndown,Turndown,—,0
+unit,Unit number,—,0
+vector_group,Vector group,—,0
+variable_modifier,Variable modifier,—,0
+wall_thickness,Wall thickness,mm,0
+venting_basis,Venting basis,—,0
+water_to_steam_ratio,Water-to-steam ratio,—,0
+well_spacing,Well spacing,m,0
+wellhead_rating,Wellhead rating,—,0
+wetted_material,Wetted material,—,0

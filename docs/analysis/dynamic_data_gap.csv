@@ -1,0 +1,23 @@
+Dynamic model needs,Items,Have a value,Where
+Vessel and tank volume,60,31,volume / working_capacity on the design type
+Vessel hold-up per level span,60,44,INP_Inventory 'Holdup per 100 %' (most rows say assumed)
+Vessel diameter and length,60,0,"inside_diameter, tan_tan_length"
+Control valve Cv,216,0,rated_cv
+Control valve characteristic,216,0,inherent_characteristic
+Valve stroke time,298,0,stroke_time
+Valve fail action,1334,0,INP_Instrument_Index 'Fail action'
+Shutdown valve closure time,82,0,required_closure_time
+Pump head (curve or rated),108,0,rated_differential_head / pressure
+Pump rated flow,108,108,INP_Equipment 'Design capacity'
+Exchanger area or UA,26,0,heat_transfer_area
+Exchanger duty,26,26,INP_Equipment 'Design capacity' (MW)
+Pipeline length and diameter,31,0,"length, inside_diameter (only NPS ranges in Notes)"
+Controller tuning,376,33,INP_Inventory 'Lambda (min)' for level loops only
+Relief set pressure,-,0,set_pressure
+SIF process safety time,96,0,INP_SIF
+SIF safe state,96,0,INP_SIF
+SIF SIL assigned,96,0,INP_SIF (all 'TBD (LOPA)')
+Design pressure and temperature,488,391,INP_Equipment
+Instrument range,1037,1037,INP_Instruments
+Normal value,1037,1037,INP_Instruments
+Alarm or trip limit (any),1037,963,INP_Instruments

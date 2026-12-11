@@ -1,0 +1,35 @@
+# DWSIM_SAGD_DYNAMIC
+
+Dynamic (pressure-flow) simulator for the fictional Blue Star SAGD facility. Sister project of
+`D:\poc\dwsim_dynamic`, which proved the method on a gas well pad.
+
+**Status (2026-12-10): planning only.** No model has been built. The plan waits for the
+owner's answers to the questions in its section 9.
+
+## Read in this order
+
+1. `SAGD_DYNAMIC_PLAN.md`: the plan.
+2. `docs/WORKBOOK_ANALYSIS.md`: what the Blue Star workbook holds and what it lacks for
+   dynamic modelling.
+3. `docs/analysis/`: the survey tables behind the analysis.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `SAGD_DYNAMIC_PLAN.md` | Plan, revision 0 |
+| `docs/WORKBOOK_ANALYSIS.md` | Workbook analysis |
+| `docs/analysis/` | Generated survey tables and `summary.json` |
+| `register/BS_SAGD_Assets_Rev2_source_copy.xlsx` | Read-only copy of the source workbook, Rev2.4, taken 2026-12-10 (source commit `26f5c34`, SHA-256 starts `2336503e81ca8ccd`) |
+| `tools/workbook_survey.py` | Regenerates the survey: `python tools/workbook_survey.py` |
+| `out/` | Run outputs (empty) |
+
+## Rules
+
+1. `D:\mfactor\IntelX-onboarding\BS_SAGD_WIN11` is the source project. Never write there.
+2. The workbook copy in `register/` is a snapshot. Refresh it deliberately, then rerun the
+   survey.
+3. Never invent a tag or a value. Estimates are labelled with a basis and a confidence.
+4. Free DWSIM 10.3 only; local; DWSIM's own dynamic mode is not used.
+5. The data is synthetic. The source project sits in a MetaFactor repository; confirm ownership
+   before any result leaves this machine (plan, section 9 question 7).

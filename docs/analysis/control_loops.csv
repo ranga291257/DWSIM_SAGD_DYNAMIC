@@ -1,0 +1,377 @@
+Loop tag,Area,Unit,Equipment,Service,Final element / output,Units,Range low,Range high,Normal (design),LL / trip low,L,H,HH / trip high,final element kind
+PIC-1110,1,11,HDR-1101,Pad 1 steam header pressure,PV-1110,kPag,0,8000,5500,,4800,6200,,valve
+LIC-1101,1,11,V-1101,Pad 1 test separator level,LV-1101,%,0,100,50,10,25,75,90,valve
+PIC-1102,1,11,V-1101,Pad 1 test separator pressure,PV-1102,kPag,0,3000,1450,,1200,1700,,valve
+PIC-1210,1,12,HDR-1201,Pad 2 steam header pressure,PV-1210,kPag,0,8000,5500,,4800,6200,,valve
+LIC-1201,1,12,V-1201,Pad 2 test separator level,LV-1201,%,0,100,50,10,25,75,90,valve
+PIC-1202,1,12,V-1201,Pad 2 test separator pressure,PV-1202,kPag,0,3000,1450,,1200,1700,,valve
+PIC-1310,1,13,HDR-1301,Pad 3 steam header pressure,PV-1310,kPag,0,8000,5500,,4800,6200,,valve
+LIC-1301,1,13,V-1301,Pad 3 test separator level,LV-1301,%,0,100,50,10,25,75,90,valve
+PIC-1302,1,13,V-1301,Pad 3 test separator pressure,PV-1302,kPag,0,3000,1450,,1200,1700,,valve
+PIC-1410,1,14,HDR-1401,Pad 4 steam header pressure,PV-1410,kPag,0,8000,5500,,4800,6200,,valve
+LIC-1401,1,14,V-1401,Pad 4 test separator level,LV-1401,%,0,100,50,10,25,75,90,valve
+PIC-1402,1,14,V-1401,Pad 4 test separator pressure,PV-1402,kPag,0,3000,1450,,1200,1700,,valve
+PIC-1510,1,15,HDR-1501,Pad 5 steam header pressure,PV-1510,kPag,0,8000,5500,,4800,6200,,valve
+LIC-1501,1,15,V-1501,Pad 5 test separator level,LV-1501,%,0,100,50,10,25,75,90,valve
+PIC-1502,1,15,V-1501,Pad 5 test separator pressure,PV-1502,kPag,0,3000,1450,,1200,1700,,valve
+PIC-1610,1,16,HDR-1601,Pad 6 steam header pressure,PV-1610,kPag,0,8000,5500,,4800,6200,,valve
+LIC-1601,1,16,V-1601,Pad 6 test separator level,LV-1601,%,0,100,50,10,25,75,90,valve
+PIC-1602,1,16,V-1601,Pad 6 test separator pressure,PV-1602,kPag,0,3000,1450,,1200,1700,,valve
+FIC-1111,1,11,INJ-1101,Pad 1 pair 01 injector heel steam flow,FV-1111,t/h,0,12,6.14,,3.54,8.85,,valve
+FIC-1121,1,11,INJ-1101,Pad 1 pair 01 injector toe steam flow,FV-1121,t/h,0,12,5.67,,3.54,8.85,,valve
+TDIC-1161,1,11,PRD-1101,Pad 1 pair 01 producer subcool (Tsat(PT-1131) - TT-1161),SIC-1171 (cascade),°C,0,50,13.5,,5,30,,cascade / ratio
+SIC-1171,1,11,P-1101,Pad 1 pair 01 ESP speed,VFD-1101,Hz,0,70,47,,35,62,,speed (VFD)
+FIC-1112,1,11,INJ-1102,Pad 1 pair 02 injector heel steam flow,FV-1112,t/h,0,12,5.73,,3.3,8.26,,valve
+FIC-1122,1,11,INJ-1102,Pad 1 pair 02 injector toe steam flow,FV-1122,t/h,0,12,5.28,,3.3,8.26,,valve
+TDIC-1162,1,11,PRD-1102,Pad 1 pair 02 producer subcool (Tsat(PT-1132) - TT-1162),SIC-1172 (cascade),°C,0,50,14,,5,30,,cascade / ratio
+SIC-1172,1,11,P-1102,Pad 1 pair 02 ESP speed,VFD-1102,Hz,0,70,48,,35,62,,speed (VFD)
+FIC-1113,1,11,INJ-1103,Pad 1 pair 03 injector heel steam flow,FV-1113,t/h,0,12,5.96,,3.44,8.6,,valve
+FIC-1123,1,11,INJ-1103,Pad 1 pair 03 injector toe steam flow,FV-1123,t/h,0,12,5.5,,3.44,8.6,,valve
+TDIC-1163,1,11,PRD-1103,Pad 1 pair 03 producer subcool (Tsat(PT-1133) - TT-1163),SIC-1173 (cascade),°C,0,50,14.5,,5,30,,cascade / ratio
+SIC-1173,1,11,P-1103,Pad 1 pair 03 ESP speed,VFD-1103,Hz,0,70,49,,35,62,,speed (VFD)
+FIC-1114,1,11,INJ-1104,Pad 1 pair 04 injector heel steam flow,FV-1114,t/h,0,12,6.26,,3.61,9.02,,valve
+FIC-1124,1,11,INJ-1104,Pad 1 pair 04 injector toe steam flow,FV-1124,t/h,0,12,5.78,,3.61,9.02,,valve
+TDIC-1164,1,11,PRD-1104,Pad 1 pair 04 producer subcool (Tsat(PT-1134) - TT-1164),SIC-1174 (cascade),°C,0,50,15,,5,30,,cascade / ratio
+SIC-1174,1,11,P-1104,Pad 1 pair 04 ESP speed,VFD-1104,Hz,0,70,50,,35,62,,speed (VFD)
+FIC-1115,1,11,INJ-1105,Pad 1 pair 05 injector heel steam flow,FV-1115,t/h,0,12,5.61,,3.23,8.09,,valve
+FIC-1125,1,11,INJ-1105,Pad 1 pair 05 injector toe steam flow,FV-1125,t/h,0,12,5.18,,3.23,8.09,,valve
+TDIC-1165,1,11,PRD-1105,Pad 1 pair 05 producer subcool (Tsat(PT-1135) - TT-1165),SIC-1175 (cascade),°C,0,50,15.5,,5,30,,cascade / ratio
+SIC-1175,1,11,P-1105,Pad 1 pair 05 ESP speed,VFD-1105,Hz,0,70,51,,35,62,,speed (VFD)
+FIC-1116,1,11,INJ-1106,Pad 1 pair 06 injector heel steam flow,FV-1116,t/h,0,12,5.84,,3.37,8.43,,valve
+FIC-1126,1,11,INJ-1106,Pad 1 pair 06 injector toe steam flow,FV-1126,t/h,0,12,5.39,,3.37,8.43,,valve
+TDIC-1166,1,11,PRD-1106,Pad 1 pair 06 producer subcool (Tsat(PT-1136) - TT-1166),SIC-1176 (cascade),°C,0,50,16,,5,30,,cascade / ratio
+SIC-1176,1,11,P-1106,Pad 1 pair 06 ESP speed,VFD-1106,Hz,0,70,52,,35,62,,speed (VFD)
+FIC-1117,1,11,INJ-1107,Pad 1 pair 07 injector heel steam flow,FV-1117,t/h,0,12,6.02,,3.47,8.68,,valve
+FIC-1127,1,11,INJ-1107,Pad 1 pair 07 injector toe steam flow,FV-1127,t/h,0,12,5.56,,3.47,8.68,,valve
+TDIC-1167,1,11,PRD-1107,Pad 1 pair 07 producer subcool (Tsat(PT-1137) - TT-1167),SIC-1177 (cascade),°C,0,50,16.5,,5,30,,cascade / ratio
+SIC-1177,1,11,P-1107,Pad 1 pair 07 ESP speed,VFD-1107,Hz,0,70,53,,35,62,,speed (VFD)
+FIC-1118,1,11,INJ-1108,Pad 1 pair 08 injector heel steam flow,FV-1118,t/h,0,12,5.78,,3.34,8.34,,valve
+FIC-1128,1,11,INJ-1108,Pad 1 pair 08 injector toe steam flow,FV-1128,t/h,0,12,5.34,,3.34,8.34,,valve
+TDIC-1168,1,11,PRD-1108,Pad 1 pair 08 producer subcool (Tsat(PT-1138) - TT-1168),SIC-1178 (cascade),°C,0,50,13.5,,5,30,,cascade / ratio
+SIC-1178,1,11,P-1108,Pad 1 pair 08 ESP speed,VFD-1108,Hz,0,70,47,,35,62,,speed (VFD)
+FIC-1119,1,11,INJ-1109,Pad 1 pair 09 injector heel steam flow,FV-1119,t/h,0,12,5.78,,3.34,8.34,,valve
+FIC-1129,1,11,INJ-1109,Pad 1 pair 09 injector toe steam flow,FV-1129,t/h,0,12,5.34,,3.34,8.34,,valve
+TDIC-1169,1,11,PRD-1109,Pad 1 pair 09 producer subcool (Tsat(PT-1139) - TT-1169),SIC-1179 (cascade),°C,0,50,14,,5,30,,cascade / ratio
+SIC-1179,1,11,P-1109,Pad 1 pair 09 ESP speed,VFD-1109,Hz,0,70,48,,35,62,,speed (VFD)
+FIC-1211,1,12,INJ-1201,Pad 2 pair 01 injector heel steam flow,FV-1211,t/h,0,12,6.07,,3.5,8.76,,valve
+FIC-1221,1,12,INJ-1201,Pad 2 pair 01 injector toe steam flow,FV-1221,t/h,0,12,5.61,,3.5,8.76,,valve
+TDIC-1261,1,12,PRD-1201,Pad 2 pair 01 producer subcool (Tsat(PT-1231) - TT-1261),SIC-1271 (cascade),°C,0,50,14.5,,5,30,,cascade / ratio
+SIC-1271,1,12,P-1201,Pad 2 pair 01 ESP speed,VFD-1201,Hz,0,70,49,,35,62,,speed (VFD)
+FIC-1212,1,12,INJ-1202,Pad 2 pair 02 injector heel steam flow,FV-1212,t/h,0,12,5.66,,3.27,8.17,,valve
+FIC-1222,1,12,INJ-1202,Pad 2 pair 02 injector toe steam flow,FV-1222,t/h,0,12,5.23,,3.27,8.17,,valve
+TDIC-1262,1,12,PRD-1202,Pad 2 pair 02 producer subcool (Tsat(PT-1232) - TT-1262),SIC-1272 (cascade),°C,0,50,15,,5,30,,cascade / ratio
+SIC-1272,1,12,P-1202,Pad 2 pair 02 ESP speed,VFD-1202,Hz,0,70,50,,35,62,,speed (VFD)
+FIC-1213,1,12,INJ-1203,Pad 2 pair 03 injector heel steam flow,FV-1213,t/h,0,12,5.9,,3.4,8.51,,valve
+FIC-1223,1,12,INJ-1203,Pad 2 pair 03 injector toe steam flow,FV-1223,t/h,0,12,5.44,,3.4,8.51,,valve
+TDIC-1263,1,12,PRD-1203,Pad 2 pair 03 producer subcool (Tsat(PT-1233) - TT-1263),SIC-1273 (cascade),°C,0,50,15.5,,5,30,,cascade / ratio
+SIC-1273,1,12,P-1203,Pad 2 pair 03 ESP speed,VFD-1203,Hz,0,70,51,,35,62,,speed (VFD)
+FIC-1214,1,12,INJ-1204,Pad 2 pair 04 injector heel steam flow,FV-1214,t/h,0,12,6.19,,3.57,8.93,,valve
+FIC-1224,1,12,INJ-1204,Pad 2 pair 04 injector toe steam flow,FV-1224,t/h,0,12,5.71,,3.57,8.93,,valve
+TDIC-1264,1,12,PRD-1204,Pad 2 pair 04 producer subcool (Tsat(PT-1234) - TT-1264),SIC-1274 (cascade),°C,0,50,16,,5,30,,cascade / ratio
+SIC-1274,1,12,P-1204,Pad 2 pair 04 ESP speed,VFD-1204,Hz,0,70,52,,35,62,,speed (VFD)
+FIC-1215,1,12,INJ-1205,Pad 2 pair 05 injector heel steam flow,FV-1215,t/h,0,12,5.55,,3.2,8,,valve
+FIC-1225,1,12,INJ-1205,Pad 2 pair 05 injector toe steam flow,FV-1225,t/h,0,12,5.12,,3.2,8,,valve
+TDIC-1265,1,12,PRD-1205,Pad 2 pair 05 producer subcool (Tsat(PT-1235) - TT-1265),SIC-1275 (cascade),°C,0,50,16.5,,5,30,,cascade / ratio
+SIC-1275,1,12,P-1205,Pad 2 pair 05 ESP speed,VFD-1205,Hz,0,70,53,,35,62,,speed (VFD)
+FIC-1216,1,12,INJ-1206,Pad 2 pair 06 injector heel steam flow,FV-1216,t/h,0,12,5.78,,3.33,8.34,,valve
+FIC-1226,1,12,INJ-1206,Pad 2 pair 06 injector toe steam flow,FV-1226,t/h,0,12,5.34,,3.33,8.34,,valve
+TDIC-1266,1,12,PRD-1206,Pad 2 pair 06 producer subcool (Tsat(PT-1236) - TT-1266),SIC-1276 (cascade),°C,0,50,13.5,,5,30,,cascade / ratio
+SIC-1276,1,12,P-1206,Pad 2 pair 06 ESP speed,VFD-1206,Hz,0,70,47,,35,62,,speed (VFD)
+FIC-1217,1,12,INJ-1207,Pad 2 pair 07 injector heel steam flow,FV-1217,t/h,0,12,5.96,,3.44,8.59,,valve
+FIC-1227,1,12,INJ-1207,Pad 2 pair 07 injector toe steam flow,FV-1227,t/h,0,12,5.5,,3.44,8.59,,valve
+TDIC-1267,1,12,PRD-1207,Pad 2 pair 07 producer subcool (Tsat(PT-1237) - TT-1267),SIC-1277 (cascade),°C,0,50,14,,5,30,,cascade / ratio
+SIC-1277,1,12,P-1207,Pad 2 pair 07 ESP speed,VFD-1207,Hz,0,70,48,,35,62,,speed (VFD)
+FIC-1218,1,12,INJ-1208,Pad 2 pair 08 injector heel steam flow,FV-1218,t/h,0,12,5.72,,3.3,8.25,,valve
+FIC-1228,1,12,INJ-1208,Pad 2 pair 08 injector toe steam flow,FV-1228,t/h,0,12,5.28,,3.3,8.25,,valve
+TDIC-1268,1,12,PRD-1208,Pad 2 pair 08 producer subcool (Tsat(PT-1238) - TT-1268),SIC-1278 (cascade),°C,0,50,14.5,,5,30,,cascade / ratio
+SIC-1278,1,12,P-1208,Pad 2 pair 08 ESP speed,VFD-1208,Hz,0,70,49,,35,62,,speed (VFD)
+FIC-1219,1,12,INJ-1209,Pad 2 pair 09 injector heel steam flow,FV-1219,t/h,0,12,5.72,,3.3,8.25,,valve
+FIC-1229,1,12,INJ-1209,Pad 2 pair 09 injector toe steam flow,FV-1229,t/h,0,12,5.28,,3.3,8.25,,valve
+TDIC-1269,1,12,PRD-1209,Pad 2 pair 09 producer subcool (Tsat(PT-1239) - TT-1269),SIC-1279 (cascade),°C,0,50,15,,5,30,,cascade / ratio
+SIC-1279,1,12,P-1209,Pad 2 pair 09 ESP speed,VFD-1209,Hz,0,70,50,,35,62,,speed (VFD)
+FIC-1311,1,13,INJ-1301,Pad 3 pair 01 injector heel steam flow,FV-1311,t/h,0,12,6,,3.46,8.65,,valve
+FIC-1321,1,13,INJ-1301,Pad 3 pair 01 injector toe steam flow,FV-1321,t/h,0,12,5.54,,3.46,8.65,,valve
+TDIC-1361,1,13,PRD-1301,Pad 3 pair 01 producer subcool (Tsat(PT-1331) - TT-1361),SIC-1371 (cascade),°C,0,50,15.5,,5,30,,cascade / ratio
+SIC-1371,1,13,P-1301,Pad 3 pair 01 ESP speed,VFD-1301,Hz,0,70,51,,35,62,,speed (VFD)
+FIC-1312,1,13,INJ-1302,Pad 3 pair 02 injector heel steam flow,FV-1312,t/h,0,12,5.6,,3.23,8.07,,valve
+FIC-1322,1,13,INJ-1302,Pad 3 pair 02 injector toe steam flow,FV-1322,t/h,0,12,5.17,,3.23,8.07,,valve
+TDIC-1362,1,13,PRD-1302,Pad 3 pair 02 producer subcool (Tsat(PT-1332) - TT-1362),SIC-1372 (cascade),°C,0,50,16,,5,30,,cascade / ratio
+SIC-1372,1,13,P-1302,Pad 3 pair 02 ESP speed,VFD-1302,Hz,0,70,52,,35,62,,speed (VFD)
+FIC-1313,1,13,INJ-1303,Pad 3 pair 03 injector heel steam flow,FV-1313,t/h,0,12,5.83,,3.36,8.41,,valve
+FIC-1323,1,13,INJ-1303,Pad 3 pair 03 injector toe steam flow,FV-1323,t/h,0,12,5.38,,3.36,8.41,,valve
+TDIC-1363,1,13,PRD-1303,Pad 3 pair 03 producer subcool (Tsat(PT-1333) - TT-1363),SIC-1373 (cascade),°C,0,50,16.5,,5,30,,cascade / ratio
+SIC-1373,1,13,P-1303,Pad 3 pair 03 ESP speed,VFD-1303,Hz,0,70,53,,35,62,,speed (VFD)
+FIC-1314,1,13,INJ-1304,Pad 3 pair 04 injector heel steam flow,FV-1314,t/h,0,12,6.12,,3.53,8.82,,valve
+FIC-1324,1,13,INJ-1304,Pad 3 pair 04 injector toe steam flow,FV-1324,t/h,0,12,5.65,,3.53,8.82,,valve
+TDIC-1364,1,13,PRD-1304,Pad 3 pair 04 producer subcool (Tsat(PT-1334) - TT-1364),SIC-1374 (cascade),°C,0,50,13.5,,5,30,,cascade / ratio
+SIC-1374,1,13,P-1304,Pad 3 pair 04 ESP speed,VFD-1304,Hz,0,70,47,,35,62,,speed (VFD)
+FIC-1315,1,13,INJ-1305,Pad 3 pair 05 injector heel steam flow,FV-1315,t/h,0,12,5.48,,3.16,7.91,,valve
+FIC-1325,1,13,INJ-1305,Pad 3 pair 05 injector toe steam flow,FV-1325,t/h,0,12,5.06,,3.16,7.91,,valve
+TDIC-1365,1,13,PRD-1305,Pad 3 pair 05 producer subcool (Tsat(PT-1335) - TT-1365),SIC-1375 (cascade),°C,0,50,14,,5,30,,cascade / ratio
+SIC-1375,1,13,P-1305,Pad 3 pair 05 ESP speed,VFD-1305,Hz,0,70,48,,35,62,,speed (VFD)
+FIC-1316,1,13,INJ-1306,Pad 3 pair 06 injector heel steam flow,FV-1316,t/h,0,12,5.71,,3.3,8.24,,valve
+FIC-1326,1,13,INJ-1306,Pad 3 pair 06 injector toe steam flow,FV-1326,t/h,0,12,5.27,,3.3,8.24,,valve
+TDIC-1366,1,13,PRD-1306,Pad 3 pair 06 producer subcool (Tsat(PT-1336) - TT-1366),SIC-1376 (cascade),°C,0,50,14.5,,5,30,,cascade / ratio
+SIC-1376,1,13,P-1306,Pad 3 pair 06 ESP speed,VFD-1306,Hz,0,70,49,,35,62,,speed (VFD)
+FIC-1317,1,13,INJ-1307,Pad 3 pair 07 injector heel steam flow,FV-1317,t/h,0,12,5.89,,3.4,8.49,,valve
+FIC-1327,1,13,INJ-1307,Pad 3 pair 07 injector toe steam flow,FV-1327,t/h,0,12,5.43,,3.4,8.49,,valve
+TDIC-1367,1,13,PRD-1307,Pad 3 pair 07 producer subcool (Tsat(PT-1337) - TT-1367),SIC-1377 (cascade),°C,0,50,15,,5,30,,cascade / ratio
+SIC-1377,1,13,P-1307,Pad 3 pair 07 ESP speed,VFD-1307,Hz,0,70,50,,35,62,,speed (VFD)
+FIC-1318,1,13,INJ-1308,Pad 3 pair 08 injector heel steam flow,FV-1318,t/h,0,12,5.65,,3.26,8.16,,valve
+FIC-1328,1,13,INJ-1308,Pad 3 pair 08 injector toe steam flow,FV-1328,t/h,0,12,5.22,,3.26,8.16,,valve
+TDIC-1368,1,13,PRD-1308,Pad 3 pair 08 producer subcool (Tsat(PT-1338) - TT-1368),SIC-1378 (cascade),°C,0,50,15.5,,5,30,,cascade / ratio
+SIC-1378,1,13,P-1308,Pad 3 pair 08 ESP speed,VFD-1308,Hz,0,70,51,,35,62,,speed (VFD)
+FIC-1319,1,13,INJ-1309,Pad 3 pair 09 injector heel steam flow,FV-1319,t/h,0,12,5.65,,3.26,8.16,,valve
+FIC-1329,1,13,INJ-1309,Pad 3 pair 09 injector toe steam flow,FV-1329,t/h,0,12,5.22,,3.26,8.16,,valve
+TDIC-1369,1,13,PRD-1309,Pad 3 pair 09 producer subcool (Tsat(PT-1339) - TT-1369),SIC-1379 (cascade),°C,0,50,16,,5,30,,cascade / ratio
+SIC-1379,1,13,P-1309,Pad 3 pair 09 ESP speed,VFD-1309,Hz,0,70,52,,35,62,,speed (VFD)
+FIC-1411,1,14,INJ-1401,Pad 4 pair 01 injector heel steam flow,FV-1411,t/h,0,12,5.96,,3.44,8.6,,valve
+FIC-1421,1,14,INJ-1401,Pad 4 pair 01 injector toe steam flow,FV-1421,t/h,0,12,5.5,,3.44,8.6,,valve
+TDIC-1461,1,14,PRD-1401,Pad 4 pair 01 producer subcool (Tsat(PT-1431) - TT-1461),SIC-1471 (cascade),°C,0,50,16.5,,5,30,,cascade / ratio
+SIC-1471,1,14,P-1401,Pad 4 pair 01 ESP speed,VFD-1401,Hz,0,70,53,,35,62,,speed (VFD)
+FIC-1412,1,14,INJ-1402,Pad 4 pair 02 injector heel steam flow,FV-1412,t/h,0,12,5.56,,3.21,8.02,,valve
+FIC-1422,1,14,INJ-1402,Pad 4 pair 02 injector toe steam flow,FV-1422,t/h,0,12,5.13,,3.21,8.02,,valve
+TDIC-1462,1,14,PRD-1402,Pad 4 pair 02 producer subcool (Tsat(PT-1432) - TT-1462),SIC-1472 (cascade),°C,0,50,13.5,,5,30,,cascade / ratio
+SIC-1472,1,14,P-1402,Pad 4 pair 02 ESP speed,VFD-1402,Hz,0,70,47,,35,62,,speed (VFD)
+FIC-1413,1,14,INJ-1403,Pad 4 pair 03 injector heel steam flow,FV-1413,t/h,0,12,5.79,,3.34,8.35,,valve
+FIC-1423,1,14,INJ-1403,Pad 4 pair 03 injector toe steam flow,FV-1423,t/h,0,12,5.34,,3.34,8.35,,valve
+TDIC-1463,1,14,PRD-1403,Pad 4 pair 03 producer subcool (Tsat(PT-1433) - TT-1463),SIC-1473 (cascade),°C,0,50,14,,5,30,,cascade / ratio
+SIC-1473,1,14,P-1403,Pad 4 pair 03 ESP speed,VFD-1403,Hz,0,70,48,,35,62,,speed (VFD)
+FIC-1414,1,14,INJ-1404,Pad 4 pair 04 injector heel steam flow,FV-1414,t/h,0,12,6.08,,3.51,8.76,,valve
+FIC-1424,1,14,INJ-1404,Pad 4 pair 04 injector toe steam flow,FV-1424,t/h,0,12,5.61,,3.51,8.76,,valve
+TDIC-1464,1,14,PRD-1404,Pad 4 pair 04 producer subcool (Tsat(PT-1434) - TT-1464),SIC-1474 (cascade),°C,0,50,14.5,,5,30,,cascade / ratio
+SIC-1474,1,14,P-1404,Pad 4 pair 04 ESP speed,VFD-1404,Hz,0,70,49,,35,62,,speed (VFD)
+FIC-1415,1,14,INJ-1405,Pad 4 pair 05 injector heel steam flow,FV-1415,t/h,0,12,5.45,,3.14,7.85,,valve
+FIC-1425,1,14,INJ-1405,Pad 4 pair 05 injector toe steam flow,FV-1425,t/h,0,12,5.03,,3.14,7.85,,valve
+TDIC-1465,1,14,PRD-1405,Pad 4 pair 05 producer subcool (Tsat(PT-1435) - TT-1465),SIC-1475 (cascade),°C,0,50,15,,5,30,,cascade / ratio
+SIC-1475,1,14,P-1405,Pad 4 pair 05 ESP speed,VFD-1405,Hz,0,70,50,,35,62,,speed (VFD)
+FIC-1416,1,14,INJ-1406,Pad 4 pair 06 injector heel steam flow,FV-1416,t/h,0,12,5.67,,3.27,8.18,,valve
+FIC-1426,1,14,INJ-1406,Pad 4 pair 06 injector toe steam flow,FV-1426,t/h,0,12,5.24,,3.27,8.18,,valve
+TDIC-1466,1,14,PRD-1406,Pad 4 pair 06 producer subcool (Tsat(PT-1436) - TT-1466),SIC-1476 (cascade),°C,0,50,15.5,,5,30,,cascade / ratio
+SIC-1476,1,14,P-1406,Pad 4 pair 06 ESP speed,VFD-1406,Hz,0,70,51,,35,62,,speed (VFD)
+FIC-1417,1,14,INJ-1407,Pad 4 pair 07 injector heel steam flow,FV-1417,t/h,0,12,5.85,,3.37,8.43,,valve
+FIC-1427,1,14,INJ-1407,Pad 4 pair 07 injector toe steam flow,FV-1427,t/h,0,12,5.4,,3.37,8.43,,valve
+TDIC-1467,1,14,PRD-1407,Pad 4 pair 07 producer subcool (Tsat(PT-1437) - TT-1467),SIC-1477 (cascade),°C,0,50,16,,5,30,,cascade / ratio
+SIC-1477,1,14,P-1407,Pad 4 pair 07 ESP speed,VFD-1407,Hz,0,70,52,,35,62,,speed (VFD)
+FIC-1418,1,14,INJ-1408,Pad 4 pair 08 injector heel steam flow,FV-1418,t/h,0,12,5.62,,3.24,8.1,,valve
+FIC-1428,1,14,INJ-1408,Pad 4 pair 08 injector toe steam flow,FV-1428,t/h,0,12,5.18,,3.24,8.1,,valve
+TDIC-1468,1,14,PRD-1408,Pad 4 pair 08 producer subcool (Tsat(PT-1438) - TT-1468),SIC-1478 (cascade),°C,0,50,16.5,,5,30,,cascade / ratio
+SIC-1478,1,14,P-1408,Pad 4 pair 08 ESP speed,VFD-1408,Hz,0,70,53,,35,62,,speed (VFD)
+FIC-1419,1,14,INJ-1409,Pad 4 pair 09 injector heel steam flow,FV-1419,t/h,0,12,5.62,,3.24,8.1,,valve
+FIC-1429,1,14,INJ-1409,Pad 4 pair 09 injector toe steam flow,FV-1429,t/h,0,12,5.18,,3.24,8.1,,valve
+TDIC-1469,1,14,PRD-1409,Pad 4 pair 09 producer subcool (Tsat(PT-1439) - TT-1469),SIC-1479 (cascade),°C,0,50,13.5,,5,30,,cascade / ratio
+SIC-1479,1,14,P-1409,Pad 4 pair 09 ESP speed,VFD-1409,Hz,0,70,47,,35,62,,speed (VFD)
+FIC-1511,1,15,INJ-1501,Pad 5 pair 01 injector heel steam flow,FV-1511,t/h,0,12,5.87,,3.39,8.47,,valve
+FIC-1521,1,15,INJ-1501,Pad 5 pair 01 injector toe steam flow,FV-1521,t/h,0,12,5.42,,3.39,8.47,,valve
+TDIC-1561,1,15,PRD-1501,Pad 5 pair 01 producer subcool (Tsat(PT-1531) - TT-1561),SIC-1571 (cascade),°C,0,50,14,,5,30,,cascade / ratio
+SIC-1571,1,15,P-1501,Pad 5 pair 01 ESP speed,VFD-1501,Hz,0,70,48,,35,62,,speed (VFD)
+FIC-1512,1,15,INJ-1502,Pad 5 pair 02 injector heel steam flow,FV-1512,t/h,0,12,5.48,,3.16,7.9,,valve
+FIC-1522,1,15,INJ-1502,Pad 5 pair 02 injector toe steam flow,FV-1522,t/h,0,12,5.06,,3.16,7.9,,valve
+TDIC-1562,1,15,PRD-1502,Pad 5 pair 02 producer subcool (Tsat(PT-1532) - TT-1562),SIC-1572 (cascade),°C,0,50,14.5,,5,30,,cascade / ratio
+SIC-1572,1,15,P-1502,Pad 5 pair 02 ESP speed,VFD-1502,Hz,0,70,49,,35,62,,speed (VFD)
+FIC-1513,1,15,INJ-1503,Pad 5 pair 03 injector heel steam flow,FV-1513,t/h,0,12,5.7,,3.29,8.23,,valve
+FIC-1523,1,15,INJ-1503,Pad 5 pair 03 injector toe steam flow,FV-1523,t/h,0,12,5.26,,3.29,8.23,,valve
+TDIC-1563,1,15,PRD-1503,Pad 5 pair 03 producer subcool (Tsat(PT-1533) - TT-1563),SIC-1573 (cascade),°C,0,50,15,,5,30,,cascade / ratio
+SIC-1573,1,15,P-1503,Pad 5 pair 03 ESP speed,VFD-1503,Hz,0,70,50,,35,62,,speed (VFD)
+FIC-1514,1,15,INJ-1504,Pad 5 pair 04 injector heel steam flow,FV-1514,t/h,0,12,5.99,,3.45,8.63,,valve
+FIC-1524,1,15,INJ-1504,Pad 5 pair 04 injector toe steam flow,FV-1524,t/h,0,12,5.53,,3.45,8.63,,valve
+TDIC-1564,1,15,PRD-1504,Pad 5 pair 04 producer subcool (Tsat(PT-1534) - TT-1564),SIC-1574 (cascade),°C,0,50,15.5,,5,30,,cascade / ratio
+SIC-1574,1,15,P-1504,Pad 5 pair 04 ESP speed,VFD-1504,Hz,0,70,51,,35,62,,speed (VFD)
+FIC-1515,1,15,INJ-1505,Pad 5 pair 05 injector heel steam flow,FV-1515,t/h,0,12,5.36,,3.1,7.74,,valve
+FIC-1525,1,15,INJ-1505,Pad 5 pair 05 injector toe steam flow,FV-1525,t/h,0,12,4.95,,3.1,7.74,,valve
+TDIC-1565,1,15,PRD-1505,Pad 5 pair 05 producer subcool (Tsat(PT-1535) - TT-1565),SIC-1575 (cascade),°C,0,50,16,,5,30,,cascade / ratio
+SIC-1575,1,15,P-1505,Pad 5 pair 05 ESP speed,VFD-1505,Hz,0,70,52,,35,62,,speed (VFD)
+FIC-1516,1,15,INJ-1506,Pad 5 pair 06 injector heel steam flow,FV-1516,t/h,0,12,5.59,,3.23,8.06,,valve
+FIC-1526,1,15,INJ-1506,Pad 5 pair 06 injector toe steam flow,FV-1526,t/h,0,12,5.16,,3.23,8.06,,valve
+TDIC-1566,1,15,PRD-1506,Pad 5 pair 06 producer subcool (Tsat(PT-1536) - TT-1566),SIC-1576 (cascade),°C,0,50,16.5,,5,30,,cascade / ratio
+SIC-1576,1,15,P-1506,Pad 5 pair 06 ESP speed,VFD-1506,Hz,0,70,53,,35,62,,speed (VFD)
+FIC-1517,1,15,INJ-1507,Pad 5 pair 07 injector heel steam flow,FV-1517,t/h,0,12,5.76,,3.32,8.31,,valve
+FIC-1527,1,15,INJ-1507,Pad 5 pair 07 injector toe steam flow,FV-1527,t/h,0,12,5.32,,3.32,8.31,,valve
+TDIC-1567,1,15,PRD-1507,Pad 5 pair 07 producer subcool (Tsat(PT-1537) - TT-1567),SIC-1577 (cascade),°C,0,50,13.5,,5,30,,cascade / ratio
+SIC-1577,1,15,P-1507,Pad 5 pair 07 ESP speed,VFD-1507,Hz,0,70,47,,35,62,,speed (VFD)
+FIC-1518,1,15,INJ-1508,Pad 5 pair 08 injector heel steam flow,FV-1518,t/h,0,12,5.53,,3.19,7.98,,valve
+FIC-1528,1,15,INJ-1508,Pad 5 pair 08 injector toe steam flow,FV-1528,t/h,0,12,5.11,,3.19,7.98,,valve
+TDIC-1568,1,15,PRD-1508,Pad 5 pair 08 producer subcool (Tsat(PT-1538) - TT-1568),SIC-1578 (cascade),°C,0,50,14,,5,30,,cascade / ratio
+SIC-1578,1,15,P-1508,Pad 5 pair 08 ESP speed,VFD-1508,Hz,0,70,48,,35,62,,speed (VFD)
+FIC-1519,1,15,INJ-1509,Pad 5 pair 09 injector heel steam flow,FV-1519,t/h,0,12,5.53,,3.19,7.98,,valve
+FIC-1529,1,15,INJ-1509,Pad 5 pair 09 injector toe steam flow,FV-1529,t/h,0,12,5.11,,3.19,7.98,,valve
+TDIC-1569,1,15,PRD-1509,Pad 5 pair 09 producer subcool (Tsat(PT-1539) - TT-1569),SIC-1579 (cascade),°C,0,50,14.5,,5,30,,cascade / ratio
+SIC-1579,1,15,P-1509,Pad 5 pair 09 ESP speed,VFD-1509,Hz,0,70,49,,35,62,,speed (VFD)
+FIC-1611,1,16,INJ-1601,Pad 6 pair 01 injector heel steam flow,FV-1611,t/h,0,12,5.78,,3.33,8.34,,valve
+FIC-1621,1,16,INJ-1601,Pad 6 pair 01 injector toe steam flow,FV-1621,t/h,0,12,5.33,,3.33,8.34,,valve
+TDIC-1661,1,16,PRD-1601,Pad 6 pair 01 producer subcool (Tsat(PT-1631) - TT-1661),SIC-1671 (cascade),°C,0,50,15,,5,30,,cascade / ratio
+SIC-1671,1,16,P-1601,Pad 6 pair 01 ESP speed,VFD-1601,Hz,0,70,50,,35,62,,speed (VFD)
+FIC-1612,1,16,INJ-1602,Pad 6 pair 02 injector heel steam flow,FV-1612,t/h,0,12,5.39,,3.11,7.77,,valve
+FIC-1622,1,16,INJ-1602,Pad 6 pair 02 injector toe steam flow,FV-1622,t/h,0,12,4.98,,3.11,7.77,,valve
+TDIC-1662,1,16,PRD-1602,Pad 6 pair 02 producer subcool (Tsat(PT-1632) - TT-1662),SIC-1672 (cascade),°C,0,50,15.5,,5,30,,cascade / ratio
+SIC-1672,1,16,P-1602,Pad 6 pair 02 ESP speed,VFD-1602,Hz,0,70,51,,35,62,,speed (VFD)
+FIC-1613,1,16,INJ-1603,Pad 6 pair 03 injector heel steam flow,FV-1613,t/h,0,12,5.61,,3.24,8.1,,valve
+FIC-1623,1,16,INJ-1603,Pad 6 pair 03 injector toe steam flow,FV-1623,t/h,0,12,5.18,,3.24,8.1,,valve
+TDIC-1663,1,16,PRD-1603,Pad 6 pair 03 producer subcool (Tsat(PT-1633) - TT-1663),SIC-1673 (cascade),°C,0,50,16,,5,30,,cascade / ratio
+SIC-1673,1,16,P-1603,Pad 6 pair 03 ESP speed,VFD-1603,Hz,0,70,52,,35,62,,speed (VFD)
+FIC-1614,1,16,INJ-1604,Pad 6 pair 04 injector heel steam flow,FV-1614,t/h,0,12,5.89,,3.4,8.5,,valve
+FIC-1624,1,16,INJ-1604,Pad 6 pair 04 injector toe steam flow,FV-1624,t/h,0,12,5.44,,3.4,8.5,,valve
+TDIC-1664,1,16,PRD-1604,Pad 6 pair 04 producer subcool (Tsat(PT-1634) - TT-1664),SIC-1674 (cascade),°C,0,50,16.5,,5,30,,cascade / ratio
+SIC-1674,1,16,P-1604,Pad 6 pair 04 ESP speed,VFD-1604,Hz,0,70,53,,35,62,,speed (VFD)
+FIC-1615,1,16,INJ-1605,Pad 6 pair 05 injector heel steam flow,FV-1615,t/h,0,12,5.28,,3.05,7.61,,valve
+FIC-1625,1,16,INJ-1605,Pad 6 pair 05 injector toe steam flow,FV-1625,t/h,0,12,4.87,,3.05,7.61,,valve
+TDIC-1665,1,16,PRD-1605,Pad 6 pair 05 producer subcool (Tsat(PT-1635) - TT-1665),SIC-1675 (cascade),°C,0,50,13.5,,5,30,,cascade / ratio
+SIC-1675,1,16,P-1605,Pad 6 pair 05 ESP speed,VFD-1605,Hz,0,70,47,,35,62,,speed (VFD)
+FIC-1616,1,16,INJ-1606,Pad 6 pair 06 injector heel steam flow,FV-1616,t/h,0,12,5.5,,3.17,7.93,,valve
+FIC-1626,1,16,INJ-1606,Pad 6 pair 06 injector toe steam flow,FV-1626,t/h,0,12,5.08,,3.17,7.93,,valve
+TDIC-1666,1,16,PRD-1606,Pad 6 pair 06 producer subcool (Tsat(PT-1636) - TT-1666),SIC-1676 (cascade),°C,0,50,14,,5,30,,cascade / ratio
+SIC-1676,1,16,P-1606,Pad 6 pair 06 ESP speed,VFD-1606,Hz,0,70,48,,35,62,,speed (VFD)
+FIC-1617,1,16,INJ-1607,Pad 6 pair 07 injector heel steam flow,FV-1617,t/h,0,12,5.67,,3.27,8.18,,valve
+FIC-1627,1,16,INJ-1607,Pad 6 pair 07 injector toe steam flow,FV-1627,t/h,0,12,5.23,,3.27,8.18,,valve
+TDIC-1667,1,16,PRD-1607,Pad 6 pair 07 producer subcool (Tsat(PT-1637) - TT-1667),SIC-1677 (cascade),°C,0,50,14.5,,5,30,,cascade / ratio
+SIC-1677,1,16,P-1607,Pad 6 pair 07 ESP speed,VFD-1607,Hz,0,70,49,,35,62,,speed (VFD)
+FIC-1618,1,16,INJ-1608,Pad 6 pair 08 injector heel steam flow,FV-1618,t/h,0,12,5.45,,3.14,7.85,,valve
+FIC-1628,1,16,INJ-1608,Pad 6 pair 08 injector toe steam flow,FV-1628,t/h,0,12,5.03,,3.14,7.85,,valve
+TDIC-1668,1,16,PRD-1608,Pad 6 pair 08 producer subcool (Tsat(PT-1638) - TT-1668),SIC-1678 (cascade),°C,0,50,15,,5,30,,cascade / ratio
+SIC-1678,1,16,P-1608,Pad 6 pair 08 ESP speed,VFD-1608,Hz,0,70,50,,35,62,,speed (VFD)
+FIC-1619,1,16,INJ-1609,Pad 6 pair 09 injector heel steam flow,FV-1619,t/h,0,12,5.45,,3.14,7.85,,valve
+FIC-1629,1,16,INJ-1609,Pad 6 pair 09 injector toe steam flow,FV-1629,t/h,0,12,5.03,,3.14,7.85,,valve
+TDIC-1669,1,16,PRD-1609,Pad 6 pair 09 producer subcool (Tsat(PT-1639) - TT-1669),SIC-1679 (cascade),°C,0,50,15.5,,5,30,,cascade / ratio
+SIC-1679,1,16,P-1609,Pad 6 pair 09 ESP speed,VFD-1609,Hz,0,70,51,,35,62,,speed (VFD)
+PIC-2102,2,21,V-2101,Inlet separator pressure,PV-2102,kPag,0,2000,1000,,800,1200,,valve
+LIC-2103,2,21,V-2101,Inlet separator level,LV-2103,%,0,100,50,10,25,75,90,valve
+TIC-2110,2,21,E-2102A,FWKO inlet temperature (E-2102 bypass),TV-2110,°C,0,200,130,,120,140,,valve
+TIC-2112,2,21,EA-2103,Produced vapour cooler outlet temperature,SY-2112 (fan VFD),°C,0,200,60,,,80,,speed (VFD)
+LIC-2113,2,21,V-2104,Produced gas KO drum level,LV-2113,%,0,100,30,,10,70,90,valve
+LIC-2202A,2,22,V-2201A,FWKO A oil-water interface level,LV-2202A,%,0,100,45,15,30,60,80,valve
+LIC-2203A,2,22,V-2201A,FWKO A oil level,LV-2203A,%,0,100,60,20,35,80,90,valve
+PIC-2204A,2,22,V-2201A,FWKO A pressure,PV-2204A,kPag,0,1200,650,,500,800,,valve
+LIC-2202B,2,22,V-2201B,FWKO B oil-water interface level,LV-2202B,%,0,100,45,15,30,60,80,valve
+LIC-2203B,2,22,V-2201B,FWKO B oil level,LV-2203B,%,0,100,60,20,35,80,90,valve
+PIC-2204B,2,22,V-2201B,FWKO B pressure,PV-2204B,kPag,0,1200,650,,500,800,,valve
+LIC-2302A,2,23,V-2301A,Treater A interface level,LV-2302A,%,0,100,40,10,25,55,75,valve
+PIC-2303A,2,23,V-2301A,Treater A pressure,PV-2303A,kPag,0,1000,550,,400,700,,valve
+LIC-2302B,2,23,V-2301B,Treater B interface level,LV-2302B,%,0,100,40,10,25,55,75,valve
+PIC-2303B,2,23,V-2301B,Treater B pressure,PV-2303B,kPag,0,1000,550,,400,700,,valve
+TIC-2402,2,24,EA-2402,Dilbit to tanks temperature,SY-2402 (fan VFD),°C,0,100,40,,30,45,,speed (VFD)
+FFIC-2510,2,25,P-2503A,Diluent-to-bitumen ratio,FV-2510,m³/m³,0,0.8,0.495,,0.42,0.57,,valve
+FIC-2511,2,25,P-2503A,Diluent to FWKO inlet,FV-2511,m³/d,0,2000,1180,,800,1500,,valve
+FIC-2512,2,25,P-2503A,Diluent to treater inlet,FV-2512,m³/d,0,2000,1180,,800,1500,,valve
+PIC-2513,2,25,P-2503A,Diluent pump discharge pressure,PV-2513,kPag,0,2500,1500,,1200,1900,,valve
+PIC-2602,2,26,P-2601A,Dilbit shipping pump discharge pressure,PV-2602,kPag,0,8000,5000,,4000,6000,,valve
+AT-2603,2,26,PK-2602,Dilbit BS&W at LACT,XV-2604 (divert to T-2701),vol %,0,2,0.3,,,0.4,0.5,valve
+PIC-2801,2,28,V-2801,VRU suction (tank vapour header) pressure,SY-2802 (speed) / PV-2801 (recycle),kPag,0,7,1,,0.3,2.5,,speed (VFD)
+LIC-2805,2,28,V-2801,VRU suction scrubber level,LV-2805,%,0,100,20,,,60,80,valve
+TIC-3102,3,31,E-3102A,Produced water to skim tanks temperature,TV-3102 (glycol),°C,0,150,85,,75,92,,valve
+LIC-3202A,3,32,T-3201A,Skim tank A oil layer (skim to T-2701),LV-3202A,m,0,2,0.5,,,1.2,,valve
+LIC-3202B,3,32,T-3201B,Skim tank B oil layer (skim to T-2701),LV-3202B,m,0,2,0.5,,,1.2,,valve
+FIC-3205,3,32,P-3202A,IGF feed flow,FV-3205,m³/d,0,20000,14290,,9000,16500,,valve
+LIC-3302A,3,33,PK-3301A,IGF A level,LV-3302A,%,0,100,50,,25,75,,valve
+LIC-3302B,3,33,PK-3301B,IGF B level,LV-3302B,%,0,100,50,,25,75,,valve
+FIC-3304,3,33,PK-3301A,IGF flotation gas (fuel gas),FV-3304,Sm³/h,0,400,150,,80,250,,valve
+FIC-3401,3,34,PK-3401,ORF feed flow,FV-3401,m³/d,0,20000,14280,,9000,16500,,valve
+LIC-3501,3,35,T-3501,De-oiled water tank level,SY-3502 (pump speed),%,0,100,55,10,20,85,95,speed (VFD)
+FIC-3502,3,35,P-3502A,WLS feed flow (de-oiled + recycle),FV-3502,m³/d,0,20000,15547,,9000,18000,,valve
+LIC-4101,4,41,T-4101,Source water tank level,FV-4101 (well field),%,0,100,60,10,25,90,,valve
+FIC-4102,4,41,P-4102A,Make-up water to WLS,FV-4102,m³/d,0,7000,1744,,,4254,,valve
+AIC-4210,4,42,T-4201,WLS pH,FFIC-4211 (trim),pH,7,12,10.2,,9.8,10.6,,cascade / ratio
+FFIC-4211,4,42,PK-4202,Lime dose ratio to WLS feed,SY-4211 (lime feeder),kg/m³,0,1,0.3,,0.2,0.45,,speed (VFD)
+FFIC-4212,4,42,PK-4203,MgO dose ratio to WLS feed,SY-4212,kg/m³,0,0.5,0.15,,0.08,0.25,,speed (VFD)
+FFIC-4213,4,42,PK-4204,Polymer dose ratio,SY-4213,mg/L,0,5,1,,0.5,2,,speed (VFD)
+FIC-4219,4,42,P-4205A,Sludge recirculation flow,SY-4219,m³/h,0,100,60,,30,80,,speed (VFD)
+FIC-4220,4,42,P-4206A,Sludge blowdown to T-4601,FV-4220,m³/d,0,600,86.9,,29,130,,valve
+LIC-4221,4,42,T-4207,WLS clearwell level,SY-4208 (pump speed),%,0,100,50,10,25,80,,speed (VFD)
+FIC-4311,4,43,P-4208A,After-filter feed flow,FV-4311,m³/d,0,22000,17100,,10000,19500,,valve
+LIC-4312,4,43,T-4302,Backwash water tank level,LV-4312,%,0,100,50,,20,85,,valve
+FIC-4411A,4,44,V-4401A,WAC A service flow,FV-4411A,m³/d,0,8000,5700,,,6500,,valve
+FIC-4411B,4,44,V-4401B,WAC B service flow,FV-4411B,m³/d,0,8000,5700,,,6500,,valve
+FIC-4411C,4,44,V-4401C,WAC C service flow,FV-4411C,m³/d,0,8000,5700,,,6500,,valve
+FIC-4411D,4,44,V-4401D,WAC D service flow,FV-4411D,m³/d,0,8000,0,,,6500,,valve
+LIC-4413,4,44,T-4403,Regeneration waste tank level,SY-4404,%,0,100,40,,,85,,speed (VFD)
+FIC-4414,4,44,PK-4402,HCl regeneration flow,FV-4414,m³/h,0,20,0,,,15,,valve
+FIC-4415,4,44,PK-4402,NaOH regeneration flow,FV-4415,m³/h,0,20,0,,,15,,valve
+LIC-4501,4,45,T-4501,BFW tank level,FIC-3502 (cascade),%,0,100,60,15,30,85,,cascade / ratio
+AIC-4511,4,45,P-4502A,BFW pH,FIC-6804,pH,7,12,9.5,,9,10,,other / blank
+PIC-4515,4,45,P-4502A,BFW booster discharge pressure,PV-4515,kPag,0,3000,2000,,1700,2300,,valve
+TIC-4517,4,45,E-5702A,BFW to HP pumps (after E-5702A/B),TV-4517 (LP steam),°C,0,220,175,,165,185,,valve
+PIC-4518,4,45,P-4503A,HP BFW header pressure,,kPag,0,15000,12500,,11500,13500,,other / blank
+FIC-4503A,4,45,P-4503A,HP BFW pump A minimum flow recycle,FV-4503A,t/h,0,200,152.9,,50,,,valve
+FIC-4503B,4,45,P-4503B,HP BFW pump B minimum flow recycle,FV-4503B,t/h,0,200,152.9,,50,,,valve
+FIC-4503C,4,45,P-4503C,HP BFW pump C minimum flow recycle,FV-4503C,t/h,0,200,152.9,,50,,,valve
+FIC-4503D,4,45,P-4503D,HP BFW pump D minimum flow recycle,FV-4503D,t/h,0,200,152.9,,50,,,valve
+FIC-4503E,4,45,P-4503E,HP BFW pump E minimum flow recycle,FV-4503E,t/h,0,200,152.9,,50,,,valve
+FIC-4503F,4,45,P-4503F,HP BFW pump F minimum flow recycle,FV-4503F,t/h,0,200,0,,50,,,valve
+LIC-4601,4,46,T-4601,Sludge holding tank level,SY-4602,%,0,100,50,,15,85,,speed (VFD)
+LIC-4701,4,47,T-4701,Disposal water tank level,SY-4702 (pump speed),%,0,100,50,,15,85,,speed (VFD)
+FIC-4702,4,47,P-4702A,Disposal flow to wells,FV-4702,m³/d,0,5000,1645,,,4315,,valve
+FIC-5111,5,51,H-5101,OTSG-1 pass 1 BFW flow,FV-5111,t/h,0,60,38.2,,25,45,,valve
+FIC-5112,5,51,H-5101,OTSG-1 pass 2 BFW flow,FV-5112,t/h,0,60,38.2,,25,45,,valve
+FIC-5113,5,51,H-5101,OTSG-1 pass 3 BFW flow,FV-5113,t/h,0,60,38.2,,25,45,,valve
+FIC-5114,5,51,H-5101,OTSG-1 pass 4 BFW flow,FV-5114,t/h,0,60,38.2,,25,45,,valve
+AIC-5120,5,51,H-5101,OTSG-1 steam quality (conductivity ratio),FIC-5121 (BFW/fuel ratio trim),%,60,90,78,,74,82,,cascade / ratio
+FIC-5121,5,51,PK-5103,OTSG-1 fuel gas flow,FV-5121,Sm³/h,0,12000,8620,,2000,10000,,valve
+FFIC-5131,5,51,K-5102,OTSG-1 air-to-fuel ratio,SIC-5133,kg/kg,10,25,18.5,,16.5,21,,speed (VFD)
+AIC-5132,5,51,H-5101,OTSG-1 flue gas O₂,FFIC-5131 (trim),vol % dry,0,10,2.5,,1.5,4,,cascade / ratio
+SIC-5133,5,51,K-5102,OTSG-1 FD fan speed,VFD on K-5102,%,0,100,75,,,95,,speed (VFD)
+LIC-5141,5,51,V-5104,OTSG-1 HP separator level,LV-5141 (to V-5701),%,0,100,50,,30,70,,valve
+FIC-5211,5,52,H-5201,OTSG-2 pass 1 BFW flow,FV-5211,t/h,0,60,38.2,,25,45,,valve
+FIC-5212,5,52,H-5201,OTSG-2 pass 2 BFW flow,FV-5212,t/h,0,60,38.2,,25,45,,valve
+FIC-5213,5,52,H-5201,OTSG-2 pass 3 BFW flow,FV-5213,t/h,0,60,38.2,,25,45,,valve
+FIC-5214,5,52,H-5201,OTSG-2 pass 4 BFW flow,FV-5214,t/h,0,60,38.2,,25,45,,valve
+AIC-5220,5,52,H-5201,OTSG-2 steam quality (conductivity ratio),FIC-5221 (BFW/fuel ratio trim),%,60,90,78,,74,82,,cascade / ratio
+FIC-5221,5,52,PK-5203,OTSG-2 fuel gas flow,FV-5221,Sm³/h,0,12000,8620,,2000,10000,,valve
+FFIC-5231,5,52,K-5202,OTSG-2 air-to-fuel ratio,SIC-5233,kg/kg,10,25,18.5,,16.5,21,,speed (VFD)
+AIC-5232,5,52,H-5201,OTSG-2 flue gas O₂,FFIC-5231 (trim),vol % dry,0,10,2.5,,1.5,4,,cascade / ratio
+SIC-5233,5,52,K-5202,OTSG-2 FD fan speed,VFD on K-5202,%,0,100,75,,,95,,speed (VFD)
+LIC-5241,5,52,V-5204,OTSG-2 HP separator level,LV-5241 (to V-5701),%,0,100,50,,30,70,,valve
+FIC-5311,5,53,H-5301,OTSG-3 pass 1 BFW flow,FV-5311,t/h,0,60,38.2,,25,45,,valve
+FIC-5312,5,53,H-5301,OTSG-3 pass 2 BFW flow,FV-5312,t/h,0,60,38.2,,25,45,,valve
+FIC-5313,5,53,H-5301,OTSG-3 pass 3 BFW flow,FV-5313,t/h,0,60,38.2,,25,45,,valve
+FIC-5314,5,53,H-5301,OTSG-3 pass 4 BFW flow,FV-5314,t/h,0,60,38.2,,25,45,,valve
+AIC-5320,5,53,H-5301,OTSG-3 steam quality (conductivity ratio),FIC-5321 (BFW/fuel ratio trim),%,60,90,78,,74,82,,cascade / ratio
+FIC-5321,5,53,PK-5303,OTSG-3 fuel gas flow,FV-5321,Sm³/h,0,12000,8620,,2000,10000,,valve
+FFIC-5331,5,53,K-5302,OTSG-3 air-to-fuel ratio,SIC-5333,kg/kg,10,25,18.5,,16.5,21,,speed (VFD)
+AIC-5332,5,53,H-5301,OTSG-3 flue gas O₂,FFIC-5331 (trim),vol % dry,0,10,2.5,,1.5,4,,cascade / ratio
+SIC-5333,5,53,K-5302,OTSG-3 FD fan speed,VFD on K-5302,%,0,100,75,,,95,,speed (VFD)
+LIC-5341,5,53,V-5304,OTSG-3 HP separator level,LV-5341 (to V-5701),%,0,100,50,,30,70,,valve
+FIC-5411,5,54,H-5401,OTSG-4 pass 1 BFW flow,FV-5411,t/h,0,60,38.2,,25,45,,valve
+FIC-5412,5,54,H-5401,OTSG-4 pass 2 BFW flow,FV-5412,t/h,0,60,38.2,,25,45,,valve
+FIC-5413,5,54,H-5401,OTSG-4 pass 3 BFW flow,FV-5413,t/h,0,60,38.2,,25,45,,valve
+FIC-5414,5,54,H-5401,OTSG-4 pass 4 BFW flow,FV-5414,t/h,0,60,38.2,,25,45,,valve
+AIC-5420,5,54,H-5401,OTSG-4 steam quality (conductivity ratio),FIC-5421 (BFW/fuel ratio trim),%,60,90,78,,74,82,,cascade / ratio
+FIC-5421,5,54,PK-5403,OTSG-4 fuel gas flow,FV-5421,Sm³/h,0,12000,8620,,2000,10000,,valve
+FFIC-5431,5,54,K-5402,OTSG-4 air-to-fuel ratio,SIC-5433,kg/kg,10,25,18.5,,16.5,21,,speed (VFD)
+AIC-5432,5,54,H-5401,OTSG-4 flue gas O₂,FFIC-5431 (trim),vol % dry,0,10,2.5,,1.5,4,,cascade / ratio
+SIC-5433,5,54,K-5402,OTSG-4 FD fan speed,VFD on K-5402,%,0,100,75,,,95,,speed (VFD)
+LIC-5441,5,54,V-5404,OTSG-4 HP separator level,LV-5441 (to V-5701),%,0,100,50,,30,70,,valve
+FIC-5511,5,55,H-5501,OTSG-5 pass 1 BFW flow,FV-5511,t/h,0,60,38.2,,25,45,,valve
+FIC-5512,5,55,H-5501,OTSG-5 pass 2 BFW flow,FV-5512,t/h,0,60,38.2,,25,45,,valve
+FIC-5513,5,55,H-5501,OTSG-5 pass 3 BFW flow,FV-5513,t/h,0,60,38.2,,25,45,,valve
+FIC-5514,5,55,H-5501,OTSG-5 pass 4 BFW flow,FV-5514,t/h,0,60,38.2,,25,45,,valve
+AIC-5520,5,55,H-5501,OTSG-5 steam quality (conductivity ratio),FIC-5521 (BFW/fuel ratio trim),%,60,90,78,,74,82,,cascade / ratio
+FIC-5521,5,55,PK-5503,OTSG-5 fuel gas flow,FV-5521,Sm³/h,0,12000,8620,,2000,10000,,valve
+FFIC-5531,5,55,K-5502,OTSG-5 air-to-fuel ratio,SIC-5533,kg/kg,10,25,18.5,,16.5,21,,speed (VFD)
+AIC-5532,5,55,H-5501,OTSG-5 flue gas O₂,FFIC-5531 (trim),vol % dry,0,10,2.5,,1.5,4,,cascade / ratio
+SIC-5533,5,55,K-5502,OTSG-5 FD fan speed,VFD on K-5502,%,0,100,75,,,95,,speed (VFD)
+LIC-5541,5,55,V-5504,OTSG-5 HP separator level,LV-5541 (to V-5701),%,0,100,50,,30,70,,valve
+PIC-5601,5,56,HDR-5601,HP steam header pressure (firing master),Firing demand to FIC-5x21 (all OTSGs),kPag,0,12000,9500,,9000,9900,,cascade / ratio
+PIC-5701,5,57,V-5701,Blowdown flash drum (LP header) pressure,PV-5701,kPag,0,1600,1000,,950,1070,,valve
+LIC-5702,5,57,V-5701,Blowdown flash drum level,LV-5702,%,0,100,50,,25,75,,valve
+FIC-5710,5,57,EA-5704,Blowdown recycle to T-3501,FV-5710,m³/d,0,3500,1384,,,2239,,valve
+TIC-5712,5,57,EA-5704,Blowdown cooler outlet temperature,SY-5712 (fan VFD),°C,0,150,60,,,75,,speed (VFD)
+PIC-6102,6,61,PK-6101,Natural gas letdown pressure,PV-6102,kPag,0,1000,600,,500,700,,valve
+LIC-6103,6,61,V-6102,Fuel gas KO drum level,LV-6103,%,0,100,10,,,50,,valve
+PIC-6104,6,61,V-6104,Fuel gas header pressure,PV-6104 (NG make-up),kPag,0,800,450,,380,520,,valve
+TIC-6105,6,61,E-6103,Fuel gas heater outlet temperature,TV-6105,°C,-40,60,25,,15,40,,valve
+LIC-6201,6,62,V-6201,HP flare KO drum level,SY-6202 (pump start),%,0,100,10,,,50,,speed (VFD)
+LIC-6206,6,62,V-6204,LP flare KO drum level,LV-6206,%,0,100,10,,,50,,valve
+PIC-6301,6,63,V-6303,Instrument air header pressure,Compressor load/unload,kPag,0,1000,750,500,600,850,,other / blank
+PIC-6401,6,64,V-6402,Nitrogen header pressure,PK-6401,kPag,0,1000,700,,550,800,,other / blank
+PIC-6501,6,65,V-6501,Glycol expansion drum pressure,PV-6501 (N₂ / vent),kPag,0,400,150,,100,250,,valve
+LIC-6502,6,65,V-6501,Glycol expansion drum level,Make-up from T-6505,%,0,100,50,10,20,80,,other / blank
+TIC-6503,6,65,EA-6503A,Glycol supply temperature,"SY-6503 (fans, louvres)",°C,0,120,40,,30,50,,speed (VFD)
+TIC-6506,6,65,E-6504,Glycol trim heater outlet (winter),TV-6506 (LP steam),°C,0,120,60,,45,80,,valve
+FIC-6801,6,68,PK-6801,Demulsifier injection rate,SY-6801 (stroke/speed),L/h,0,120,60,,30,90,,speed (VFD)
+FIC-6802,6,68,PK-6802,Reverse emulsion breaker injection rate,SY-6802 (stroke/speed),L/h,0,50,25,,12.5,37.5,,speed (VFD)
+FIC-6803,6,68,PK-6803,Oxygen scavenger injection rate,SY-6803 (stroke/speed),L/h,0,80,40,,20,60,,speed (VFD)
+FIC-6804,6,68,PK-6804,Caustic (BFW pH) injection rate,SY-6804 (stroke/speed),L/h,0,60,30,,15,45,,speed (VFD)
+FIC-6805,6,68,PK-6805,Antifoam injection rate,SY-6805 (stroke/speed),L/h,0,10,5,,2.5,7.5,,speed (VFD)
+FIC-6806,6,68,PK-6806,Scale inhibitor injection rate,SY-6806 (stroke/speed),L/h,0,30,15,,7.5,22.5,,speed (VFD)
+FIC-6807,6,68,PK-6807,Corrosion inhibitor injection rate,SY-6807 (stroke/speed),L/h,0,20,10,,5,15,,speed (VFD)
+LIC-6901,6,69,V-6901,Closed drain drum level,SY-6902 (pump start),%,0,100,20,,,70,,speed (VFD)
+LIC-6903,6,69,T-6903,Oily water sump level,SY-6904 (pump start),%,0,100,20,,,70,,speed (VFD)

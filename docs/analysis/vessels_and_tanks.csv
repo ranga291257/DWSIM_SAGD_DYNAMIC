@@ -1,0 +1,61 @@
+Tag,Area,Unit,Class,Service,Design capacity,Capacity unit,Op. pressure (kPag),Op. temperature (°C),Design pressure (kPag),Design temperature (°C),levels,modes,holdup,unit,design-type volume (m3)
+V-1101,1,11,STAT.PV.SEP,Pad 1 test separator,1500,m³/d liquid,1450,190,1650,220,LIC-1101,PI,3.5,m³,
+V-1102,1,11,STAT.PV.DRUM,Pad 1 drain and vent drum,10,m³,350,150,550,180,,,,,10
+V-1201,1,12,STAT.PV.SEP,Pad 2 test separator,1500,m³/d liquid,1450,190,1650,220,LIC-1201,PI,3.5,m³,
+V-1202,1,12,STAT.PV.DRUM,Pad 2 drain and vent drum,10,m³,350,150,550,180,,,,,10
+V-1301,1,13,STAT.PV.SEP,Pad 3 test separator,1500,m³/d liquid,1450,190,1650,220,LIC-1301,PI,3.5,m³,
+V-1302,1,13,STAT.PV.DRUM,Pad 3 drain and vent drum,10,m³,350,150,550,180,,,,,10
+V-1401,1,14,STAT.PV.SEP,Pad 4 test separator,1500,m³/d liquid,1450,190,1650,220,LIC-1401,PI,3.5,m³,
+V-1402,1,14,STAT.PV.DRUM,Pad 4 drain and vent drum,10,m³,350,150,550,180,,,,,10
+V-1501,1,15,STAT.PV.SEP,Pad 5 test separator,1500,m³/d liquid,1450,190,1650,220,LIC-1501,PI,3.5,m³,
+V-1502,1,15,STAT.PV.DRUM,Pad 5 drain and vent drum,10,m³,350,150,550,180,,,,,10
+V-1601,1,16,STAT.PV.SEP,Pad 6 test separator,1500,m³/d liquid,1450,190,1650,220,LIC-1601,PI,3.5,m³,
+V-1602,1,16,STAT.PV.DRUM,Pad 6 drain and vent drum,10,m³,350,150,550,180,,,,,10
+V-2101,2,21,STAT.PV.SEP,Inlet (production) separator,22000,m³/d liquid,1000,180,1200,210,LIC-2103,PI,66,m³,
+V-2104,2,21,STAT.PV.SEP,Produced gas knockout drum,35000,Sm³/d gas,900,60,1100,90,LIC-2113,BATCH,10,m³,
+V-2201A,2,22,STAT.PV.SEP,Free-water knockout A,10500,m³/d emulsion,700,130,900,160,LIC-2202A; LIC-2203A,PI,140; 80,m³,
+V-2201B,2,22,STAT.PV.SEP,Free-water knockout B,10500,m³/d emulsion,700,130,900,160,LIC-2202B; LIC-2203B,PI,140; 80,m³,
+V-2301A,2,23,STAT.PV.TRT,Electrostatic treater A,3900,m³/d oil,600,125,800,155,LIC-2302A; LT-2381A,PI,14; 25,m³,
+V-2301B,2,23,STAT.PV.TRT,Electrostatic treater B,3900,m³/d oil,600,125,800,155,LIC-2302B; LT-2381B,PI,14; 25,m³,
+T-2403A,2,24,STAT.TANK,Dilbit sales tank A,8000,m³ working,0,40,ATM + 7.5 kPa / FV,70,LI-2403A,SWING,8000,m³,8000
+T-2403B,2,24,STAT.TANK,Dilbit sales tank B,8000,m³ working,0,40,ATM + 7.5 kPa / FV,70,LI-2403B,SWING-B,8000,m³,8000
+T-2502,2,25,STAT.TANK,Diluent storage tank,8000,m³ working,0,10,ATM + 7.5 kPa / FV,40,LI-2502,BATCH,8000,m³,8000
+T-2701,2,27,STAT.TANK,Slop and recovered oil tank,1500,m³ working,0,70,ATM + 7.5 kPa / FV,100,LI-2701,OPERATOR,1500,m³,1500
+V-2801,2,28,STAT.PV.SEP,VRU suction scrubber,40000,Sm³/d,1,50,200,80,LIC-2805,BATCH,5,m³,
+V-2804,2,28,STAT.PV.SEP,VRU discharge scrubber,40000,Sm³/d,480,45,650,75,,,,,
+T-3201A,3,32,STAT.TANK,Skim tank A,3000,m³ working,0,87,ATM + 7.5 kPa / FV,120,LI-3201A; LIC-3202A,OPERATOR; PI,6000; 500,m³,3000
+T-3201B,3,32,STAT.TANK,Skim tank B,3000,m³ working,0,87,ATM + 7.5 kPa / FV,120,LIC-3202B,PI,500,m³,3000
+PK-3301A,3,33,STAT.FLOT,Induced gas flotation unit A,9400,m³/d,50,87,250,120,LIC-3302A,PI,25,m³,
+PK-3301B,3,33,STAT.FLOT,Induced gas flotation unit B,9400,m³/d,50,87,250,120,LIC-3302B,PI,25,m³,
+T-3501,3,35,STAT.TANK,De-oiled water tank,2600,m³ working,0,85,ATM + 7.5 kPa / FV,115,LIC-3501,PI,2600,m³,2600
+T-4101,4,41,STAT.TANK,Source water tank,1500,m³ working,0,5,ATM + 7.5 kPa / FV,35,LIC-4101,PI,1500,m³,1500
+T-4201,4,42,STAT.CLAR,Warm lime softener (reactor-clarifier),19000,m³/d,0,85,ATM + 7.5 kPa / FV,115,LI-4218,OPERATOR,1500,m³,
+T-4207,4,42,STAT.TANK,WLS clearwell,800,m³ working,0,85,ATM + 7.5 kPa / FV,115,LIC-4221,PI,800,m³,800
+T-4302,4,43,STAT.TANK,Backwash water tank,500,m³ working,0,85,ATM + 7.5 kPa / FV,115,LIC-4312,PI,500,m³,500
+V-4401A,4,44,STAT.PV.IX,WAC exchanger A,6350,m³/d,450,85,650,115,,,,,
+V-4401B,4,44,STAT.PV.IX,WAC exchanger B,6350,m³/d,450,85,650,115,,,,,
+V-4401C,4,44,STAT.PV.IX,WAC exchanger C,6350,m³/d,450,85,650,115,,,,,
+V-4401D,4,44,STAT.PV.IX,WAC exchanger D,6350,m³/d,450,85,650,115,,,,,
+T-4403,4,44,STAT.TANK,Regeneration waste tank,600,m³ working,0,60,ATM + 7.5 kPa / FV,90,LIC-4413,PI,600,m³,600
+T-4501,4,45,STAT.TANK,BFW tank,3500,m³ working,0,85,ATM + 7.5 kPa / FV,115,LIC-4501,PI,3500,m³,3500
+T-4601,4,46,STAT.TANK,Lime sludge holding tank,400,m³ working,0,70,ATM + 7.5 kPa / FV,100,LIC-4601,PI,400,m³,400
+T-4701,4,47,STAT.TANK,Disposal water tank,1000,m³ working,0,60,ATM + 7.5 kPa / FV,90,LIC-4701,PI,1000,m³,1000
+V-5104,5,51,STAT.PV.SSEP,OTSG-1 HP steam separator,152.9,t/h,9800,311,10800,345,LIC-5141,PI,5,t,
+V-5204,5,52,STAT.PV.SSEP,OTSG-2 HP steam separator,152.9,t/h,9800,311,10800,345,LIC-5241,PI,5,t,
+V-5304,5,53,STAT.PV.SSEP,OTSG-3 HP steam separator,152.9,t/h,9800,311,10800,345,LIC-5341,PI,5,t,
+V-5404,5,54,STAT.PV.SSEP,OTSG-4 HP steam separator,152.9,t/h,9800,311,10800,345,LIC-5441,PI,5,t,
+V-5504,5,55,STAT.PV.SSEP,OTSG-5 HP steam separator,152.9,t/h,9800,311,10800,345,LIC-5541,PI,5,t,
+V-5701,5,57,STAT.PV.SEP,Blowdown flash drum,185,t/h,1000,184,1400,215,LIC-5702,PI,10,t,
+V-6102,6,61,STAT.PV.SEP,Fuel gas knockout drum,1130000,Sm³/d,600,10,800,40,LIC-6103,BATCH,20,m³,
+V-6104,6,61,STAT.PV.DRUM,Fuel gas mixing drum (NG + produced gas),1130000,Sm³/d,450,25,650,55,,,,,
+V-6201,6,62,STAT.PV.SEP,HP flare knockout drum,60,m³,20,60,200,90,LIC-6201,BATCH,60,m³,60
+V-6204,6,62,STAT.PV.SEP,LP (atmospheric) flare knockout drum,30,m³,5,60,200,90,LIC-6206,BATCH,30,m³,30
+V-6303,6,63,STAT.PV.DRUM,Instrument air receiver,60,m³,750,40,950,70,,,,,60
+V-6304,6,63,STAT.PV.DRUM,Plant air receiver,20,m³,750,40,950,70,,,,,20
+V-6402,6,64,STAT.PV.DRUM,Nitrogen receiver,20,m³,700,30,900,60,,,,,20
+V-6501,6,65,STAT.PV.DRUM,Glycol expansion drum,40,m³,150,75,350,105,LIC-6502,BATCH,40,m³,40
+T-6505,6,65,STAT.TANK,Glycol storage tank,150,m³,0,20,ATM + 7.5 kPa / FV,50,,,,,150
+T-6601,6,66,STAT.TANK,Raw water and firewater tank,3600,m³ working,0,5,ATM + 7.5 kPa / FV,35,LI-6602,BATCH,3600,m³,3600
+T-6702,6,67,STAT.TANK,Potable water tank,60,m³,0,10,ATM + 7.5 kPa / FV,40,LI-6701,BATCH,60,m³,60
+V-6901,6,69,STAT.PV.DRUM,Closed drain drum,30,m³,50,130,250,160,LIC-6901,BATCH,30,m³,30
+T-6903,6,69,STAT.TANK,Oily water sump,50,m³,0,60,ATM + 7.5 kPa / FV,90,LIC-6903,BATCH,50,m³,50

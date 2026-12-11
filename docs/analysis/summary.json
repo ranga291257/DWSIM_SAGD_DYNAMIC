@@ -1,0 +1,276 @@
+{
+ "sheets": 67,
+ "equipment": 488,
+ "loops": 1037,
+ "loops_by_function": {
+  "Indicate": 464,
+  "Control": 376,
+  "SIS": 169,
+  "BMS": 15,
+  "F&G": 13
+ },
+ "well_pairs": 54,
+ "sif": 96,
+ "alarm_rules": 1656,
+ "connections": 115,
+ "equipment_on_a_connection": 83,
+ "dictionary_properties": 156,
+ "dictionary_properties_with_values": 35,
+ "dynamic_data_gap": [
+  {
+   "Dynamic model needs": "Vessel and tank volume",
+   "Items": 60,
+   "Have a value": 31,
+   "Where": "volume / working_capacity on the design type"
+  },
+  {
+   "Dynamic model needs": "Vessel hold-up per level span",
+   "Items": 60,
+   "Have a value": 44,
+   "Where": "INP_Inventory 'Holdup per 100 %' (most rows say assumed)"
+  },
+  {
+   "Dynamic model needs": "Vessel diameter and length",
+   "Items": 60,
+   "Have a value": 0,
+   "Where": "inside_diameter, tan_tan_length"
+  },
+  {
+   "Dynamic model needs": "Control valve Cv",
+   "Items": 216,
+   "Have a value": 0,
+   "Where": "rated_cv"
+  },
+  {
+   "Dynamic model needs": "Control valve characteristic",
+   "Items": 216,
+   "Have a value": 0,
+   "Where": "inherent_characteristic"
+  },
+  {
+   "Dynamic model needs": "Valve stroke time",
+   "Items": 298,
+   "Have a value": 0,
+   "Where": "stroke_time"
+  },
+  {
+   "Dynamic model needs": "Valve fail action",
+   "Items": 1334,
+   "Have a value": 0,
+   "Where": "INP_Instrument_Index 'Fail action'"
+  },
+  {
+   "Dynamic model needs": "Shutdown valve closure time",
+   "Items": 82,
+   "Have a value": 0,
+   "Where": "required_closure_time"
+  },
+  {
+   "Dynamic model needs": "Pump head (curve or rated)",
+   "Items": 108,
+   "Have a value": 0,
+   "Where": "rated_differential_head / pressure"
+  },
+  {
+   "Dynamic model needs": "Pump rated flow",
+   "Items": 108,
+   "Have a value": 108,
+   "Where": "INP_Equipment 'Design capacity'"
+  },
+  {
+   "Dynamic model needs": "Exchanger area or UA",
+   "Items": 26,
+   "Have a value": 0,
+   "Where": "heat_transfer_area"
+  },
+  {
+   "Dynamic model needs": "Exchanger duty",
+   "Items": 26,
+   "Have a value": 26,
+   "Where": "INP_Equipment 'Design capacity' (MW)"
+  },
+  {
+   "Dynamic model needs": "Pipeline length and diameter",
+   "Items": 31,
+   "Have a value": 0,
+   "Where": "length, inside_diameter (only NPS ranges in Notes)"
+  },
+  {
+   "Dynamic model needs": "Controller tuning",
+   "Items": 376,
+   "Have a value": 33,
+   "Where": "INP_Inventory 'Lambda (min)' for level loops only"
+  },
+  {
+   "Dynamic model needs": "Relief set pressure",
+   "Items": "-",
+   "Have a value": 0,
+   "Where": "set_pressure"
+  },
+  {
+   "Dynamic model needs": "SIF process safety time",
+   "Items": 96,
+   "Have a value": 0,
+   "Where": "INP_SIF"
+  },
+  {
+   "Dynamic model needs": "SIF safe state",
+   "Items": 96,
+   "Have a value": 0,
+   "Where": "INP_SIF"
+  },
+  {
+   "Dynamic model needs": "SIF SIL assigned",
+   "Items": 96,
+   "Have a value": 0,
+   "Where": "INP_SIF (all 'TBD (LOPA)')"
+  },
+  {
+   "Dynamic model needs": "Design pressure and temperature",
+   "Items": 488,
+   "Have a value": 391,
+   "Where": "INP_Equipment"
+  },
+  {
+   "Dynamic model needs": "Instrument range",
+   "Items": 1037,
+   "Have a value": 1037,
+   "Where": "INP_Instruments"
+  },
+  {
+   "Dynamic model needs": "Normal value",
+   "Items": 1037,
+   "Have a value": 1037,
+   "Where": "INP_Instruments"
+  },
+  {
+   "Dynamic model needs": "Alarm or trip limit (any)",
+   "Items": 1037,
+   "Have a value": 963,
+   "Where": "INP_Instruments"
+  }
+ ],
+ "vessels_and_tanks": 60,
+ "vessels_with_inventory_row": 44,
+ "inventory_rows": 52,
+ "inventory_modes": {
+  "PI": 33,
+  "BATCH": 11,
+  "DERIVED": 3,
+  "OPERATOR": 3,
+  "SWING-B": 1,
+  "SWING": 1
+ },
+ "inventory_holdup_assumed": 30,
+ "control_loops": 376,
+ "control_final_element_kinds": {
+  "valve": 216,
+  "speed (VFD)": 88,
+  "cascade / ratio": 67,
+  "other / blank": 5
+ },
+ "control_loops_by_area": {
+  "1": 234,
+  "2": 24,
+  "3": 10,
+  "4": 32,
+  "5": 55,
+  "6": 21
+ },
+ "sif_by_area": {
+  "1": 60,
+  "2": 11,
+  "4": 1,
+  "5": 22,
+  "6": 2
+ },
+ "sis_bms_loops": 184,
+ "alarm_types": {
+  "H": 703,
+  "L": 594,
+  "HH": 238,
+  "LL": 121
+ },
+ "wells Design bitumen (bbl/d)": {
+  "min": 485.6,
+  "mean": 555.56,
+  "max": 636.0,
+  "sum": 30000.0
+ },
+ "wells Steam (t/h)": {
+  "min": 10.15,
+  "mean": 11.04,
+  "max": 12.03,
+  "sum": 596.1
+ },
+ "wells Pad SOR": {
+  "min": 2.85,
+  "mean": 3.0,
+  "max": 3.15,
+  "sum": 162.0
+ },
+ "scenario_steps": 144,
+ "scenario_step_moves": {
+  "RAMP": 76,
+  "EVENT": 30,
+  "STEP": 25,
+  "STATE": 4,
+  "INFLOW": 3,
+  "HOLD": 2,
+  "DEV": 2,
+  "SINE": 1,
+  "OU": 1
+ },
+ "scenarios": [
+  {
+   "Scenario ID": "SCN-000",
+   "Name": "Normal variable operation (whole plant)",
+   "Primary asset": "Plant",
+   "T0 anchor": "-",
+   "Expected alarms": ""
+  },
+  {
+   "Scenario ID": "SCN-101",
+   "Name": "OTSG-3 trip on main flame failure and restart",
+   "Primary asset": "H-5301",
+   "T0 anchor": "BS-5388 LL",
+   "Expected alarms": "BS-5388 LL; PIC-5601 L; FIC-5321 L; AIC-5320 L; AIC-5332 H; PI-5337 L; LIC-5341 H; LIC-5702 H"
+  },
+  {
+   "Scenario ID": "SCN-102",
+   "Name": "Steam breakthrough at producer WP-1304",
+   "Primary asset": "PRD-1304",
+   "T0 anchor": "TDIC-1364 L",
+   "Expected alarms": "TDIC-1364 L; TI-1354 H; TT-1394 HH; SIC-1374 L; II-1374 L"
+  },
+  {
+   "Scenario ID": "SCN-103",
+   "Name": "FWKO A interface upset (tight emulsion)",
+   "Primary asset": "V-2201A",
+   "T0 anchor": "LIC-2202A H",
+   "Expected alarms": "LIC-2202A H; AI-2207A H"
+  },
+  {
+   "Scenario ID": "SCN-104",
+   "Name": "Dilbit off-spec on BS&W (treater B grid trip)",
+   "Primary asset": "V-2301B",
+   "T0 anchor": "EI-2306B L",
+   "Expected alarms": "EI-2306B L; AI-2308B H; AT-2603 H; AT-2603 HH"
+  },
+  {
+   "Scenario ID": "SCN-105",
+   "Name": "WAC C hardness breakthrough",
+   "Primary asset": "V-4401C",
+   "T0 anchor": "AT-4410C H",
+   "Expected alarms": "AT-4410C H"
+  },
+  {
+   "Scenario ID": "SCN-106",
+   "Name": "Glycol air cooler winter freeze (EA-6503A)",
+   "Primary asset": "EA-6503A",
+   "T0 anchor": "TIC-6503 L",
+   "Expected alarms": "TIC-6503 L; FI-6505 L; TIC-2402 H; TIC-3102 H; TI-2606 H; TI-3204A H; TI-3204B H"
+  }
+ ],
+ "response_paths": 18
+}
