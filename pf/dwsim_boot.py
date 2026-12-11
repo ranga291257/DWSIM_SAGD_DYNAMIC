@@ -10,7 +10,11 @@ from clr_loader import get_coreclr
 from pythonnet import set_runtime
 
 ROOT = Path(__file__).resolve().parent.parent
-DWSIM_BIN = Path(os.environ.get("DWSIM_MCP_DIR", r"D:\Packages\dwsim-mcp"))
+try:
+    from pf import config
+except ImportError:                                                            # run from inside pf/
+    import config
+DWSIM_BIN = config.DWSIM_MCP_DIR
 
 set_runtime(get_coreclr(runtime_config=str(ROOT / "rt.json")))
 import clr  # noqa: E402  (must come after set_runtime)

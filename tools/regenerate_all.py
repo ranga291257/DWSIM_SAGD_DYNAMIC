@@ -1,6 +1,9 @@
 """Rebuild every git-ignored output and rerun every check, in dependency order.
-Usage: python tools/regenerate_all.py [--serial] [--historian]
+Usage: python tools/regenerate_all.py [--serial] [--historian] [--snapshot TAG]
        (about 2 minutes; --historian adds Phase 7: the 120-day run, historian build, gate and comparison, about 70 minutes)
+       --snapshot TAG copies the reports (REPORTS) to evidence/TAG/ after the rebuild, with SNAPSHOT.md (commit, date,
+       step results). The reports in out/ are not tracked (audit C2: every rebuild changes their timings); the
+       evidence of a phase or audit step is its snapshot folder, committed with the tag.
 Writes out/*.csv (scenario series, historian) and refreshes the reports in out/. Exit code 0 only if every step succeeds.
 A gate exits 0 when it passes or when every failure is a known finding in pf/known_findings.py (decision log F-7, F-10,
 F-13): its report then says "PASS with known findings" and lists each one as FAIL (known). Any other failure exits 1.
@@ -10,6 +13,7 @@ six runs over a process pool). Stage 2 reads the scenario CSVs written in stage 
 Each child is held to one BLAS/OpenMP thread so the processes do not compete for cores.
 """
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -44,6 +48,8 @@ HISTORIAN = [                                  # Phase 7, with --historian: abou
     [("historian build", ["pf/build_historian.py"])],
     [("Phase 7 gate", ["pf/test_phase7.py"]), ("scripted against computed", ["pf/compare_scripted.py"])],
 ]
+REPORTS = ["out/HANDCHECK.md", "out/HANDCHECK.xlsx", "out/SOURCE_CHANGE_LIST.md", "out/SOURCE_CHANGE_LIST.xlsx",
+           "out/COMPARISON.md", "out/ic_normal.md", "out/comparison/*.png", "out/test_*.md"]
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
 
 
@@ -57,7 +63,23 @@ def run_step(step):
     return name, p.returncode
 
 
-def main(serial=False, historian=False):
+def snapshot(tag, results):
+    dest = ROOT / "evidence" / tag
+    dest.mkdir(parents=True, exist_ok=True)
+    files = sorted(f for pat in REPORTS for f in ROOT.glob(pat))
+    for f in files:
+        rel = f.relative_to(ROOT / "out")
+        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, dest / rel)
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    lines = [f"# Evidence snapshot {tag}", "", f"Copied {time.strftime('%Y-%m-%d %H:%M')} after a rebuild on commit {commit} "
+             f"(plus uncommitted changes, if any). {len(files)} reports from out/.", "", "| Step | Exit code |", "|---|---|"]
+    lines += [f"| {n} | {c} |" for n, c in results]
+    (dest / "SNAPSHOT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"snapshot: {len(files)} reports -> {dest.relative_to(ROOT)}")
+
+
+def main(serial=False, historian=False, tag=None):
     t0 = time.time()
     workers = 1 if serial else max(1, (os.cpu_count() or 2) // 2)       # physical cores; Phase 6 adds its own pool
     results = []
@@ -66,8 +88,11 @@ def main(serial=False, historian=False):
             results += list(ex.map(run_step, stage))
     bad = [r for r in results if r[1] != 0]
     print(f"\n{len(results) - len(bad)} of {len(results)} steps returned 0 ({time.time() - t0:.0f} s wall, {'serial' if serial else f'{workers} workers'})")
+    if tag:
+        snapshot(tag, results)
     return 0 if not bad else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main("--serial" in sys.argv, "--historian" in sys.argv))
+    tag = sys.argv[sys.argv.index("--snapshot") + 1] if "--snapshot" in sys.argv else None
+    sys.exit(main("--serial" in sys.argv, "--historian" in sys.argv, tag))

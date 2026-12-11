@@ -34,8 +34,8 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from pf import master  # noqa: E402
-SCRIPTED = Path(r"D:\data\BS_SAGD_WIN11\databricks")          # delivered scripted historian: read only
+from pf import config, master  # noqa: E402
+SCRIPTED = config.SCRIPTED_HISTORIAN                           # delivered scripted historian: read only (pf/config.py)
 RAW = ROOT / "out" / "work" / "hist_raw"
 OUT = ROOT / "out" / "historian"
 DT = 5.0

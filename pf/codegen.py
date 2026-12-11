@@ -20,6 +20,11 @@ from pathlib import Path
 
 import casadi as ca
 
+try:
+    from pf import config
+except ImportError:                                                            # run from inside pf/
+    import config
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "build" / "casadi"
 LIB_EXT = ".dll" if sys.platform == "win32" else ".so"
@@ -28,9 +33,9 @@ STATUS = {}                                   # function name -> "compiled", "ca
 
 
 def compiler():
-    cc = os.environ.get("SAGD_CC") or shutil.which("gcc")
-    if not cc and Path("C:/msys64/mingw64/bin/gcc.exe").exists():
-        cc = "C:/msys64/mingw64/bin/gcc.exe"
+    cc = config.CC or shutil.which("gcc")
+    if not cc and Path(config.MSYS2_GCC).exists():
+        cc = config.MSYS2_GCC
     return cc
 
 

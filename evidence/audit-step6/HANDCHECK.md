@@ -1,6 +1,6 @@
 # Hand checks
 
-Generated 2026-12-11 13:54. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
+Generated 2026-12-11 18:04. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
 
 | Stage | Check | What | Hand | Simulation | Unit | Sim/hand | Verdict |
 |---|---|---|---|---|---|---|---|
@@ -104,5 +104,11 @@ Generated 2026-12-11 13:54. Simulation outputs are in `HANDCHECK.xlsx` sheet INP
 |  |  | *line volume / emulsion flow*: `3.1416/4*0.3366^2*3000/{q_pad}/3600` |  |  |  |  |  |
 | P6 | C-604 | BFW tank level fall in 2 h with the make-up stopped | 2.287 | 2.242 | % | 0.98 | OK |
 |  |  | *lost make-up reaches the tank through the WLS first-order lag (tau 3,963 s): volume = rate x (t - tau (1 - exp(-t/tau))), over 35 m3 per %*: `1782/86400*(7200-3963*(1-EXP(-7200/3963)))/3500*100` |  |  |  |  |  |
+| P7 | C-701 | 120-day mean make-up water from the water balance | 1792 | 1790 | m3/d | 1.00 | OK |
+|  |  | *make-up replaces produced water lost and supplies extra BFW (as C-605, over the whole historian)*: `1782+(14281-{pw120})+({bfw120}-18337)` |  |  |  |  |  |
+| P7 | C-702 | BFW tank T-4501 level change over the SCN-101 outage (90 min), before make-up responds | -0.8564 | -0.8674 | % | 1.01 | OK |
+|  |  | *- extra draw m3/h x 1.5 h / 35 m3 per %; the make-up controller (lambda 180 min) has barely started, so the model change is a little smaller*: `-{bfw_extra}/24*1.5/3500*100` |  |  |  |  |  |
+| P7 | C-703 | Archived values of the ambient TI-6001 (swinging door on a pure daily sine) | 1134 | 964 | - | 0.85 | OK |
+|  |  | *chord of a sine within the door e = 0.25 % of the 90 C span: segment L = sqrt(8 e / |x''|), |x''| = A w^2 |sin|; segments per day = 0.763 x 2 pi x sqrt(A / (8 e)), A = 7 C*: `0.763*2*3.1416*SQRT(7/(8*0.0025*90))*{n_days}` |  |  |  |  |  |
 
-**49 OK, 1 CHECK, 0 FAIL** of 50
+**52 OK, 1 CHECK, 0 FAIL** of 53

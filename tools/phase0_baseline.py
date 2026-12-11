@@ -13,7 +13,10 @@ from pathlib import Path
 import openpyxl
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = Path(r"D:\mfactor\IntelX-onboarding\BS_SAGD_WIN11")
+sys.path.insert(0, str(ROOT))
+from pf import config  # noqa: E402
+
+SRC = config.SOURCE_PROJECT
 WB = ROOT / "register" / "SAGD_DYN_Master.xlsx"
 FS = ROOT / "cases" / "flowsheets"   # project copies; SRC is used only to detect that the source changed
 OUT = ROOT / "out"

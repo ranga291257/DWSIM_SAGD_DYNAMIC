@@ -12,3 +12,12 @@ out/historian/
 register/backup/
 *.bak
 *.pyc
+# reports: every rebuild changes their timings (audit C2); evidence is kept in evidence/<tag>/ (regenerate_all --snapshot)
+out/HANDCHECK.md
+out/HANDCHECK.xlsx
+out/SOURCE_CHANGE_LIST.md
+out/SOURCE_CHANGE_LIST.xlsx
+out/COMPARISON.md
+out/ic_normal.md
+out/comparison/
+out/test_*.md
