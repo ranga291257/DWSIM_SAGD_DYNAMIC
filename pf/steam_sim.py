@@ -38,6 +38,7 @@ class SteamSim:
         self.ramp = [1.0] * N_OTSG           # restart ramp factor (operator), 1 = normal
         self.ramp_rate = [0.0] * N_OTSG
         self.pad_factor = 1.0                # operator pad steam set-point factor
+        self.pad_sp = np.ones(N_PAD)         # Phase 6: per-pad demand from the injector set points (1 = design)
         self.pad_target, self.pad_rate = 1.0, 0.0
         self.hdr_sp = P["P_hdr_design"]
         self.w0 = d["w_in"]
@@ -122,7 +123,7 @@ class SteamSim:
             ulv = self.lic[i](mm[f"lvl_sep{i+1}_pct"] - 50.0, dt)
             cmd[i * 3:i * 3 + 3] = [uf, self.fuel[i] * m.kQ, ulv]
         for j in range(N_PAD):
-            sp = m.pad_w0[j] * self.pad_factor
+            sp = m.pad_w0[j] * self.pad_factor * self.pad_sp[j]
             cmd[N_OTSG * 3 + j] = self.pad_fic[j](sp - mm[f"w_pad{j+1}_kgs"], dt)
         cmd[-2] = self.fd_pic((mm["P_fd_kPag"] * 1e3 + ATM) - P["P_fd"], dt)
         cmd[-1] = self.fd_lic(mm["lvl_fd_pct"] - 50.0, dt)

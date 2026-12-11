@@ -296,7 +296,11 @@ dependence on the well model.
 - De-oiling, softening, BFW tank, disposal; quality tracers; glycol loop; fuel gas.
 - Gate: tests pass; SCN-105 and SCN-106 pass; water balance matches `OUT_Water_Balance`.
 
-### Phase 6: whole plant
+### Phase 6: whole plant: BUILT 2026-12-11 (`pf/plant.py`, `pf/run_phase6.py`, `out/test_phase6.md`)
+
+Coupled around the DWSIM design point (D-46 to D-49). KPIs at steady state within 0.04 % of the workbook; 3-day SCN-000 without alarms; SCN-101 to 104 rerun on the coupled plant with the same alarm results as the separate sections (F-15 to F-17). SCN-105 (WAC beds not coupled) and SCN-106 (parked) not run coupled.
+
+(Original plan text for Phase 6 follows.)
 
 - Couple the sections at the battery limits. Remove the fixed boundaries.
 - SCN-000 for several days; then all six scenarios on the coupled plant.

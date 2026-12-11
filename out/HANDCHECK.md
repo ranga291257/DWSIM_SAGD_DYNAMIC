@@ -1,6 +1,6 @@
 # Hand checks
 
-Generated 2026-12-11 10:16. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
+Generated 2026-12-11 11:03. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
 
 | Stage | Check | What | Hand | Simulation | Unit | Sim/hand | Verdict |
 |---|---|---|---|---|---|---|---|
@@ -94,5 +94,15 @@ Generated 2026-12-11 10:16. Simulation outputs are in `HANDCHECK.xlsx` sheet INP
 |  |  | *epsilon-NTU: UA 662 kW/K, air capacity 378 kW/K at the 25 % louvre minimum, glycol 945 kW/K, return held at 75 C*: `75-(1-EXP(-662/378))*(378/945)*(75+42)` |  |  |  |  |  |
 | P5 | C-506 | Tube wall temperature of the glycol bundle at -42 C (freeze check) | 27.65 | 24.46 | C | 0.88 | OK |
 |  |  | *wall = ambient + 0.7 x (mean glycol - ambient); about +25 C, far above the -14 C freeze point, so a flowing bank does not freeze*: `-42+0.7*(0.5*(75+40)+42)` |  |  |  |  |  |
+| P6 | C-605 | SCN-000 mean make-up from the water balance | 1896 | 1895 | m3/d | 1.00 | OK |
+|  |  | *make-up replaces produced water lost to the field-rate drift and supplies extra BFW*: `1782+(14281-{pw_mean})+({bfw_mean}-18337)` |  |  |  |  |  |
+| P6 | C-601 | Plant SOR at design | 2.999 | 2.999 | - | 1.00 | OK |
+|  |  | *steam (m3/d cold water equivalent) / bitumen (m3/d)*: `{steam_cwe}/({bitumen_bbld}/6.2898)` |  |  |  |  |  |
+| P6 | C-602 | Produced-water recycle fraction at design | 0.8979 | 0.8977 | - | 1.00 | OK |
+|  |  | *1 - (blowdown to disposal + WAC regeneration waste) / (produced water + make-up), the workbook's definition*: `1-(1379+261)/(14281+1782)` |  |  |  |  |  |
+| P6 | C-603 | Emulsion pipeline transport delay, CPF to pad 3 km NPS 14 | 2.192 | 2.199 | h | 1.00 | OK |
+|  |  | *line volume / emulsion flow*: `3.1416/4*0.3366^2*3000/{q_pad}/3600` |  |  |  |  |  |
+| P6 | C-604 | BFW tank level fall in 2 h with the make-up stopped | 2.287 | 2.242 | % | 0.98 | OK |
+|  |  | *lost make-up reaches the tank through the WLS first-order lag (tau 3,963 s): volume = rate x (t - tau (1 - exp(-t/tau))), over 35 m3 per %*: `1782/86400*(7200-3963*(1-EXP(-7200/3963)))/3500*100` |  |  |  |  |  |
 
-**44 OK, 1 CHECK, 0 FAIL** of 45
+**49 OK, 1 CHECK, 0 FAIL** of 50

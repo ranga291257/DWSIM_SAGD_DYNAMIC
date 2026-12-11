@@ -98,6 +98,7 @@ class Glycol:
         self.u_fan, self.I = self.u_fan0, self.u_fan0
         self.heater_sp, self.fans_off, self.bypass, self.heater_on = 60.0, False, False, False
         self.heater_kW = 0.0
+        self.load_f = [1.0, 1.0]          # Phase 6: dilbit and produced-water flow relative to design
         self.t = 0.0
         self.ramp = None
         self._out()
@@ -110,12 +111,12 @@ class Glycol:
         Cg = F / 3600 * self.rho * self.cp
         ratio = F / self.F0
         Q = []
-        for Cp, Tin, Tout0, Q0 in ((self.dil_C, self.dil_in, self.dil_out0, self.Q_dil0), (self.pw_C, self.pw_in, self.pw_out0, self.Q_pw0)):
-            q = Q0 * ratio ** self.n_flow * (Tin - self.Ts) / (Tin - self.Ts0)
+        for (Cp, Tin, Tout0, Q0), lf in zip(((self.dil_C, self.dil_in, self.dil_out0, self.Q_dil0), (self.pw_C, self.pw_in, self.pw_out0, self.Q_pw0)), self.load_f):
+            q = Q0 * lf * ratio ** self.n_flow * (Tin - self.Ts) / (Tin - self.Ts0)
             Q.append(q)
         self.Q_users = Q
-        dil_out = self.dil_in - Q[0] / self.dil_C
-        pw_out = self.pw_out0 + (self.Q_pw0 - Q[1]) / self.pw_C                      # deviation form: normal 85 C
+        dil_out = self.dil_in - Q[0] / (self.dil_C * self.load_f[0])
+        pw_out = self.pw_out0 + (self.Q_pw0 * self.load_f[1] - Q[1]) / (self.pw_C * self.load_f[1])   # deviation form: normal 85 C
         self.out = {"T_supply_C": self.Ts, "T_return_C": self.Tr, "glycol_flow_m3h": F, "frozen_frac": self.phi,
                     "T_dilbit_tanks_C": dil_out, "T_lact_C": dil_out, "T_water_skim_C": pw_out, "T_skim_tank_A_C": pw_out + 2.0,
                     "T_skim_tank_B_C": pw_out + 2.0, "T_ambient_C": self.Tamb, "fan_u": self.u_fan, "heater_kW": self.heater_kW}

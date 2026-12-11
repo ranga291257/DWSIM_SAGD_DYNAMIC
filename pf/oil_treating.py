@@ -42,6 +42,7 @@ class Train:
         param("water_vol_frac", self.phi_w, "-", "S04 water 74.6 wt % converted with 937 / 856 kg/m3", "derived")
         self.Q_w = self.Q_f * self.phi_w
         self.Q_o = self.Q_f - self.Q_w
+        self.Q_f0 = self.Q_f                                             # design feed; residence time scales as Q_f0 / Q_f
         self.wc0 = param("fwko_wc0", 0.10, "vol/vol", "INP_Rules R-FWKO-WC", "stated")
         self.bsw0 = param("treater_bsw0", 0.003, "vol/vol", "INP_Rules R-TRT-BSW", "stated")
         q_wc0 = self.Q_o * self.wc0 / (1 - self.wc0)
@@ -94,13 +95,22 @@ class Train:
     def mu_ratio(self):                       # mu0 / mu(T)
         return math.exp(self.B * (1 / (self.T0 + 273.15) - 1 / (self.T + 273.15)))   # hotter -> thinner -> faster settling
 
+    def set_feed(self, Q_f):
+        """Phase 6 coupling: emulsion feed from the field (m3/h per train); water fraction kept at design."""
+        self.Q_f = Q_f
+        self.Q_w = Q_f * self.phi_w
+        self.Q_o = Q_f - self.Q_w
+
     def xi(self):
         d = (1 - self.a_f * self.fines) * (1 + self.c_d * (self.dose - 1))
-        return self.xi0 * self.mu_ratio() * d * d
+        return self.xi0 * self.mu_ratio() * d * d * (self.Q_f0 / self.Q_f)            # settling time fixed, residence time falls as the feed rises
 
     def _out(self):
         level = 45 + 100 * (self.V_w + self.V_rag - self.V_w0) / self.V_span
-        self.out = {"lic_pct": level, "wc_pct": self.wc * 100, "bsw_pct": self.bsw * 100, "grid_kV": self.E,
+        F_oil = self.Q_o / (1 - self.wc)                                          # FWKO oil outlet incl. its water, m3/h
+        trt_water = self.wc * F_oil - self.bsw * self.Q_o / (1 - self.bsw)
+        self.out = {"water_out_m3h": getattr(self, "q_wout_m3h", self.q_wout_d) + trt_water, "oil_out_m3h": self.Q_o, "feed_m3h": self.Q_f,
+                    "lic_pct": level, "wc_pct": self.wc * 100, "bsw_pct": self.bsw * 100, "grid_kV": self.E,
                     "rag_m3": self.V_rag, "xi": self.xi(), "T_C": self.T, "dose": self.dose, "fines": self.fines,
                     "u_water": self.u}
 
@@ -126,6 +136,7 @@ class Train:
         self.u = min(max(self.I + self.Kc * e, 0.0), 1.0)
         avail = 0.5 * (1 + math.tanh((self.V_w - self.V_wmin) / 2.0))
         q_wout = self.q_wout_d * (self.u / self.u0) * avail / 3600.0           # m3/s
+        self.q_wout_m3h = q_wout * 3600.0
         self.V_w += (self.Q_w * (1 - carry) / 3600.0 - q_wout) * dt
         # treater: grid field raises xi; BS&W follows the water cut leaving the FWKO
         xit = self.xit0 * (1 + self.c_E * (self.E / self.E0) ** 2) / (1 + self.c_E)

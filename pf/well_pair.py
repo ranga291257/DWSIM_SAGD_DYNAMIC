@@ -120,6 +120,7 @@ class WellPair:
         self.N_sp = self.N0
         self.w_inj = self.w_inj0
         self.inj_factor = 1.0
+        self.supply = 1.0                       # Phase 6: fraction of the injector set point the pad can deliver
         self.f_sc = 0.0
         self.f_sc_target = 0.0
         self.f_sc_rate = 0.0
@@ -171,7 +172,7 @@ class WellPair:
         q_in, q_esp = self._flows()
         m_liq = max(q_esp * self.rho_l, 1e-6)
         # steam short circuit from injected steam
-        self.w_inj += (self.w_inj0 * self.inj_factor - self.w_inj) * (1 - math.exp(-dt / 5.0))
+        self.w_inj += (self.w_inj0 * self.inj_factor * self.supply - self.w_inj) * (1 - math.exp(-dt / 5.0))
         if self.f_sc_rate and self.f_sc < self.f_sc_target:
             self.f_sc = min(self.f_sc_target, self.f_sc + self.f_sc_rate * dt)
         if self.inj_factor < 0.8:
