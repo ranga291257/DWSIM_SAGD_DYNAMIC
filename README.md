@@ -20,7 +20,10 @@ owner's answers to the questions in its section 9.
 | `SAGD_DYNAMIC_PLAN.md` | Plan, revision 0 |
 | `docs/WORKBOOK_ANALYSIS.md` | Workbook analysis |
 | `docs/analysis/` | Generated survey tables and `summary.json` |
-| `register/BS_SAGD_Assets_Rev2_source_copy.xlsx` | Read-only copy of the source workbook, Rev2.4, taken 2026-12-10 (source commit `26f5c34`, SHA-256 starts `2336503e81ca8ccd`) |
+| `register/SAGD_DYN_Master.xlsx` | The project's working master workbook. `INP_Dyn_` sheets are added here. Starts identical to the source copy. |
+| `cases/flowsheets/SAGD_DYN_*_SS.dwxml` | The three DWSIM steady-state flowsheets (FIELD, CPF, STEAM) and `SAGD_DYN_sim_base.json`, copied from the source project 2026-12-10. |
+| `register/BS_SAGD_Assets_Rev2_source_copy.xlsx` | Untouched snapshot, kept only to diff against the master. |
+| (snapshot detail) | Read-only copy of the source workbook, Rev2.4, taken 2026-12-10 (source commit `26f5c34`, SHA-256 starts `2336503e81ca8ccd`) |
 | `tools/workbook_survey.py` | Regenerates the survey: `python tools/workbook_survey.py` |
 | `out/` | Run outputs (empty) |
 

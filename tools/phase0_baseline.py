@@ -14,7 +14,8 @@ import openpyxl
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = Path(r"D:\mfactor\IntelX-onboarding\BS_SAGD_WIN11")
-WB = ROOT / "register" / "BS_SAGD_Assets_Rev2_source_copy.xlsx"
+WB = ROOT / "register" / "SAGD_DYN_Master.xlsx"
+FS = ROOT / "cases" / "flowsheets"   # project copies; SRC is used only to detect that the source changed
 OUT = ROOT / "out"
 OUT.mkdir(exist_ok=True)
 
@@ -26,7 +27,7 @@ def sha(p):
 
 
 def compare_streams():
-    base = json.load(open(SRC / "output" / "sim_base.json"))
+    base = json.load(open(FS / "SAGD_DYN_sim_base.json"))
     wb = openpyxl.load_workbook(WB, read_only=True, data_only=True)
     rows = list(wb["OUT_Sim_Streams"].iter_rows(values_only=True))
     hdr, rows = rows[0], rows[1:]
@@ -57,7 +58,7 @@ def open_flowsheets():
     work.mkdir(exist_ok=True)
     res = {}
     for n in ("FIELD", "CPF", "STEAM"):
-        src = SRC / "output" / "flowsheets" / f"BS_{n}_Base.dwxml"
+        src = FS / f"SAGD_DYN_{n}_SS.dwxml"
         dst = work / src.name
         shutil.copyfile(src, dst)
         try:
@@ -72,6 +73,7 @@ def open_flowsheets():
 if __name__ == "__main__":
     out = {"workbook_sha256": sha(WB),
            "source_sim_base_sha256": sha(SRC / "output" / "sim_base.json"),
+           "project_copy_matches_source": sha(FS / "SAGD_DYN_sim_base.json") == sha(SRC / "output" / "sim_base.json"),
            "streams": compare_streams()}
     if "--no-dwsim" not in sys.argv:
         out["flowsheets"] = open_flowsheets()
