@@ -16,6 +16,8 @@ from pf.plant import CoupledPlant, scn000_ambient  # noqa: E402
 import pf.run_scn101 as s101  # noqa: E402
 import pf.run_scn102 as s102  # noqa: E402
 import pf.run_scn103_104 as s34  # noqa: E402
+from pf import known_findings as kf  # noqa: E402
+from pf.gates import Gate  # noqa: E402
 
 WB = {"bitumen_bbld": 30000.0, "steam_cwe_m3d": 14303.0, "SOR": 3.0, "pw_recycle_frac": 0.8979, "makeup_per_steam": 1782.0 / 14303.0}
 
@@ -170,9 +172,6 @@ HOOKED = {"SCN-102": (scn102_setup, scn102_hook, 6 * 3600, s102.EXPECTED),
           "SCN-104": (scn104_setup, scn104_hook, 8 * 3600, s34.EXP104)}
 
 
-KNOWN_MISS = {"TI-1354 H": "F-7", "LIC-2202A H": "F-10"}         # misses already explained in the decision log
-
-
 def task_scenario(name):
     """One upset scenario on the coupled plant (SCN-101 event list, or SCN-102..104 alarm-anchored hooks)."""
     if name == "SCN-101":
@@ -186,12 +185,11 @@ def task_scenario(name):
     al = alarms(df)
     miss = [e for e in exp if e not in al]
     extra = {a: t for a, t in al.items() if a not in exp}
-    known = [f"{m} ({KNOWN_MISS[m]})" for m in miss if m in KNOWN_MISS]
-    return [(f"{name} on the coupled plant", "known" if miss and len(known) == len(miss) else not miss,
-             f"expected found {len(exp) - len(miss)} of {len(exp)}; missing {miss or 'none'}"
-             + (f", known finding {', '.join(known)}" if known else "") + f"; extra {extra or 'none'}; "
+    known, unexplained = kf.explain(name, miss)                  # misses already explained in the decision log
+    return [(f"{name} on the coupled plant", not miss,
+             f"expected found {len(exp) - len(miss)} of {len(exp)}; missing {miss or 'none'}; extra {extra or 'none'}; "
              f"BFW tank {df.water_T4501_lvl_pct.min():.1f}-{df.water_T4501_lvl_pct.max():.1f} %, Pad 3 WP-1304 subcool min {df.wp1304_subcool_C.min():.1f} C, "
-             f"bitumen min {df.bitumen_bbld.min():.0f} bbl/d")]
+             f"bitumen min {df.bitumen_bbld.min():.0f} bbl/d", known if not unexplained else ())]
 
 
 def _run(job):
@@ -211,23 +209,13 @@ def main(days=3.0, workers=None):
         from concurrent.futures import ProcessPoolExecutor
         with ProcessPoolExecutor(max_workers=workers or min(len(jobs), os.cpu_count() or 1)) as ex:
             res = list(ex.map(_run, jobs))
-    lines = ["# Phase 6 coupled plant", ""]
-    ok_all, n_known = True, 0
+    g = Gate("Phase 6 coupled plant", ROOT / "out" / "test_phase6.md", echo=True,
+             expects=[f for s in ("SCN-101", "SCN-102", "SCN-103", "SCN-104") for f in kf.for_scenario(s)])
     for i in order:
-        for name, ok, detail in res[i]:
-            if ok == "known":
-                n_known += 1
-                lines.append(f"- **FAIL (known)** {name}: {detail}")
-            else:
-                ok_all &= bool(ok)
-                lines.append(f"- **{'PASS' if ok else 'FAIL'}** {name}: {detail}")
-            print(lines[-1], flush=True)
-    verdict = "FAIL" if not ok_all else ("PASS with known findings" if n_known else "PASS")
-    lines += ["", f"**{verdict}** ({n_known} scenario(s) miss only alarms already explained in the decision log; "
-              f"{time.time() - t0:.0f} s wall, {'serial' if workers == 1 else 'parallel'})"]
-    print(lines[-1])
-    (ROOT / "out" / "test_phase6.md").write_text("\n".join(lines), encoding="utf-8")
-    return 0 if ok_all else 1
+        for row in res[i]:
+            g.check(*row)
+    return g.finish(f"{g.n_known} scenario(s) miss only alarms already explained in the decision log; "
+                    f"{time.time() - t0:.0f} s wall, {'serial' if workers == 1 else 'parallel'}")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,9 @@
 """Rebuild every git-ignored output and rerun every check, in dependency order.
 Usage: python tools/regenerate_all.py [--serial] [--historian]
        (about 2 minutes; --historian adds Phase 7: the 120-day run, historian build, gate and comparison, about 70 minutes)
-Writes out/*.csv (scenario series, historian) and refreshes the reports in out/. Exit code 0 only if every step succeeds;
-test scripts that report FAIL for a known finding (decision log F-7, F-10, F-13) are listed, not hidden.
+Writes out/*.csv (scenario series, historian) and refreshes the reports in out/. Exit code 0 only if every step succeeds.
+A gate exits 0 when it passes or when every failure is a known finding in pf/known_findings.py (decision log F-7, F-10,
+F-13): its report then says "PASS with known findings" and lists each one as FAIL (known). Any other failure exits 1.
 
 Stage 1 steps are independent of each other and run at the same time, one process per step (Phase 6 itself spreads its
 six runs over a process pool). Stage 2 reads the scenario CSVs written in stage 1.
@@ -34,6 +35,7 @@ STAGES = [
         ("historian export", ["pf/export_historian.py"]),
         ("source change list", ["tools/change_list.py"]),
         ("master formulas stored", ["pf/master.py", "--check"]),
+        ("known findings in decision log", ["pf/known_findings.py"]),
     ],
 ]
 HISTORIAN = [                                  # Phase 7, with --historian: about 70 min, set by the 120-day run

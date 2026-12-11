@@ -21,27 +21,18 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from pf import master  # noqa: E402
+from pf import known_findings as kf  # noqa: E402
+from pf.gates import Gate  # noqa: E402
 OUT = ROOT / "out" / "historian"
 HEADER = "Time,Asset,Signal,Value,Unit,Quality,Source tag"
 TIME_RX = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d-07:00$")
 QUAL = {"Good", "Uncertain_EngineeringUnitsExceeded"}
-KNOWN = {"TI-1354 H": "F-7", "LIC-2202A H": "F-10"}
-KNOWN_SCN = {"SCN-106": "F-13"}
 DRIVERS = {"TI-6001"}                                    # boundary conditions, not process values
 
 
 def main():
-    lines, ok_all, n_known = ["# Phase 7 historian gate", ""], True, 0
-
-    def report(name, ok, detail):
-        nonlocal ok_all, n_known
-        if ok == "known":
-            n_known += 1
-            lines.append(f"- **FAIL (known)** {name}: {detail}")
-        else:
-            ok_all &= bool(ok)
-            lines.append(f"- **{'PASS' if ok else 'FAIL'}** {name}: {detail}")
-        print(lines[-1], flush=True)
+    g = Gate("Phase 7 historian gate", ROOT / "out" / "test_phase7.md", echo=True)   # placements vary with run length: no expects
+    report = g.check
 
     b = json.loads((OUT / "build.json").read_text(encoding="utf-8"))
     stamp, run, checks = b["stamp"], b["run"], {c["loop"]: c for c in b["checks"]}
@@ -117,16 +108,14 @@ def main():
         first = w.iloc[0]["key"] if len(w) else None
         h1 = first == anchor and abs(got.get(anchor, 1e9) - T0) <= 60
         miss = [e for e in exp if e not in got]
-        h1_known = sid in KNOWN_SCN or anchor in KNOWN
-        tag = KNOWN_SCN.get(sid) or KNOWN.get(anchor)
-        report(f"H1 {pid} {sid} first alarm is the anchor {anchor} within 1 min of T0", h1 or ("known" if h1_known else False),
-               f"first alarm {first or 'none'} at T{(got[first] - T0) / 60:+.2f} min" if first else "no alarm in the window"
-               + (f" (known finding {tag})" if h1_known and not h1 else ""))
-        all_known = all(m in KNOWN for m in miss) or sid in KNOWN_SCN
-        report(f"H2 {pid} {sid} expected alarms", not miss or ("known" if all_known else False),
-               f"{len(exp) - len(miss)} of {len(exp)}; missing {miss or 'none'}"
-               + (f" (known finding {', '.join(sorted({KNOWN.get(m, KNOWN_SCN.get(sid, '')) for m in miss}))})" if miss and all_known else "")
-               + f"; extra {sorted(set(got) - set(exp)) or 'none'}")
+        h1_ids, h1_rest = kf.explain(sid, [anchor])                         # the anchor itself is a known miss
+        report(f"H1 {pid} {sid} first alarm is the anchor {anchor} within 1 min of T0", h1,
+               f"first alarm {first or 'none'} at T{(got[first] - T0) / 60:+.2f} min" if first else "no alarm in the window",
+               known=h1_ids if not h1_rest else ())
+        ids, rest = kf.explain(sid, miss)
+        report(f"H2 {pid} {sid} expected alarms", not miss,
+               f"{len(exp) - len(miss)} of {len(exp)}; missing {miss or 'none'}; extra {sorted(set(got) - set(exp)) or 'none'}",
+               known=ids if not rest else ())
     inside = np.zeros(len(on), bool)
     for q, T0, ws, we in wins:
         inside |= (on["t"].to_numpy() >= ws) & (on["t"].to_numpy() <= we)
@@ -167,10 +156,7 @@ def main():
     lv = {k: (round(c["tmin"], 1), round(c["tmax"], 1)) for k, c in checks.items() if k.startswith("LIC") and (c["tmin"] < 0 or c["tmax"] > 100)}
     report("H7 levels within 0 to 100 %", not lv, f"{sum(1 for k in checks if k.startswith('LIC'))} level loops" + (f"; outside: {lv}" if lv else ""))
 
-    verdict = "FAIL" if not ok_all else ("PASS with known findings" if n_known else "PASS")
-    lines += ["", f"**{verdict}** ({n_known} checks fail only on findings already in the decision log)"]
-    (ROOT / "out" / "test_phase7.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return 0 if ok_all else 1
+    return g.finish(f"{g.n_known} checks fail only on findings already in the decision log", trailing_newline=True)
 
 
 def handcheck_deposits(h):

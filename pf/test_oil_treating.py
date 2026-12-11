@@ -5,13 +5,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from pf.oil_treating import Plant, PARAMS  # noqa: E402
 import pf.run_scn103_104 as sc  # noqa: E402
+from pf import known_findings as kf  # noqa: E402
+from pf.gates import Gate  # noqa: E402
 
-lines = ["# Oil treating tests", ""]
-ok_all = True
-def report(name, ok, detail):
-    global ok_all
-    ok_all &= bool(ok)
-    lines.append(f"- **{'PASS' if ok else 'FAIL'}** {name}: {detail}")
+g = Gate("Oil treating tests", ROOT / "out" / "test_oil_treating.md", expects=kf.for_scenario("SCN-103") + kf.for_scenario("SCN-104"))
+report = g.check
 
 p = Plant()
 for _ in range(7200): p.step()
@@ -48,14 +46,13 @@ for name, fn, exp in (("SCN-103", sc.run103, sc.EXP103), ("SCN-104", sc.run104, 
         pct = abs(peak - lim) / scale * 100
         notes.append(f"{k} missed (peak {peak:.2f} vs {lim:g}, {pct:.1f} % of scale)")
         if pct > 2.0: real.append(k)
+    known, unexplained = kf.explain(name, real)
     report(f"{name} expected alarms", not real,
            "occurred: " + ", ".join(f"{k} at {got[k][0]/60:.0f} min" for k in exp if k in got) + ("; " + "; ".join(notes) if notes else "")
-           + f"; extra alarms: {[k + ' at %.0f min' % (got[k][0]/60) for k in extra] or 'none'}")
+           + f"; extra alarms: {[k + ' at %.0f min' % (got[k][0]/60) for k in extra] or 'none'}", known=known if not unexplained else ())
     end = df.iloc[-1]
     report(f"{name} ends at baseline", abs(end["lic_pct_A"] - 45) < 1 and abs(end["bsw_pct_B"] - 0.3) < 0.02 and abs(end["lact_bsw_pct"] - 0.3) < 0.02,
            f"interface {end['lic_pct_A']:.1f} %, BS&W B {end['bsw_pct_B']:.2f} %, LACT {end['lact_bsw_pct']:.2f} %")
 gate = [k for k, v in PARAMS.items() if not (v['unit'] and v['basis'] and v['confidence'])]
 report("parameter gate", not gate, f"{len(PARAMS)} parameters, {sum(1 for v in PARAMS.values() if v['confidence']=='assumed')} assumed")
-lines += ["", f"**{'PASS' if ok_all else 'FAIL'}**"]
-(ROOT / "out" / "test_oil_treating.md").write_text("\n".join(lines), encoding="utf-8")
-print("\n".join(lines))
+sys.exit(g.finish())

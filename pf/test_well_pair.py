@@ -8,13 +8,11 @@ sys.path.insert(0, str(ROOT))
 from pf.well_pair import WellPair, PARAMS  # noqa: E402
 import pf.run_scn102 as sc  # noqa: E402
 from pf import master  # noqa: E402
+from pf import known_findings as kf  # noqa: E402
+from pf.gates import Gate  # noqa: E402
 
-lines = ["# Well pair tests", ""]
-ok_all = True
-def report(name, ok, detail):
-    global ok_all
-    ok_all &= bool(ok)
-    lines.append(f"- **{'PASS' if ok else 'FAIL'}** {name}: {detail}")
+g = Gate("Well pair tests", ROOT / "out" / "test_well_pair.md", expects=kf.for_scenario("SCN-102"))
+report = g.check
 
 # 1. every Pad 3 pair builds from the workbook and sits at its design values
 wb = master.wb()
@@ -56,15 +54,14 @@ for k in miss:
     peak = df[col].max() if kind in ("H", "HH") else df[col].min()
     borders[k] = (abs(peak - lim) / scale * 100, peak, lim)
 real_miss = [k for k, v in borders.items() if v[0] > 2.0]
+known, unexplained = kf.explain("SCN-102", real_miss)
 report("SCN-102 expected alarms", not real_miss,
        "occurred: " + ", ".join(f"{k} at {got[k][0]/60:.0f} min" for k in sc.EXPECTED if k in got)
        + ("; missed: " + ", ".join(f"{k} (peak {v[1]:.0f} vs limit {v[2]:g}, {v[0]:.1f} % of scale)" for k, v in borders.items()) if borders else "")
-       + f"; unexpected: {[k for k in got if k not in sc.EXPECTED] or 'none'}")
+       + f"; unexpected: {[k for k in got if k not in sc.EXPECTED] or 'none'}", known=known if not unexplained else ())
 trip = df.loc[df.tripped > 0, "t_s"]
 report("SCN-102 shut-in and recovery", len(trip) > 0 and abs(df.subcool_C.iloc[-1] - w.S0) < 1.0 and abs(df.esp_speed_Hz.iloc[-1] - w.N0) < 1.5,
        f"SIF-1384 trip at {trip.iloc[0]/60:.0f} min; end state subcool {df.subcool_C.iloc[-1]:.1f} C, speed {df.esp_speed_Hz.iloc[-1]:.1f} Hz")
 gate = [k for k, v in PARAMS.items() if not (v['unit'] and v['basis'] and v['confidence'])]
 report("parameter gate", not gate, f"{len(PARAMS)} parameters, {sum(1 for v in PARAMS.values() if v['confidence']=='assumed')} assumed")
-lines += ["", f"**{'PASS' if ok_all else 'FAIL'}**"]
-(ROOT / "out" / "test_well_pair.md").write_text("\n".join(lines), encoding="utf-8")
-print("\n".join(lines))
+sys.exit(g.finish())

@@ -5,19 +5,19 @@
 - **PASS** Q1 every point has archived values: 1789 of 1789 points
 - **PASS** model design value = workbook normal (within 2 % of span) for directly mapped points: 126 direct, 7 by ratio or offset
 - **FAIL (known)** H1 PL-001 SCN-106 first alarm is the anchor TIC-6503 L within 1 min of T0: no alarm in the window (known finding F-13)
-- **FAIL (known)** H2 PL-001 SCN-106 expected alarms: 0 of 7; missing ['TIC-6503 L', 'FI-6505 L', 'TIC-2402 H', 'TIC-3102 H', 'TI-2606 H', 'TI-3204A H', 'TI-3204B H'] (known finding F-13); extra none
+- **FAIL (known)** H2 PL-001 SCN-106 expected alarms: 0 of 7; missing ['TIC-6503 L', 'FI-6505 L', 'TIC-2402 H', 'TIC-3102 H', 'TI-2606 H', 'TI-3204A H', 'TI-3204B H']; extra none (known finding F-13)
 - **PASS** H1 PL-002 SCN-101 first alarm is the anchor BS-5388 LL within 1 min of T0: first alarm BS-5388 LL at T+0.00 min
 - **PASS** H2 PL-002 SCN-101 expected alarms: 8 of 8; missing none; extra ['LIC-5341 L', 'LIC-5702 L', 'PI-5137 L', 'PI-5237 L', 'PI-5437 L', 'PI-5537 L', 'TI-5603 L']
-- **FAIL (known)** H1 PL-003 SCN-103 first alarm is the anchor LIC-2202A H within 1 min of T0: first alarm AI-2207A H at T+23.25 min
-- **FAIL (known)** H2 PL-003 SCN-103 expected alarms: 1 of 2; missing ['LIC-2202A H'] (known finding F-10); extra ['AI-2308A H', 'II-1374 L', 'SIC-1374 L', 'TDIC-1364 L', 'TT-1394 HH']
+- **FAIL (known)** H1 PL-003 SCN-103 first alarm is the anchor LIC-2202A H within 1 min of T0: first alarm AI-2207A H at T+23.25 min (known finding F-10)
+- **FAIL (known)** H2 PL-003 SCN-103 expected alarms: 1 of 2; missing ['LIC-2202A H']; extra ['AI-2308A H', 'II-1374 L', 'SIC-1374 L', 'TDIC-1364 L', 'TT-1394 HH'] (known finding F-10)
 - **PASS** H1 PL-004 SCN-102 first alarm is the anchor TDIC-1364 L within 1 min of T0: first alarm TDIC-1364 L at T+0.25 min
-- **FAIL (known)** H2 PL-004 SCN-102 expected alarms: 4 of 5; missing ['TI-1354 H'] (known finding F-7); extra ['AI-2308B H', 'EI-2306B L']
+- **FAIL (known)** H2 PL-004 SCN-102 expected alarms: 4 of 5; missing ['TI-1354 H']; extra ['AI-2308B H', 'EI-2306B L'] (known finding F-7)
 - **PASS** H1 PL-005 SCN-104 first alarm is the anchor EI-2306B L within 1 min of T0: first alarm EI-2306B L at T+0.08 min
 - **PASS** H2 PL-005 SCN-104 expected alarms: 4 of 4; missing none; extra ['AT-4410C H']
 - **PASS** H1 PL-006 SCN-105 first alarm is the anchor AT-4410C H within 1 min of T0: first alarm AT-4410C H at T+0.58 min
 - **PASS** H2 PL-006 SCN-105 expected alarms: 1 of 1; missing none; extra none
-- **FAIL (known)** H1 PL-007 SCN-103 first alarm is the anchor LIC-2202A H within 1 min of T0: first alarm AI-2207A H at T+19.33 min
-- **FAIL (known)** H2 PL-007 SCN-103 expected alarms: 1 of 2; missing ['LIC-2202A H'] (known finding F-10); extra ['AI-2308A H', 'AT-4410C H']
+- **FAIL (known)** H1 PL-007 SCN-103 first alarm is the anchor LIC-2202A H within 1 min of T0: first alarm AI-2207A H at T+19.33 min (known finding F-10)
+- **FAIL (known)** H2 PL-007 SCN-103 expected alarms: 1 of 2; missing ['LIC-2202A H']; extra ['AI-2308A H', 'AT-4410C H'] (known finding F-10)
 - **PASS** H1 PL-008 SCN-105 first alarm is the anchor AT-4410C H within 1 min of T0: first alarm AT-4410C H at T+1.00 min
 - **PASS** H2 PL-008 SCN-105 expected alarms: 1 of 1; missing none; extra none
 - **PASS** H3 no alarm of a computed loop outside the placement windows: 29 alarm ON events of computed loops, 0 outside

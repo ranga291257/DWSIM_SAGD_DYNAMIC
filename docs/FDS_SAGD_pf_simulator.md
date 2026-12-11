@@ -498,7 +498,7 @@ At 0.63 ms per step the coupled plant runs about 1,600 times faster than real ti
 
 ### 8.4 Rebuild
 
-`python tools/regenerate_all.py` rebuilds every git-ignored output (`out/*.csv`, `build/`) and reruns every gate, scenario and hand check. Exit code 0 only if every step returns 0. **As built, this holds only for the steam properties, steam section and Phase 7 gates and for Phase 6.** The well pair, oil treating and water and utilities gates print FAIL for the known findings (F-7, F-10, F-13) and return 0 whatever happens, so a new failure in them would not fail the rebuild (audit V1, limitation L11). The fix is one shared gate helper with a known-findings list; until then, read the `**PASS**` or `**FAIL**` line at the end of each `out/test_*.md`.
+`python tools/regenerate_all.py` rebuilds every git-ignored output (`out/*.csv`, `build/`) and reruns every gate, scenario and hand check. Exit code 0 only if every step returns 0. The well pair, oil treating, water and utilities, Phase 6 and Phase 7 gates share `pf/gates.py`: a gate returns 0 when it passes, or when every failure is listed in `pf/known_findings.py` (the one copy of decision log F-7, F-10, F-13, keyed by scenario and alarm); the report then ends `**PASS with known findings**` and shows each one as `FAIL (known)`. Any other failure returns 1, and so does a listed finding that no longer occurs, so the list cannot go stale. The steam properties and steam section gates have no known findings and set their own exit codes. `python pf/known_findings.py` checks that every listed id is in the decision log (a rebuild step).
 
 ## 9. Verification status (rebuild of 11 Dec 2026, compiled, parallel)
 
@@ -552,7 +552,7 @@ The 120-day run has not completed (stopped at day 73 of 120; no resume), so ther
 | L8 | WAC beds are not coupled to the water loop; SCN-105 and SCN-106 are not run on the coupled plant | — |
 | L9 | Oil treating uses settling rules, not the emulsion surrogate of the plan | No DWSIM flash behind the emulsion side |
 | L10 | Compiled functions need gcc; without it the interpreter runs about 4 times slower (same results) | Speed only |
-| L11 | The well pair, oil treating and water gate scripts return exit code 0 even when they report FAIL | A new failure in those three gates would not fail `regenerate_all` (audit V1) |
+| L11 | **Resolved 11 Dec 2026 (audit step 2).** The well pair, oil treating and water gate scripts returned exit code 0 even when they reported FAIL | Now fixed by `pf/gates.py` and `pf/known_findings.py` (section 8.4) |
 | L12 | 20 plant-level parameters (`plant.PARAMS`: 5 assumed, 3 derived, 12 stated) are in no workbook sheet and not in `docs/ASSUMPTIONS_REVIEW.md` | Pad response lag, produced-water cut and emulsion line assumptions are not reviewable in the register (audit V5) |
 
 ## 11. Open items
