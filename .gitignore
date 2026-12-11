@@ -1,3 +1,10 @@
 __pycache__/
 ~$*.xlsx
 out/work/
+
+# regenerable outputs (python tools/regenerate_all.py rebuilds them)
+out/*.csv
+# master backups written by tools/update_master.py; git history is the record
+register/backup/
+*.bak
+*.pyc

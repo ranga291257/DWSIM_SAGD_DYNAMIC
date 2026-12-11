@@ -1,6 +1,6 @@
 # Hand checks
 
-Generated 2026-12-11 09:52. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
+Generated 2026-12-11 10:16. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
 
 | Stage | Check | What | Hand | Simulation | Unit | Sim/hand | Verdict |
 |---|---|---|---|---|---|---|---|

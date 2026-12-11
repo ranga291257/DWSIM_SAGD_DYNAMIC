@@ -26,7 +26,7 @@ owner's answers to the questions in its section 9.
 | (snapshot detail) | Read-only copy of the source workbook, Rev2.4, taken 2026-12-10 (source commit `26f5c34`, SHA-256 starts `2336503e81ca8ccd`) |
 | `tools/workbook_survey.py` | Regenerates the survey: `python tools/workbook_survey.py` |
 | `models/steam_props.py` | IF97 pressure-enthalpy properties for CasADi |
-| `pf/` | Steam section model, simulation, alarms, tests (`pf/_gas_reference/` is for reference only) |
+| `pf/` | Steam section model, simulation, alarms, tests (the gas-project solver reference copy was removed 2026-12-11; the original stays in D:\poc\dwsim_dynamic) |
 | `out/HANDCHECK.xlsx`, `out/HANDCHECK.md` | Hand checks of every stage: simulation outputs and slide-rule style calculations as live formulas |
 | `out/decision_log.md` | Decisions taken and findings, to review |
 | `out/` | Test reports, SCN-101 series and historian export |

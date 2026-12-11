@@ -232,7 +232,7 @@ Each phase ends at a gate. Do not start a phase until the gate before it passes.
 - DWSIM 10.3 opens all three flowsheets (62, 115 and 29 objects). VERIFIED.
 - `sim_base.json` matches `OUT_Sim_Streams` on temperature and pressure for 126 of 126
   streams. VERIFIED. Flows and enthalpies were not compared; do that at the start of Phase 1.
-- The gas solver is kept in `pf/_gas_reference/` as a structural template. It could not be
+- The gas solver was kept in `pf/_gas_reference/` as a structural template (removed 2026-12-11; the original stays in the gas project). It could not be
   copied as code: it imports gas-project modules and is built on temperature states.
 - Report: `out/PHASE0_BASELINE.md`. Rerun: `python tools/phase0_baseline.py`.
 
