@@ -122,3 +122,13 @@ def make_function():
     P, h = ca.SX.sym("P"), ca.SX.sym("h")
     rho, T, x = props_ph(P, h)
     return ca.Function("steam_ph", [P, h], [rho, T, x], ["P", "h"], ["rho", "T", "x"])
+
+
+def sat_props(P_Pa):
+    """Saturated liquid and vapour at pressure P (Pa abs): rho_f, rho_g (kg/m3), h_f, h_g (J/kg), T (K).
+    Smooth and exact (IF97 region 1 and 2 on the saturation line); used for equilibrium vessels."""
+    P = P_Pa / 1e6
+    Ts = tsat_P(P)
+    vf, hf, _ = region1(Ts, P)
+    vg, hg, _ = region2(Ts, P)
+    return 1.0 / vf, 1.0 / vg, hf * 1e3, hg * 1e3, Ts
