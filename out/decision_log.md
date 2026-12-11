@@ -42,3 +42,16 @@ own decisions". Each decision is reversible; the owner should review the ones ma
 | D-18 | Short-circuit channel seals when injection is cut (tau 20 min) and heals slowly otherwise (tau 2 h), both assumed. Without healing the speed never returns to 47 Hz |
 | F-7 | SCN-102: 4 of 5 expected alarms occur (TDIC-1364 L at 10 min, II-1374 L at 12 min, TT-1394 HH and SIC-1374 L at 32 min). TI-1354 H (250 C) is missed: peak 238 C, 3.8 % of scale, outside the 2 % tolerance. Steady-state physics gives only about 245 C and the SIF trips the ESP before the winding heats up. The workbook's normal winding temperature (227 C) is only 2 C above the fluid, which looks like a placeholder. Not changed; owner to decide whether TI-1354 normal and alarm limits should be revised |
 | F-8 | A hand check (C-304) exposed a bug in my own test harness (channel healing was active while measuring the breakthrough threshold). Fixed. The hand-check sheet is doing its job |
+
+## Phase 4 decisions and findings (2026-12-11)
+
+| ID | Decision or finding |
+|---|---|
+| D-19 | Oil treating is modelled per train as FWKO + treater (A and B separate) plus a blend to the LACT; the inlet separator, diluent system, slop tank dynamics and VRU are NOT modelled. Separation by settling: water left in oil = exp(-xi), xi anchored on the workbook's own rules (10 vol % FWKO oil water, 0.3 vol % treated BS&W) and scaled by Stokes (viscosity, droplet size, density difference) |
+| D-20 | Vessel volumes from typical residence times (FWKO 20 min, treater 25 min), assumed. FWKO volume 142 m3 agrees with the workbook's 140 interface hold-up |
+| D-21 | SCN-103 initiating event: fines factor 0.7 over 40 min (assumed, REVIEW), washing out from +40 min as the workbook's own AI-2207A script recovers. SCN-104 initiating event: grid to 6 kV (workbook step 1) |
+| D-22 | Treater field constant c = 0.63 is calibrated so a 6 kV grid gives 1.0 % BS&W, the workbook's own SCN-104 end value (anchor, not independent; stated in hand check C-406) |
+| D-23 | LACT BS&W = treater blend delayed 30 min with a 20 min lag (INP_Response_Paths, stated) |
+| F-9 | SCN-104: 4 of 4 expected alarms, no extras. AT-2603 HH at 73 min against the operator's divert at 75 min in the workbook |
+| F-10 | SCN-103: AI-2207A H occurs (peak 20.9 %, limit 20); **LIC-2202A H does not** (peak 45.7 against 60, 14 % of scale): the level controller drains free water to hold the interface while the rag layer grows, with 30 % of span available before the drain cuts off. Extra: AI-2308A H at 66 min (treater A BS&W rises to 0.55 % with the FWKO carry-over; physical knock-on the workbook does not list). The interface alarm would need the rag to exceed the controller's authority; the workbook gives no data on valve capacity or probe type |
+| F-11 | A hand check (C-404) exposed a sign error in my model (temperature slowed separation). Fixed; hand checks are doing their job. The tolerance was tightened so a near miss cannot hide |

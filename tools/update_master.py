@@ -50,6 +50,8 @@ def collect_params(modname):
     mod = __import__(modname, fromlist=["PARAMS"])
     if modname.endswith("well_pair"):
         mod.WellPair()                        # PARAMS is filled when a pair is built
+    if modname.endswith("oil_treating"):
+        mod.Plant()
     return mod.PARAMS
 
 

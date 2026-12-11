@@ -1,6 +1,6 @@
 # Hand checks
 
-Generated 2026-12-11 05:48. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
+Generated 2026-12-11 05:53. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
 
 | Stage | Check | What | Hand | Simulation | Unit | Sim/hand | Verdict |
 |---|---|---|---|---|---|---|---|
@@ -34,5 +34,21 @@ Generated 2026-12-11 05:48. Simulation outputs are in `HANDCHECK.xlsx` sheet INP
 |  |  | *workbook SCN-102 recovery: 9 Hz speed cut returns subcool from 2 to 13.5 C (a stated pair of numbers)*: `11.5/9` |  |  |  |  |  |
 | P3 | C-306 | Time to the first low-subcool alarm (subcool < 5 C) | 15.32 | 10.32 | min | 0.67 | OK |
 |  |  | *ramp until the steam short circuit eats 8.5 of the 13.5 C (fraction of ramp), plus about 70 % of the delay and two lags*: `{ramp_min}*(8.5*{m_liq}*{cp_mix}/{hfg}/{w_inj}/{f_max})+(50+450+600)/60*0.7` |  |  |  |  |  |
+| P4 | C-401 | FWKO feed per train | 426.7 | 426.7 | m3/h | 1.00 | OK |
+|  |  | *stream mass flow / 2 trains / mixture density 930 kg/m3 (between the 925 and 935 kg/m3 phase densities)*: `{S04_kgh}/2/930` |  |  |  |  |  |
+| P4 | C-402 | FWKO volume at 20 min residence | 142.2 | 142.2 | m3 | 1.00 | OK |
+|  |  | *feed rate x residence; compare the workbook's 140 interface hold-up*: `{Qf_sim}*20/60` |  |  |  |  |  |
+| P4 | C-403 | Separation ratio t/t_settle of the FWKO from the 10 % water-in-oil rule | 3.192 | 3.185 | - | 1.00 | OK |
+|  |  | *oil 27 %, water 73 % of feed; oil carries 10/90 water per oil; carried water / feed water = exp(-xi)*: `-LN((0.27*{Qf_sim}*0.1/0.9)/(0.73*{Qf_sim}))` |  |  |  |  |  |
+| P4 | C-404 | Separation speed-up from +5 C at 130 C | 1.149 | 1.147 | - | 1.00 | OK |
+|  |  | *rule of thumb: heavy-oil viscosity halves per 25 C near 130 C (model: Andrade B = 4500 K)*: `1/0.5^(5/25)` |  |  |  |  |  |
+| P4 | C-405 | Treater separation ratio from the two design rules | 3.507 | 3.507 | - | 1.00 | OK |
+|  |  | *ln(10 % in / 0.3 % out)*: `LN(10/0.3)` |  |  |  |  |  |
+| P4 | C-406 | Treater B BS&W at 6 kV (steady) | 1.005 | 1.001 | vol % | 1.00 | OK |
+|  |  | *ANCHOR, not independent: the field constant 0.63 was chosen so this gives the workbook's own SCN-104 end value of 1.0 %*: `10*EXP(-3.5*(1+0.63*(6/18)^2)/1.63)` |  |  |  |  |  |
+| P4 | C-407 | Time to LACT BS&W high-high (0.5 %) after the treater B trip | 68.07 | 73.98 | min | 1.09 | OK |
+|  |  | *dead time 30 min + (treater lag 25 min + LACT lag 20 min) x -ln(1 - fraction of the final rise needed)*: `30+(25+20)*(-LN(1-(0.5-0.3)/(({bsw_B6}-0.3)/2)))` |  |  |  |  |  |
+| P4 | C-408 | FWKO A water cut with tight emulsion (steady value for fines 0.7) | 23.57 | 20.37 | vol % | 0.86 | OK |
+|  |  | *xi falls with droplet size squared; the peak in the run is lower than steady state because the ramp and the oil-zone lag (27 min) prevent it settling*: `100*(0.73*{Qf_sim}*EXP(-3.19*(1-0.25*0.7)^2))/((0.73*{Qf_sim}*EXP(-3.19*(1-0.25*0.7)^2))+0.27*{Qf_sim})` |  |  |  |  |  |
 
-**15 OK, 0 CHECK, 0 FAIL** of 15
+**23 OK, 0 CHECK, 0 FAIL** of 23
