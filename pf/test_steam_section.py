@@ -9,7 +9,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from pf.steam_section import ATM, IF, IH, N_OTSG, NS, PARAMS, XN, Model, P  # noqa: E402
+from pf.steam_section import ATM, IB, IF, IH, IL, N_OTSG, N_PAD, NS, PARAMS, XN, Model, P  # noqa: E402
 from pf.steam_sim import SteamSim  # noqa: E402
 
 lines = ["# Steam section tests", ""]
@@ -29,7 +29,7 @@ z0 = m.z_of(m.x0)
 fl = np.array(m.flow_fn(z0, m.u0)).ravel()
 rel = max(abs(fl[k]) / (3e7 if (k % 5 in (1, 4) and k < 25) or k in (IH + 1, IF + 1) else 10.0) for k in range(NS) if k % 5 != 2)
 mm = m.measure(z0, m.u0)
-checks = {"header T": (mm["T_hdr_C"], 308.02, 0.1), "header quality %": (mm["x_hdr"] * 100, 98.0, 0.5),
+checks = {"header T": (mm["T_hdr_C"], 308.02, 0.1), "header quality %": (mm["x_hdr"] * 100, 99.3, 0.1), "pad line quality %": (mm["x_line1"] * 100, 98.0, 1.5), "BFW header kPag": (mm["P_bfw_kPag"], 12500.0, 1.0),
           "pad total t/h": (mm["w_pad_total_th"], 596.0, 0.1), "LP steam t/h": (mm["w_lp_kgs"] * 3.6, 53.0, 0.1),
           "disposal t/h": (mm["w_disp_kgs"] * 3.6, 115.06, 0.1), "OTSG quality %": (mm["quality1_pct"], 78.0, 0.1)}
 bad = {k: v for k, v in checks.items() if abs(v[0] - v[1]) > v[2]}
@@ -52,8 +52,8 @@ s.trip(2)
 s.pad_steam(0.88, 10)
 M0 = None
 mass_err, en_err, tot_flow = 0.0, 0.0, 0.0
-mass_idx = [3 + 5 * i for i in range(N_OTSG)] + [IH, IF]
-en_idx = [4 + 5 * i for i in range(N_OTSG)] + [IH + 1, IF + 1]
+mass_idx = [3 + 5 * i for i in range(N_OTSG)] + [IH, IF] + [IL + 2 * j for j in range(N_PAD)]
+en_idx = [4 + 5 * i for i in range(N_OTSG)] + [IH + 1, IF + 1] + [IL + 2 * j + 1 for j in range(N_PAD)]
 rej0 = 0
 t_cons = 1200
 acc_prev = np.array(m.acc_fn(s.z)).ravel()
@@ -76,28 +76,25 @@ report("conservation, mass (trip run, 20 min)", abs(mass_err) / tot_flow < 1e-3 
        f"sum of (change in held mass - boundary flow x dt) = {mass_err:.3f} kg against {tot_flow:.0f} kg through; "
        f"relative {abs(mass_err)/tot_flow:.1e}")
 
-# 4. step, hand calculation: close the pad valves 10 % at once, open loop, header pressure rate = net flow / (V drho/dP)
+# 4. step, hand calculation: close the pad valves 10 % at once, open loop; each pipeline's line pack pressure rises at
+#    (net flow imbalance) / (V_line x drho/dP)
 d = m.d
 u = m.u0.copy()
-for j in range(6):
-    u[15 + j] *= 0.9
-Vh = P["V_hdr"]
+for jj in range(6):
+    u[15 + jj] *= 0.9
+Vl = P["V_line"]
 eps = 1000.0
-rho0 = float(m.fprops(P["P_hdr_design"], d["hh0"])[0])
-drho = (float(m.fprops(P["P_hdr_design"] + eps, d["hh0"])[0]) - float(m.fprops(P["P_hdr_design"] - eps, d["hh0"])[0])) / (2 * eps)
-w_pad0 = float(m.pad_w0.sum())
-# first-order sensitivity: pad flow ~ u sqrt(dP); net imbalance at t=0+ is 10 % of the pad flow
-rate_hand = 0.10 * w_pad0 / (Vh * drho)              # Pa/s, at t = 0+
+PL0, hL0 = d["P_L0"], d["h_L0"][0]
+drho = (float(m.fprops(PL0 + eps, hL0)[0]) - float(m.fprops(PL0 - eps, hL0)[0])) / (2 * eps)
+w_pad1 = float(m.pad_w0[0])
+rate_hand = 0.10 * w_pad1 / (Vl * drho)              # Pa/s, at t = 0+ (the header feeds the line only through friction, so the line leads)
 dtt = 0.5
 z = z0.copy()
-Ps = []
-for k in range(4):
-    z, it, res = m.newton(z, u, dtt)
-    Ps.append((z * XN)[IH])
-rate_sim = (Ps[0] - m.x0[IH]) / dtt
-report("step: header line pack", abs(rate_sim / rate_hand - 1) < 0.25,
-       f"dP/dt just after closing pads 10 %: model {rate_sim/1e3:.1f} kPa/s, hand calculation {rate_hand/1e3:.1f} kPa/s "
-       f"(Delta w {0.1*w_pad0:.1f} kg/s, V {Vh:.0f} m3, drho/dP {drho:.2e})")
+z, it, res = m.newton(z, u, dtt)
+rate_sim = ((z * XN)[IL] - m.x0[IL]) / dtt
+report("step: pipeline line pack", abs(rate_sim / rate_hand - 1) < 0.35,
+       f"dP/dt of pipeline 1 just after closing the pad valves 10 %: model {rate_sim/1e3:.1f} kPa/s, hand calculation {rate_hand/1e3:.1f} kPa/s "
+       f"(Delta w {0.1*w_pad1:.2f} kg/s, V {Vl:.0f} m3, drho/dP {drho:.2e}; model also feeds the line from the header through friction)")
 
 # 5. speed
 t0 = time.perf_counter()

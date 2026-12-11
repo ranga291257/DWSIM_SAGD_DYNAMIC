@@ -59,12 +59,21 @@ def _build_params():
     param("V_coil_eco", L_eco * area, "m3", "economizer (liquid) part of the coil", "derived")
     param("rho_eco", 870.0, "kg/m3", "liquid water between 175 and 290 C at 11 to 12 MPa, steam tables", "assumed")
     param("dP_tube_sep", 100e3, "Pa", "tube outlet to separator resistance at design", "assumed")
-    param("V_sep", 20.0, "m3", "5 t span (INP_Inventory, assumed) is ~7 m3 of 20 m3 vessel", "assumed")
+    # HP separator, vertical, sized by Souders-Brown: K = 0.107 m/s at 7 barg less 0.003 per 7 bar above (GPSA), so 0.067 m/s
+    # at 100 bar; v_max = K sqrt((rho_l - rho_g)/rho_g) = 0.225 m/s; vapour 33.1 kg/s / 56 kg/m3 = 0.59 m3/s -> 2.62 m2 -> 1.83 m
+    # -> next commercial size 78 in (1.981 m). Height: 0.3 m low-low + 2.35 m span (5 t = 7.25 m3 from INP_Inventory) + 0.6 + 1.0 + 0.45
+    sep_D = param("sep_diameter", 1.981, "m", "78 in, next commercial size above the Souders-Brown 1.83 m (K 0.067 m/s at 100 bar)", "derived")
+    sep_H = param("sep_height", 4.7, "m", "0.3 low-low + 2.35 level span + 0.6 + 1.0 disengagement + 0.45 demister", "assumed")
+    param("V_sep", np.pi / 4 * sep_D ** 2 * sep_H, "m3", "vertical HP separator volume", "derived")
     param("span_sep", 5000.0, "kg per 100 %", "INP_Inventory LIC-5x41 hold-up, marked assumed there", "stated")
-    param("liq_frac_sep", 0.35, "-", "liquid volume fraction at 50 % level", "assumed")
-    param("V_fd", 40.0, "m3", "10 t span (INP_Inventory) is ~11 m3 of 40 m3 vessel", "assumed")
+    param("liq_frac_sep", 0.313, "-", "liquid volume at 50 % level: (0.3 + 1.175 m) x area / vessel volume", "derived")
+    # flash drum, vertical: K = 0.106 m/s at 10 barg; v_max = 0.106 sqrt((887 - 5.6)/5.6) = 1.33 m/s; vapour 14.7 kg/s / 5.6 = 2.63 m3/s
+    # -> 1.98 m2 -> 1.59 m -> next commercial size 66 in (1.676 m). Height: 0.5 + 5.1 span (10 t = 11.3 m3) + 0.6 + 1.2 + 0.5
+    fd_D = param("fd_diameter", 1.676, "m", "66 in, next commercial size above the Souders-Brown 1.59 m (K 0.106 m/s at 10 barg)", "derived")
+    fd_H = param("fd_height", 7.9, "m", "0.5 low-low + 5.1 level span + 0.6 + 1.2 disengagement + 0.5 demister", "assumed")
+    param("V_fd", np.pi / 4 * fd_D ** 2 * fd_H, "m3", "vertical flash drum volume", "derived")
     param("span_fd", 10000.0, "kg per 100 %", "INP_Inventory LIC-5702 hold-up", "stated")
-    param("liq_frac_fd", 0.35, "-", "liquid volume fraction at 50 % level", "assumed")
+    param("liq_frac_fd", 0.385, "-", "liquid volume at 50 % level: (0.5 + 2.55 m) x area / vessel volume", "derived")
     # Steam pipelines PL-9101..9106 and header HDR-5601 (hand sizing, see out/HANDCHECK.md C-211 to C-216):
     # line: 150 t/h design (INP_Equipment) at 25 m/s (long saturated-steam mains, Spirax Sarco 25-40 m/s) needs ID >= 200 mm
     #       -> NPS 10 Sch 80 (273.1 mm OD, 15.09 mm wall); workbook note: "NPS 8 to 12, insulated"
@@ -77,9 +86,24 @@ def _build_params():
     hdr_L = param("header_length", 50.0, "m", "CPF header spanning five OTSG tie-ins and six pipeline take-offs", "assumed")
     param("V_hdr", 6 * line_L * np.pi / 4 * line_id ** 2 + hdr_L * np.pi / 4 * hdr_id ** 2, "m3",
           "six NPS 10 Sch 80 pipelines x 3 km plus the NPS 28 header (line pack lumped at header pressure; line friction not modelled)", "derived")
+    param("V_line", line_L * np.pi / 4 * line_id ** 2, "m3", "one pipeline's line pack (3 km, NPS 10 Sch 80)", "derived")
+    param("V_hdr_node", hdr_L * np.pi / 4 * hdr_id ** 2, "m3", "CPF header HDR-5601 (50 m, NPS 28)", "derived")
+    param("dP_line", 500e3, "Pa", "DWSIM FIELD spec SP-FIELD-004: pressure drop 500 kPa per steam pipeline at normal flow", "stated")
+    param("P_pad", 5500e3 + ATM, "Pa abs", "PV-1x10 pad steam header pressure control, PIC-1110 normal 5500 kPag (DWSIM spec SP-FIELD-005)", "stated")
+    param("dP_pv_min", 100e3, "Pa", "pad pressure valve fully open drop (the pad header pressure follows the line below this)", "assumed")
+    param("pump_Qcap", 5 * 160.0 / 3.6, "kg/s", "HP BFW pumps P-4503A-F: 5 duty x 160 t/h at rated head (INP_Equipment 5 + 1)", "stated")
+    param("pump_dP", 10500e3, "Pa", "pump differential at rated flow: 12,500 kPag discharge less 2,000 kPag booster discharge (PIC-4515)", "derived")
+    param("pump_shutoff", 1.15, "-", "shut-off head / rated head, typical centrifugal; the header is held at 12,500 kPag (PIC-4518) up to full speed at 800 t/h", "assumed")
     param("Q_line_loss", 6 * 0.628e6, "W", "DWSIM FIELD duties PL-9101..9106 (0.608 to 0.646 MW each), insulated lines", "stated")
     param("lv_full_open_flow", 1.0, "x design BFW flow", "INP_Inventory LIC-5x41 note: LV sized for full BFW flow at start-up", "stated")
-    param("u_fd_lv", 0.5, "-", "LV-5702 disposal valve sized for about twice design flow (no sizing data in workbook)", "assumed")
+    # LV-5702 is sized for the largest credible upset, not the normal flow: OTSG-3 tripped (cooling flow through its separator goes
+    # to the drum), the other four at turn-up: 4 x bfw_max x (blowdown per OTSG) + cooling flow per OTSG, plus 10 % margin
+    from iapws import IAPWS97
+    _sat = (IAPWS97(P=P_s / 1e6, x=0).h, IAPWS97(P=P_s / 1e6, x=1).h)
+    w_bd = PARAMS["w_bfw"]["value"] * ((_sat[1] * 1e3 - PARAMS["h_tube"]["value"]) / ((_sat[1] - _sat[0]) * 1e3))
+    w_upset = 4 * 1.12 * w_bd + (26.0 / 38.2) * PARAMS["w_bfw"]["value"]
+    param("fd_upset_flow", w_upset, "kg/s", "largest credible blowdown to the drum: 4 OTSGs at 112 % + OTSG-3 cooling flow 28.9 kg/s", "derived")
+    param("u_fd_lv", 31.93 / (1.10 * w_upset), "-", "LV-5702 opening at the design disposal flow (S16D 114,942 kg/h = 31.93 kg/s) when the valve passes the upset flow plus 10 % at full open", "derived")
     param("sep_outlet_check", 1.0, "-", "1 = check valve on each separator steam outlet (no back flow from the header into a tripped OTSG). 0 let the header lose ~12 kg/s into a tripped separator and collapse to 5.9 MPa once pad flow control was realistic", "assumed")
     param("tau_ovf", 20.0, "s", "separator overflow to the blowdown flash drum above 100 % level (relief path; not in workbook)", "assumed")
     param("empty_margin", 1500.0, "kg", "level valve passes no liquid once the separator is empty (0 % level minus this margin)", "assumed")
@@ -137,10 +161,12 @@ def hv_mix(w, hg, hh):
 
 # ---------------------------------------------------------------- state layout
 OT = ["wts", "ht", "Q", "Ps", "Ml"]   # wts: tube outlet flow; tube pressure follows the separator (see tube_pressure)
-NS = N_OTSG * 5 + 4
 IH = N_OTSG * 5          # header Ph, hh at IH, IH+1
 IF = IH + 2              # flash drum Pfd, Mlfd at IF, IF+1
-XN = np.array(([40.0, 2e6, 7e7, 1e7, 5e3] * N_OTSG) + [1e7, 2.7e6, 1e6, 1e4])
+IL = IF + 2              # pipelines: P_L, h_L for pad j at IL + 2 j, IL + 2 j + 1
+IB = IL + 2 * N_PAD      # HP BFW header pressure (algebraic, pump curve)
+NS = IB + 1
+XN = np.array(([40.0, 2e6, 7e7, 1e7, 5e3] * N_OTSG) + [1e7, 2.7e6, 1e6, 1e4] + [1e7, 2.7e6] * N_PAD + [1.3e7])
 # parameter (input) vector: per OTSG [u_f, Qcmd, u_lv] then 6 pad u, then [u_pv, u_ld]
 NU = N_OTSG * 3 + N_PAD + 2
 
@@ -191,9 +217,20 @@ class Model:
         x0 = []
         for _ in range(N_OTSG):
             x0 += [w_in, p["h_tube"], Q0, p["P_sep_design"], Ml_sep]
-        hh0 = hg_s - p["Q_line_loss"] / (N_OTSG * w_v)        # insulated-line heat loss taken out of the header steam
+        hh0 = hg_s                                            # header steam is saturated vapour from the separators
         self.d["hh0"] = hh0
+        W_pad = N_OTSG * w_v
+        self.pad_w0 = np.array(p["pad_share"]) * W_pad
+        self.Qloss_line = p["Q_line_loss"] / N_PAD                # W per pipeline (DWSIM: 0.61 to 0.65 MW each)
+        P_L0 = p["P_hdr_design"] - p["dP_line"]
+        h_L0 = [hh0 - self.Qloss_line / w for w in self.pad_w0]
+        self.d["P_L0"], self.d["h_L0"] = P_L0, h_L0
         x0 += [p["P_hdr_design"], hh0, p["P_fd"], Ml_fd]
+        for j in range(N_PAD):
+            x0 += [P_L0, h_L0[j]]
+        self.pump_pressure_fn = lambda Q: self.pump_pressure(Q)
+        w_in_tot = N_OTSG * w_in
+        x0 += [self.pump_pressure(w_in_tot)]
         self.x0 = np.array(x0)
         u0 = p["u_design"]
         self.u_lv0 = w_l / w_in                              # LV-5x41 runs ~22 % open at design
@@ -204,7 +241,7 @@ class Model:
         self.u0 = np.array(u)
         # valve and resistor coefficients, sized so the design state is exactly steady
         self.K = dict(
-            f=w_in / (u0 * float(sqrt_s(900.0 * (p["P_bfw"] - Pt0)))),
+            f=w_in / (u0 * float(sqrt_s(900.0 * (self.x0[IB] - Pt0)))),
             ts=w_in / float(sqrt_s(rho_t * p["dP_tube_sep"])),
             v=w_v / float(sqrt_s(rg_s * (p["P_sep_design"] - p["P_hdr_design"]))),
             lv=w_in / float(sqrt_s(rf_s * (p["P_sep_design"] - p["P_fd"]))),   # full open passes the full BFW flow
@@ -213,10 +250,26 @@ class Model:
         )
         rho_h = float(self.fprops(p["P_hdr_design"], self.d["hh0"])[0])
         self.d["rho_h"] = rho_h
-        W_pad = N_OTSG * w_v
-        self.pad_w0 = np.array(p["pad_share"]) * W_pad
-        self.K["pad"] = [w / (u0 * float(sqrt_s(rho_h * (p["P_hdr_design"] - p["P_inj"])))) for w in self.pad_w0]
+        self.K["h"] = [w / float(sqrt_s(rho_h * p["dP_line"])) for w in self.pad_w0]            # friction in the pipeline
+        rho_L = [float(self.fprops(P_L0, hL)[0]) for hL in h_L0]
+        self.d["rho_L"] = rho_L
+        P_pad0 = float(self.pad_pressure(P_L0))
+        self.d["P_pad0"] = P_pad0
+        self.K["pad"] = [w / (u0 * float(sqrt_s(rL * (P_pad0 - p["P_inj"])))) for w, rL in zip(self.pad_w0, rho_L)]
         self.d["w_lp_total"] = w_lp
+
+    @staticmethod
+    def pad_pressure(P_L):
+        """Pad steam header pressure: held at PIC-1x10 set point by the pad valve, following the line when it is fully open."""
+        a, b, e = P["P_pad"], P_L - P["dP_pv_min"], 2e4
+        return 0.5 * (a + b - ((a - b) ** 2 + e * e) ** 0.5)
+
+    @staticmethod
+    def pump_pressure(Q):
+        """HP BFW header pressure from the pump curve: held at the set point up to the rated capacity, then falls as 1 - (shut-off - 1)(Q^2/Qcap^2 - 1)."""
+        x = (Q / P["pump_Qcap"]) ** 2 - 1.0
+        xp = 0.5 * (x + (x * x + 1e-8) ** 0.5)
+        return P["P_bfw"] - (P["pump_shutoff"] - 1.0) * P["pump_dP"] * xp
 
     def tube_pressure(self, Ps, w_ts):
         """Tube pressure is slaved to the separator: P_t = P_s + dP_design (w/w_design)|w/w_design|.
@@ -237,7 +290,8 @@ class Model:
 
         x = ca.vertcat(*[z[k] * float(xn[k]) for k in range(NS)])
         xo = ca.vertcat(*[zo[k] * float(xn[k]) for k in range(NS)])
-        V_t, V_s, V_f, V_h = p["V_tube"], p["V_sep"], p["V_fd"], p["V_hdr"]
+        V_t, V_s, V_f, V_h = p["V_tube"], p["V_sep"], p["V_fd"], p["V_hdr_node"]
+        V_L = p["V_line"]
 
         def sep_acc(Ps, Ml, V):
             rf, rg, hf, hg, _ = sat_props(Ps)
@@ -261,13 +315,15 @@ class Model:
             acc, flow = [], []
             Ph, hh = x[IH], x[IH + 1]
             rho_h, _, _ = props_ph(Ph, hh)
-            wv_tot, ev_tot, wl_tot, el_tot = 0, 0, 0, 0
+            wv_tot, ev_tot, wl_tot, el_tot, win_tot = 0, 0, 0, 0, 0
+            Pb = x[IB]
             for i in range(N_OTSG):
                 w_ts, ht, Q, Ps, Ml = (x[i * 5 + k] for k in range(5))
                 uf, Qc, ulv = u[i * 3], u[i * 3 + 1], u[i * 3 + 2]
                 Pt = self.tube_pressure(Ps, w_ts)
                 rho_t, _, _ = props_ph(Pt, ht)
-                w_in = K["f"] * uf * sqrt_s(900.0 * (p["P_bfw"] - Pt))
+                w_in = K["f"] * uf * sqrt_s(900.0 * (Pb - Pt))
+                win_tot += w_in
                 M, U, (rf, rg, hf, hg) = sep_acc(Ps, Ml, V_s)
                 w_v = K["v"] * vsqrt(rg * (Ps - Ph))
                 phi, w_ovf = sep_extras(Ml)
@@ -282,15 +338,27 @@ class Model:
                 wl_tot += w_l + w_ovf
                 el_tot += (w_l + w_ovf) * hf
             # reorder so that each OTSG block is [Pt, ht, Q, Ps, Ml] <- equations [mass_t, energy_t, Q, mass_s, energy_s]
-            w_pad = sum(K["pad"][j] * u[N_OTSG * 3 + j] * sqrt_s(rho_h * (Ph - p["P_inj"])) for j in range(N_PAD))
+            # header feeds six pipelines through friction; each pipeline is a line-pack node with its heat loss, ending at the pad valve
+            whj = []
+            for j in range(N_PAD):
+                PL, hL = x[IL + 2 * j], x[IL + 2 * j + 1]
+                whj.append(K["h"][j] * sqrt_s(rho_h * (Ph - PL)))
             acc += [V_h * rho_h, V_h * (rho_h * hh - Ph)]
-            flow += [wv_tot - w_pad, ev_tot - w_pad * hh - p["Q_line_loss"]]
+            flow += [wv_tot - sum(whj), ev_tot - sum(whj) * hh]
             Pf, Mlf = x[IF], x[IF + 1]
             M, U, (rf, rg, hf, hg) = sep_acc(Pf, Mlf, V_f)
             w_lp = K["lp"] * u[-2] * sqrt_s(rg * (Pf - p["P_lp"]))
             w_d = K["d"] * u[-1] * sqrt_s(rf * (Pf - p["P_disp"]))
             acc += [M, U]
             flow += [wl_tot - w_lp - w_d, el_tot - w_lp * hg - w_d * hf]
+            for j in range(N_PAD):
+                PL, hL = x[IL + 2 * j], x[IL + 2 * j + 1]
+                rho_L, _, _ = props_ph(PL, hL)
+                w_j = K["pad"][j] * u[N_OTSG * 3 + j] * sqrt_s(rho_L * (self.pad_pressure(PL) - p["P_inj"]))
+                acc += [V_L * rho_L, V_L * (rho_L * hL - PL)]
+                flow += [whj[j] - w_j, whj[j] * hh - w_j * hL - self.Qloss_line]
+            acc += [0.0 * Pb]
+            flow += [self.pump_pressure(win_tot) - Pb]
             return ca.vertcat(*acc), ca.vertcat(*flow)
 
         acc, flow = acc_flow(x)
@@ -300,6 +368,8 @@ class Model:
         for i in range(N_OTSG):
             scale += [10.0, 3e7, 1e7, 10.0, 3e7]
         scale += [10.0, 3e7, 10.0, 3e7]
+        scale += [10.0, 3e7] * N_PAD
+        scale += [1e5]
         res = (acc - acco) / dt - flow
         res = ca.vertcat(*[res[k] / scale[k] for k in range(NS)])
         self.F = ca.Function("F", [z, zo, u, dt], [res])
@@ -324,17 +394,24 @@ class Model:
         add("P_hdr_kPag", (Ph - ATM) / 1e3)
         add("T_hdr_C", T_h - 273.15)
         add("x_hdr", props_ph(Ph, hh)[2])
-        w_pad_j = [K["pad"][j] * u[N_OTSG * 3 + j] * sqrt_s(rho_h * (Ph - p["P_inj"])) for j in range(N_PAD)]
+        w_pad_j = []
         for j in range(N_PAD):
+            PL, hL = x[IL + 2 * j], x[IL + 2 * j + 1]
+            rho_L, T_L, x_L = props_ph(PL, hL)
+            w_pad_j.append(K["pad"][j] * u[N_OTSG * 3 + j] * sqrt_s(rho_L * (self.pad_pressure(PL) - p["P_inj"])))
             add(f"w_pad{j+1}_kgs", w_pad_j[j])
+            add(f"P_line{j+1}_kPag", (PL - ATM) / 1e3)
+            add(f"x_line{j+1}", x_L)
+            add(f"P_padhdr{j+1}_kPag", (self.pad_pressure(PL) - ATM) / 1e3)
         add("w_pad_total_th", sum(w_pad_j) * 3.6)
+        add("P_bfw_kPag", (x[IB] - ATM) / 1e3)
         for i in range(N_OTSG):
             w_ts, ht, Q, Ps, Ml = (x[i * 5 + k] for k in range(5))
             Pt = self.tube_pressure(Ps, w_ts)
             n = i + 1
             rho_t, T_t, xq = props_ph(Pt, ht)
             rf, rg, hf, hg, Tsep = sat_props(Ps)
-            w_in = K["f"] * u[i * 3] * sqrt_s(900.0 * (p["P_bfw"] - Pt))
+            w_in = K["f"] * u[i * 3] * sqrt_s(900.0 * (x[IB] - Pt))
             w_v = K["v"] * vsqrt(rg * (Ps - Ph))
             phi, w_ovf = sep_extras(Ml)
             w_l = K["lv"] * u[i * 3 + 2] * phi * sqrt_s(rf * (Ps - x[IF]))
