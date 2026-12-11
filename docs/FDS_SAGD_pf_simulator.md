@@ -536,10 +536,10 @@ At 0.63 ms per step the coupled plant runs about 1,600 times faster than real ti
 | Format (delivery reader): header, ISO time with -07:00, sorted, 7 fields; STAMP content hash; every point has values (1,789 of 1,789); design value equals workbook normal within 2 % of span (126 direct, 7 by ratio or offset) | PASS |
 | H3 no computed-loop alarm outside a placement window; H6 archive within 0.25 % + 5 noise sd of truth; H7 levels within 0 to 100 % | PASS |
 | H1 and H2 for SCN-103 (two placements), SCN-102 and SCN-106 | FAIL (known: F-10, F-7, F-13), 7 checks |
-| H4 SCN-103 copies PL-003 and PL-007 give the same alarm times within 1 min | **FAIL, not explained** (full run: both copies raise the same 2 alarms; AI-2207A H and AI-2308A H differ by 1.67 min) |
-| H5 every computed loop ends its placement within 1 % of span of its value before the window | **FAIL, not explained** (full run: 16 of 8 × 133 loop-placements outside; worst FIC-4102 5.9 % of span after SCN-102, 5.6 % after SCN-104) |
+| H4 SCN-103 copies PL-003 and PL-007 give the same alarm times within 1 min | FAIL (known: F-18). Both copies start from IC-NORMAL (D-53) and their truth is identical; AI-2308A H only grazes its limit (0.516 against 0.5 %), so noise moves the crossing 1.67 min. The gate proves the truth is identical before it counts the finding |
+| H5 every computed loop ends its placement within 1 % of span of its value before the window | FAIL (known: F-19). Only FIC-4102 (make-up, LIC-4501 lambda 180 min; after SCN-101 also the field's one-day lag), 1.4 to 2.3 % at window end; back within 1 % 24 h later, which the gate checks |
 
-Results above are from the full 120-day run of 11 Dec 2026 (67.7 min wall, resumable since audit step 4): 120 day files, 2,581,791 archived rows, 897 events, historian hash 54b3210629b5aad1. The scripted-against-computed report is `out/COMPARISON.md` with figures in `out/comparison/`.
+Results above are from the 120-day run of 11 Dec 2026 with every scenario started from the stored normal steady state (IC-NORMAL, `pf/ic_normal.py`, `out/ic_normal.md`, D-53; 68.4 min wall): 120 day files, 897 events, historian hash 856587b17fc8fc7d. IC-NORMAL is the coupled plant settled 24 h at design (within 0.35 % of the DWSIM design point; a 6 h hold moves no signal more than 0.0004 %). It is loaded 2 h before each initiating event; ambient stays that of the date, so the glycol supply dips to about 35 °C after a load and recovers within 2 h, before the event, with no alarm. The scripted-against-computed report is `out/COMPARISON.md` with figures in `out/comparison/`.
 
 ## 10. Limitations and known issues
 
@@ -563,7 +563,7 @@ Results above are from the full 120-day run of 11 Dec 2026 (67.7 min wall, resum
 1. Owner's typical values: CPF-to-pad distance, FWKO and treater dimensions, FWKO interface instrument and water valve capacity, glycol cooler flow split (plan question 5).
 2. TI-1354 normal and alarm limits (L7).
 3. Data ownership before any result leaves this machine (plan question 7). No git remote yet.
-4. Phase 7: triage H4 and H5 (section 12.1); the full run and the comparison are done.
+4. Phase 7: owner review of the comparison and the change list (section 12.1); the full run, the steady-state start of every scenario (D-53) and the H4 / H5 triage (F-18, F-19) are done.
 5. Cleanup in the order of `docs/QA_AUDIT_2026-12-11.md` section 3.
 
 ---
@@ -581,7 +581,7 @@ flowchart LR
     P0["Phase 0<br/>baseline"]:::done --> P1["Phase 1<br/>steam properties"]:::done --> P2["Phase 2<br/>steam section<br/>SCN-101"]:::done --> P3["Phase 3<br/>well pair<br/>SCN-102"]:::done --> P4["Phase 4<br/>oil treating<br/>SCN-103, 104"]:::done --> P5["Phase 5<br/>water, utilities<br/>SCN-105, 106"]:::done --> P6["Phase 6<br/>coupled plant"]:::done
     P6 --> P7["Phase 7<br/>historian, comparison,<br/>change list"]:::wip
     P7 --> N1["120-day run<br/>(done 11 Dec)"]:::done
-    N1 --> N2["Triage gate failures H4, H5"]:::next
+    N1 --> N2["Every scenario from IC-NORMAL (D-53),<br/>H4, H5 triaged (F-18, F-19)"]:::done
     N2 --> N3["Comparison report,<br/>delivery acceptance"]:::next
     P6 --> N4["Cleanup in audit order<br/>(QA_AUDIT section 3)"]:::next
     N3 --> L1["Six pads in detail"]:::later
@@ -597,7 +597,7 @@ flowchart LR
 |---|---|---|
 | Run the whole plant for 120 days with the eight scenario placements (`pf/run_historian.py`) | Done: full 120-day run on 11 Dec 2026, 67.7 min wall; resumable with `--resume` (audit step 4) | None |
 | Build the historian in the source form (`pf/build_historian.py`) | Built; 133 computed loops, 251 computed points, the other points copied from the scripted base so the total stays 1,789 | Done from the full run (33 s) |
-| Gate (`pf/test_phase7.py`, H1 to H7, format, Q1) | On the full run: format, hash, Q1, H3, H6, H7 pass; 7 checks fail on known findings F-7, F-10, F-13; **H4 and H5 fail and are not explained** | Triage (audit V3); either lengthen the placement windows or find carried state between placements |
+| Gate (`pf/test_phase7.py`, H1 to H7, format, Q1) | PASS with known findings on the full run (D-53 rerun): format, hash, Q1, H3, H6, H7 pass; 9 checks fail only on known findings F-7, F-10, F-13, F-18, F-19 | None |
 | Scripted against computed (`pf/compare_scripted.py`) | Done: `out/COMPARISON.md`, 6 scenarios, figures in `out/comparison/` | Owner review |
 | Change list for the source workbook (`tools/change_list.py`) | Built: `out/SOURCE_CHANGE_LIST.md` and `.xlsx`, 77 changes in 15 groups | Owner review |
 | OPC UA | Not built, optional in the plan | Decision by the owner |

@@ -28,6 +28,7 @@ HEADER = "Time,Asset,Signal,Value,Unit,Quality,Source tag"
 TIME_RX = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d-07:00$")
 QUAL = {"Good", "Uncertain_EngineeringUnitsExceeded"}
 DRIVERS = {"TI-6001"}                                    # boundary conditions, not process values
+H5_LATE_S = 24 * 3600.0                                  # H5 proof: back within 1 % this long after the window (slowest lag: field tau_pad_response 24 h)
 
 
 def main():
@@ -122,20 +123,32 @@ def main():
     outside = on[~inside]
     report("H3 no alarm of a computed loop outside the placement windows", outside.empty,
            f"{len(on)} alarm ON events of computed loops, {len(outside)} outside" + (f": {list(zip(outside['Time'], outside['key']))[:8]}" if len(outside) else ""))
+    tr = np.load(ROOT / "out" / "work" / "hist_truth.npz")
     by_sid = defaultdict(list)
     for q, *_ in wins:
-        by_sid[q["sid"]].append(q["pid"])
-    for sid, pids in by_sid.items():
-        if len(pids) < 2:
+        by_sid[q["sid"]].append(q)
+    for sid, qs in by_sid.items():
+        if len(qs) < 2:
             continue
-        a, c = first_times[pids[0]], first_times[pids[1]]
+        a, c = first_times[qs[0]["pid"]], first_times[qs[1]["pid"]]
         common = set(a) & set(c)
         diff = {k: round(abs(a[k] - c[k]), 2) for k in common if abs(a[k] - c[k]) > 1.0}
-        report(f"H4 {sid} copies {pids[0]} and {pids[1]} give the same alarm times within 1 min", not diff and set(a) == set(c),
-               f"{len(common)} alarms in both; differences over 1 min: {diff or 'none'}; only in one: {sorted(set(a) ^ set(c)) or 'none'}")
+        # a known H4 finding counts only if the loop's truth is the same in both copies (then noise alone moved the alarm)
+        ids, proof = [], []
+        for k in diff:
+            loop, fid = k.split()[0], kf.for_gate("H4", k, sid)
+            n = int((qs[0]["t_end"] - qs[0]["t_start"]) / 5)
+            x = [tr[loop][int(q["t_start"] / 5):int(q["t_start"] / 5) + n] for q in qs]
+            same = float(np.max(np.abs(x[0] - x[1]))) / checks[loop]["span"] * 100
+            proof.append(f"{loop} truth differs by {same:.4f} % of span between copies")
+            if fid and same < 0.01:
+                ids.append(fid)
+        known = ids if diff and len(ids) == len(diff) and set(a) == set(c) else ()
+        report(f"H4 {sid} copies {qs[0]['pid']} and {qs[1]['pid']} give the same alarm times within 1 min", not diff and set(a) == set(c),
+               f"{len(common)} alarms in both; differences over 1 min: {diff or 'none'}; only in one: {sorted(set(a) ^ set(c)) or 'none'}"
+               + (f"; {'; '.join(proof)}" if proof else ""), known=sorted(set(known)))
 
     # ---- H5 end at baseline, H6 archive error, H7 levels
-    tr = np.load(ROOT / "out" / "work" / "hist_truth.npz")
     h5 = []
     for q, T0, ws, we in wins:
         i0, i1 = int(max(ws - 300, 0) / 5), int(min(we, run["days"] * 86400 - 5) / 5)
@@ -145,10 +158,14 @@ def main():
             x = tr[loop]
             d = abs(float(x[i1]) - float(x[i0])) / c["span"] * 100
             if d > 1.0:
-                h5.append((q["pid"], loop, round(d, 2)))
+                i2 = int(min(we + H5_LATE_S, run["days"] * 86400 - 5) / 5)       # back later? (proof for a known finding)
+                late = abs(float(x[i2]) - float(x[i0])) / c["span"] * 100
+                h5.append((q["pid"], loop, round(d, 2), round(late, 2)))
+    h5_ids = {kf.for_gate("H5", loop) for _, loop, _, late in h5 if late <= 1.0}
+    h5_known = sorted(h5_ids) if h5 and None not in h5_ids and all(late <= 1.0 and kf.for_gate("H5", loop) for _, loop, _, late in h5) else ()
     report("H5 every computed loop ends its placement within 1 % of span of its value before the window", not h5,
-           f"{len(wins)} placements x {len(checks)} loops; outside: {sorted(h5, key=lambda r: -r[2])[:10] or 'none'}"
-           + (f" ({len(h5)} in all)" if len(h5) > 10 else ""))
+           f"{len(wins)} placements x {len(checks)} loops; outside (placement, loop, % at window end, % {H5_LATE_S/3600:.0f} h later): "
+           f"{sorted(h5, key=lambda r: -r[2])[:10] or 'none'}" + (f" ({len(h5)} in all)" if len(h5) > 10 else ""), known=h5_known)
     h6 = {k: round(max(c["arch_err_pct"].values()), 3) for k, c in checks.items()
           if not k.startswith("BS-") and max(c["arch_err_pct"].values()) > 0.25 + 5 * c["noise_sd"]}
     report("H6 archive within 0.25 % + 5 noise sd of truth (linear interpolation)", not h6,
