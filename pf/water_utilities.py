@@ -11,13 +11,11 @@ duties do not close exactly, see decision log).
 import math
 from pathlib import Path
 
+from pf.params import Registry
+
 ROOT = Path(__file__).resolve().parent.parent
-PARAMS = {}
-
-
-def param(name, value, unit, basis, conf):
-    PARAMS[name] = dict(value=value, unit=unit, basis=basis, confidence=conf)
-    return value
+PARAMS = Registry("water_utilities")                 # one registry per module (pf/params.py, audit D1)
+param = PARAMS.param
 
 
 class WacBed:

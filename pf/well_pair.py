@@ -17,15 +17,12 @@ from collections import deque
 from pathlib import Path
 
 from pf import master
+from pf.params import Registry
 
 ROOT = Path(__file__).resolve().parent.parent
 WB = ROOT / "register" / "SAGD_DYN_Master.xlsx"
-PARAMS = {}
-
-
-def param(name, value, unit, basis, conf):
-    PARAMS[name] = dict(value=value, unit=unit, basis=basis, confidence=conf)
-    return value
+PARAMS = Registry("well_pair")                 # one registry per module (pf/params.py, audit D1)
+param = PARAMS.param
 
 
 def tsat_C(P_kPag):

@@ -17,18 +17,14 @@ import numpy as np
 
 from models.steam_props import make_function, props_ph, sat_props
 from pf.codegen import compiled
+from pf.params import Registry
 
 ROOT = Path(__file__).resolve().parent.parent
 ATM = 101325.0
 N_OTSG, N_PAD = 5, 6
 
-PARAMS = {}
-
-
-def param(name, value, unit, basis, conf):
-    assert conf in ("stated", "derived", "assumed")
-    PARAMS[name] = {"value": value, "unit": unit, "basis": basis, "confidence": conf}
-    return value
+PARAMS = Registry("steam_section")                 # one registry per module (pf/params.py, audit D1)
+param = PARAMS.param
 
 
 def _build_params():

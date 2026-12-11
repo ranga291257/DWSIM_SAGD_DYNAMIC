@@ -452,6 +452,7 @@ Scenario events (`docs/ASSUMPTIONS_REVIEW.md` lists which are stated by the work
 - `steam_sim.SteamSim` holds controllers, burner states, operator ramps and the recorder.
 - `well_pair.WellPair`, `oil_treating.Plant` (trains A and B), `water_utilities.WacBed` and `Glycol`: explicit sections in plain Python.
 - `plant.WaterLoop`, `plant.Field`, `plant.CoupledPlant`: the coupled plant.
+- Shared (audit step 7): `params.Registry`, one per model module under the name `PARAMS` (`param()` records value, unit, basis and confidence, and rejects any confidence other than stated, derived or assumed); `control.PI`, the one PI controller used by the steam section and the coupled plant; `config` (machine paths); `gates.Gate` and `known_findings` (gate reports).
 
 ### 8.2 One coupled step (dt = 1 s)
 

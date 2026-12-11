@@ -21,30 +21,15 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from pf.oil_treating import Plant as OilPlant  # noqa: E402
+from pf.control import PI  # noqa: E402  (shared, audit D2)
+from pf.params import Registry  # noqa: E402
 from pf.steam_section import N_PAD  # noqa: E402
 from pf.steam_sim import SteamSim  # noqa: E402
 from pf.water_utilities import Glycol  # noqa: E402
 from pf.well_pair import WellPair  # noqa: E402
 
-PARAMS = {}
-
-
-def param(name, value, unit, basis, conf):
-    PARAMS[name] = dict(value=value, unit=unit, basis=basis, confidence=conf)
-    return value
-
-
-class PI:
-    def __init__(self, kc, ti, u0, lo, hi):
-        self.kc, self.ti, self.I, self.lo, self.hi, self.u = kc, ti, u0, lo, hi, u0
-
-    def __call__(self, e, dt):
-        out = self.I + self.kc * e
-        sat = min(max(out, self.lo), self.hi)
-        if out == sat or (out > self.hi and e < 0) or (out < self.lo and e > 0):
-            self.I += self.kc / self.ti * e * dt
-        self.u = min(max(self.I + self.kc * e, self.lo), self.hi)
-        return self.u
+PARAMS = Registry("plant")                 # one registry per module (pf/params.py, audit D1)
+param = PARAMS.param
 
 
 class WaterLoop:

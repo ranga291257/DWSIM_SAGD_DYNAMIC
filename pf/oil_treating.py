@@ -15,14 +15,12 @@ import math
 from collections import deque
 from pathlib import Path
 
+from pf.params import Registry
+
 
 ROOT = Path(__file__).resolve().parent.parent
-PARAMS = {}
-
-
-def param(name, value, unit, basis, conf):
-    PARAMS[name] = dict(value=value, unit=unit, basis=basis, confidence=conf)
-    return value
+PARAMS = Registry("oil_treating")                 # one registry per module (pf/params.py, audit D1)
+param = PARAMS.param
 
 
 class Train:
