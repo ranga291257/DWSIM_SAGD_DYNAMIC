@@ -15,6 +15,7 @@ import casadi as ca
 import numpy as np
 
 from models.steam_props import make_function, props_ph, sat_props
+from pf.codegen import compiled
 
 ROOT = Path(__file__).resolve().parent.parent
 ATM = 101325.0
@@ -381,8 +382,9 @@ class Model:
         scale += [1e5]
         res = (acc - acco) / dt - flow
         res = ca.vertcat(*[res[k] / scale[k] for k in range(NS)])
-        self.F = ca.Function("F", [z, zo, u, dt], [res])
-        self.J = ca.Function("J", [z, zo, u, dt], [ca.jacobian(res, z)])
+        # the per-step functions are compiled to C when a compiler is available (pf/codegen.py); same equations, faster
+        self.F = compiled(ca.Function("F", [z, zo, u, dt], [res]))
+        self.J = compiled(ca.Function("J", [z, zo, u, dt], [ca.jacobian(res, z)]))
         self.flow_fn = ca.Function("flow", [z, u], [flow])
         self.acc_fn = ca.Function("acc", [z], [acc])
         self._sep_extras = sep_extras
@@ -446,7 +448,7 @@ class Model:
         add("w_lp_kgs", K["lp"] * u[-2] * sqrt_s(rg * (Pf - p["P_lp"])))
         add("w_disp_kgs", K["d"] * u[-1] * self._fd_avail(Mlf) * sqrt_s(rf * (Pf - p["P_disp"])))
         self.out_names = names
-        self.out_fn = ca.Function("out", [z, u], [ca.vertcat(*vals)])
+        self.out_fn = compiled(ca.Function("out", [z, u], [ca.vertcat(*vals)]))
 
     # ----------------------------------------------------------- solver
     def newton(self, z_old, u, dt, z_guess=None, tol=1e-8, maxit=30):

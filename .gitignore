@@ -4,6 +4,8 @@ out/work/
 
 # regenerable outputs (python tools/regenerate_all.py rebuilds them)
 out/*.csv
+# compiled CasADi functions (pf/codegen.py rebuilds them on first use)
+build/
 # master backups written by tools/update_master.py; git history is the record
 register/backup/
 *.bak

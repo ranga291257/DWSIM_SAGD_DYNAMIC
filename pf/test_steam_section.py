@@ -101,7 +101,27 @@ t0 = time.perf_counter()
 s = SteamSim(model=m)
 s.run(1800, every=60)
 dtm = (time.perf_counter() - t0) / 1800
-report("speed", dtm < 0.05, f"{dtm*1e3:.2f} ms per 1 s step, {1.0/dtm:.0f} times faster than real time ({NS} states)")
+from pf import codegen  # noqa: E402
+report("speed", dtm < 0.05, f"{dtm*1e3:.2f} ms per 1 s step, {1.0/dtm:.0f} times faster than real time ({NS} states); "
+       f"model functions: " + ", ".join(f"{k} {v}" for k, v in codegen.STATUS.items()))
+
+# 5b. compiled C functions give the same numbers as the CasADi interpreter (pf/codegen.py), at 200 random states
+if any(not v.startswith("interpreted") for v in codegen.STATUS.values()):
+    import os
+    os.environ["SAGD_CODEGEN"] = "0"
+    mi = Model()
+    os.environ.pop("SAGD_CODEGEN")
+    rng = np.random.default_rng(1)
+    worst = 0.0
+    for _ in range(200):
+        zr = z0 * (1 + 0.05 * rng.standard_normal(z0.size))
+        ur = np.clip(u * (1 + 0.1 * rng.standard_normal(u.size)), 0, 1)
+        for a, b in ((m.F(zr, z0, ur, 1.0), mi.F(zr, z0, ur, 1.0)), (m.J(zr, z0, ur, 1.0), mi.J(zr, z0, ur, 1.0)),
+                     (m.out_fn(zr, ur), mi.out_fn(zr, ur))):
+            a, b = np.array(a), np.array(b)
+            worst = max(worst, float(np.nanmax(np.abs(a - b) / np.maximum(np.abs(b), 1e-12))))
+    report("compiled model equals interpreted model", worst < 1e-12,
+           f"largest relative difference in F, J and outputs over 200 random states: {worst:.1e}")
 
 # 6. parameter gate: every parameter has a unit, a basis and a confidence
 gate = [k for k, v in PARAMS.items() if not (v["unit"] and v["basis"] and v["confidence"])]

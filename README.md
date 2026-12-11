@@ -3,8 +3,10 @@
 Dynamic (pressure-flow) simulator for the fictional Blue Star SAGD facility. Sister project of
 `D:\poc\dwsim_dynamic`, which proved the method on a gas well pad.
 
-**Status (2026-12-11): plan revision 3. Phases 0 to 5 built and tested (SCN-101 to SCN-105 mostly reproduced, SCN-106 not). Phase 6 (coupling) and most of Phase 7 not started.** The plan waits for the
-owner's answers to the questions in its section 9.
+**Status (2026-12-11): Phases 0 to 6 built and tested (tag `phase6`); SCN-101 to SCN-105 mostly reproduced, SCN-106 parked. Phase 7 (outputs) is next.**
+The as-built design is in `docs/FDS_SAGD_pf_simulator.md`. The steam equations are compiled to C on first run
+(gcc from MSYS2; falls back to the CasADi interpreter, same results) and independent runs go in parallel:
+`python tools/regenerate_all.py` rebuilds everything in about 2 minutes.
 
 ## Read in this order
 
@@ -18,6 +20,7 @@ owner's answers to the questions in its section 9.
 | Path | What |
 |---|---|
 | `SAGD_DYNAMIC_PLAN.md` | Plan, revision 1 |
+| `docs/FDS_SAGD_pf_simulator.md` | Functional design specification, as built |
 | `docs/WORKBOOK_ANALYSIS.md` | Workbook analysis |
 | `docs/analysis/` | Generated survey tables and `summary.json` |
 | `register/SAGD_DYN_Master.xlsx` | The project's working master workbook. `INP_Dyn_` sheets are added here. Starts identical to the source copy. |
