@@ -112,18 +112,24 @@ h.check("P2", "C-216", "Steam quality at the pad after the insulated-line heat l
 h.deposit("P2", "rho_f_sep", d["rf_s"], "kg/m3", "saturated water density at 10.1 MPa")
 h.deposit("P2", "rho_g_sep", d["rg_s"], "kg/m3", "saturated steam density at 10.1 MPa")
 h.deposit("P2", "w_v_sep", d["w_v"], "kg/s", "steam leaving one HP separator at design")
-h.check("P2", "C-217", "HP separator diameter by Souders-Brown", "SQRT(4*({w_v_sep}/{rho_g_sep})/(0.107-0.003*(100-7)/7)/SQRT(({rho_f_sep}-{rho_g_sep})/{rho_g_sep})/3.1416)",
+h.check("P2", "C-217", "HP separator diameter by Souders-Brown", "SQRT(4*({w_v_sep}/{rho_g_sep})/0.17/SQRT(({rho_f_sep}-{rho_g_sep})/{rho_g_sep})/3.1416)",
         "D_sep_sim", PRM["sep_diameter"], "m", "normal",
-        "K = 0.107 m/s at 7 barg less 0.003 per 7 bar (GPSA), v = K sqrt((rho_l - rho_g)/rho_g), area = vapour flow / v; model uses the next commercial size 78 in")
+        "K = 0.17 m/s (loading of the owner's reference separator 70-V-611), v = K sqrt((rho_l - rho_g)/rho_g), area = vapour flow / v; model uses the next size, 4.0 ft")
 h.deposit("P2", "rho_f_fd", d["rf_f"], "kg/m3", "saturated water density in the flash drum")
 h.deposit("P2", "rho_g_fd", d["rg_f"], "kg/m3", "saturated steam density in the flash drum")
 h.deposit("P2", "w_lp", d["w_lp"], "kg/s", "LP steam from the flash drum at design")
-h.check("P2", "C-218", "Flash drum diameter by Souders-Brown", "SQRT(4*({w_lp}/{rho_g_fd})/(0.107-0.003*(10-7)/7)/SQRT(({rho_f_fd}-{rho_g_fd})/{rho_g_fd})/3.1416)",
-        "D_fd_sim", PRM["fd_diameter"], "m", "normal", "same rule at 10 barg; model uses the next commercial size 66 in")
+h.check("P2", "C-218", "Flash drum diameter by Souders-Brown", "SQRT(4*({w_lp}/{rho_g_fd})/0.17/SQRT(({rho_f_fd}-{rho_g_fd})/{rho_g_fd})/3.1416)",
+        "D_fd_sim", PRM["fd_diameter"], "m", "normal", "same rule, K 0.17; model uses the owner's reference LP separator 70-V-612, 4.3 ft")
 h.deposit("P2", "w_upset", PRM["fd_upset_flow"], "kg/s", "largest credible blowdown to the drum")
 h.check("P2", "C-219", "LV-5702 flow coefficient Kv for the upset case plus 10 %", "1.1*{w_upset}/{rho_f_fd}*3600*SQRT({rho_f_fd}/1000/7)",
         "Kv_sim", 1.1 * PRM["fd_upset_flow"] / d["rf_f"] * 3600 * (d["rf_f"] / 1000 / 7) ** 0.5, "m3/h", "tight",
         "Kv = Q sqrt(SG / dP bar), 7 bar across the valve (1,100 down to 400 kPa abs)")
+h.check("P2", "C-221", "Souders-Brown K implied by the owner's reference HP separator 70-V-611 at Blue Star flows", "5*{w_v_sep}/{rho_g_sep}/(3.1416/4*(8.5*0.3048)^2)/SQRT(({rho_f_sep}-{rho_g_sep})/{rho_g_sep})",
+        "K_used", 0.17, "m/s", "tight", "five OTSGs' steam through one 8.5 ft vessel: velocity / sqrt((rho_l - rho_g)/rho_g); the model sizes with K 0.17")
+h.check("P2", "C-222", "HP separator hold-up per 100 % level (1.2 m range, 4.0 ft vessel)", "3.1416/4*(4*0.3048)^2*1.2*{rho_f_sep}", "span_sep_sim", PRM["span_sep"], "kg", "tight",
+        "area x level range x water density; was 5 t in the workbook (INP_Inventory, assumed), now 0.97 t (DYN-002)")
+h.check("P2", "C-223", "Flash drum hold-up per 100 % level (3.0 m range, 4.3 ft vessel)", "3.1416/4*(4.3*0.3048)^2*3.0*{rho_f_fd}", "span_fd_sim", PRM["span_fd"], "kg", "tight",
+        "area x level range x water density; was 10 t, more than the whole 7.7 m3 reference drum, now 3.59 t (DYN-004)")
 dfp = pd.read_csv(ROOT / "out" / "scn101_series.csv")
 Qp = (sum(dfp[f"w_bfw{i}_kgs"] for i in range(1, 6)) * 3.6).max()
 h.deposit("P2", "Q_bfw_peak", Qp, "t/h", "peak BFW demand in SCN-101")

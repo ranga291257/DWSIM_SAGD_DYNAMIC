@@ -2,7 +2,7 @@
 
 Generated 2026-12-11 from the master workbook sheets INP_Dyn_Steam, INP_Dyn_Well, INP_Dyn_Oil and INP_Dyn_Water. **Impact** is how much the value changes a scenario result; **hand check** points to `HANDCHECK.md`.
 
-Since the review began, five assumptions were removed by hand calculation or literature: pad back pressure (3,155 kPag, confirmed), OTSG coil (TIW datasheet), pipeline size and header (sized by velocity and sum of areas), separator and flash drum volumes (Souders-Brown), LP header pressure (350 kPag, workbook), economizer density (804 kg/m3, integrated), BFW pump curve (800 t/h capacity), OTSG turndown (4:1).
+Since the review began, the HP separators and the flash drum were sized to the owner's reference PFD (70-V-611, 70-V-612; D-40 to D-44), with the level hold-ups changed to match. Earlier, five assumptions were removed by hand calculation or literature: pad back pressure (3,155 kPag, confirmed), OTSG coil (TIW datasheet), pipeline size and header (sized by velocity and sum of areas), separator and flash drum volumes (Souders-Brown), LP header pressure (350 kPag, workbook), economizer density (804 kg/m3, integrated), BFW pump curve (800 t/h capacity), OTSG turndown (4:1).
 
 ## Parameters
 
@@ -16,7 +16,7 @@ Since the review began, five assumptions were removed by hand calculation or lit
 | fines_effect / demulsifier_effect | 0.25 | HIGH | Droplet size response to fines and dose; decides how large SCN-103's water cut becomes and how fast the operator actions help | Demulsifier bottle-test data |
 | rag_formation / rag_decay / interface_water0 / interface_water_min | 0.125 | HIGH | Decide whether LIC-2202A H can occur in SCN-103: the controller drains free water first (30 % of span); no data on valve capacity or probe type | FWKO interface instrument and water valve capacity? |
 | glycol_freeze_T / freeze_rate / thaw_rate / blockage_exponent / wall_film_ratio | -14 | HIGH | No data at all. A flowing bank stays at +25 C wall temperature even at -42 C, so freezing needs a low-flow bundle; SCN-106 is parked | Flow split across the six coolers, or an instruction to assume one |
-| sep_height / fd_height | 4.7 | MEDIUM | Sized from the workbook level spans plus standard disengagement heights; set vessel volume, so vapour-space pressure response, not level response | none |
+| (resolved) sep_height / fd_height | 4.7 | MEDIUM | Sized from the workbook level spans plus standard disengagement heights; set vessel volume, so vapour-space pressure response, not level response | none |
 | tube_flow_through | 1 | MEDIUM | Coil hold-up change (up to 15 t) is outside the mass balance; a closed mixed node failed numerically | Accept, or fund a plug-flow coil model |
 | u_design | 0.6 | MEDIUM | Valves pass design flow at 60 % open; LV-5x41 and LV-5702 are exceptions sized by rule (D-9, D-37) | none |
 | h_pool0 / H_minus_h0 | 3 | MEDIUM | Pool depth 3 m, chamber head 7.5 m set the subcool gain (1.45 C/Hz, workbook implies 1.3); not a reservoir model | Subcool-vs-ESP-speed field data? |
@@ -59,7 +59,7 @@ Since the review began, five assumptions were removed by hand calculation or lit
 
 | Scenario | Expected alarms | Missed | Cause of the miss |
 |---|---|---|---|
-| SCN-101 | 7 of 8 | LIC-5702 H (69.6 vs 75, 5.5 % of scale) | upset-sized disposal valve; drum never overwhelmed |
+| SCN-101 | 8 of 8 | none | (extras at relight: separator and drum briefly run dry) |
 | SCN-102 | 4 of 5 | TI-1354 H (238 vs 250, 3.8 %) | winding thermal lag and trip first; 227 C normal looks like a placeholder |
 | SCN-103 | 1 of 2 | LIC-2202A H (45.7 vs 60, 14 %) | level controller drains free water; needs valve capacity and probe type |
 | SCN-104 | 4 of 4 | none | |

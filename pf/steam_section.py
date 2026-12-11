@@ -59,21 +59,23 @@ def _build_params():
     param("V_coil_eco", L_eco * area, "m3", "economizer (liquid) part of the coil", "derived")
     param("rho_eco", 804.0, "kg/m3", "mean density of the economizer liquid, enthalpy linear along the tube from 748 kJ/kg (175 C) to saturated liquid at 10.1 MPa, IF97 at 11.3 MPa: 899 at the inlet, 689 at the outlet, mean 804 (integrated numerically)", "derived")
     param("dP_tube_sep", 100e3, "Pa", "tube outlet to separator resistance at design", "assumed")
-    # HP separator, vertical, sized by Souders-Brown: K = 0.107 m/s at 7 barg less 0.003 per 7 bar above (GPSA), so 0.067 m/s
-    # at 100 bar; v_max = K sqrt((rho_l - rho_g)/rho_g) = 0.225 m/s; vapour 33.1 kg/s / 56 kg/m3 = 0.59 m3/s -> 2.62 m2 -> 1.83 m
-    # -> next commercial size 78 in (1.981 m). Height: 0.3 m low-low + 2.35 m span (5 t = 7.25 m3 from INP_Inventory) + 0.6 + 1.0 + 0.45
-    sep_D = param("sep_diameter", 1.981, "m", "78 in, next commercial size above the Souders-Brown 1.83 m (K 0.067 m/s at 100 bar)", "derived")
-    sep_H = param("sep_height", 4.7, "m", "0.3 low-low + 2.35 level span + 0.6 + 1.0 disengagement + 0.45 demister", "assumed")
+    # HP separator V-5x04 (one per OTSG), vertical. Souders-Brown with K = 0.17 m/s, the loading of the owner's reference PFD
+    # (common HP separator 70-V-611, 8.5 ft ID x 21.2 ft T/T, 5 OTSGs: 2.95 m3/s through 5.27 m2 at Blue Star's flows):
+    # v_max = 0.17 sqrt((690 - 56)/56) = 0.57 m/s; 0.59 m3/s per OTSG -> 1.04 m2 -> 1.15 m -> next size 4.0 ft (1.219 m);
+    # T/T 10.0 ft (3.048 m), L/D 2.5 as the reference. Level transmitter 0-100 % = 0.3 to 1.5 m above the bottom tangent.
+    sep_D = param("sep_diameter", 1.219, "m", "4.0 ft ID, next size above 1.15 m at K 0.17 m/s (owner's reference PFD, 70-V-611 loading)", "derived")
+    sep_H = param("sep_height", 3.048, "m", "10.0 ft T/T, length/diameter 2.5 as the reference vessel", "derived")
     param("V_sep", np.pi / 4 * sep_D ** 2 * sep_H, "m3", "vertical HP separator volume", "derived")
-    param("span_sep", 5000.0, "kg per 100 %", "INP_Inventory LIC-5x41 hold-up, marked assumed there", "stated")
-    param("liq_frac_sep", 0.313, "-", "liquid volume at 50 % level: (0.3 + 1.175 m) x area / vessel volume", "derived")
-    # flash drum, vertical: K = 0.106 m/s at 10 barg; v_max = 0.106 sqrt((887 - 5.6)/5.6) = 1.33 m/s; vapour 14.7 kg/s / 5.6 = 2.63 m3/s
-    # -> 1.98 m2 -> 1.59 m -> next commercial size 66 in (1.676 m). Height: 0.5 + 5.1 span (10 t = 11.3 m3) + 0.6 + 1.2 + 0.5
-    fd_D = param("fd_diameter", 1.676, "m", "66 in, next commercial size above the Souders-Brown 1.59 m (K 0.106 m/s at 10 barg)", "derived")
-    fd_H = param("fd_height", 7.9, "m", "0.5 low-low + 5.1 level span + 0.6 + 1.2 disengagement + 0.5 demister", "assumed")
+    param("span_sep", np.pi / 4 * 1.219 ** 2 * 1.2 * 689.9, "kg per 100 %", "1.2 m of level range in a 4.0 ft vessel x 690 kg/m3 (was 5 t, INP_Inventory 'assumed'; changed in the master DYN-002)", "derived")
+    param("liq_frac_sep", (0.3 + 0.6) / 3.048, "-", "liquid height at 50 % level (0.3 + 0.6 m) / T/T", "derived")
+    # Blowdown flash drum V-5701, vertical: the owner's reference LP steam separator 70-V-612, 4.3 ft ID x 18.7 ft T/T.
+    # At Blue Star's flash (14.7 kg/s at 5.7 kg/m3 = 2.60 m3/s) it runs at 1.93 m/s, K = 0.155 m/s (reference loading 0.16-0.17).
+    # Level transmitter 0-100 % = 0.5 to 3.5 m above the bottom tangent.
+    fd_D = param("fd_diameter", 1.311, "m", "4.3 ft ID, owner's reference PFD LP steam separator 70-V-612", "stated")
+    fd_H = param("fd_height", 5.700, "m", "18.7 ft T/T, owner's reference PFD 70-V-612", "stated")
     param("V_fd", np.pi / 4 * fd_D ** 2 * fd_H, "m3", "vertical flash drum volume", "derived")
-    param("span_fd", 10000.0, "kg per 100 %", "INP_Inventory LIC-5702 hold-up", "stated")
-    param("liq_frac_fd", 0.385, "-", "liquid volume at 50 % level: (0.5 + 2.55 m) x area / vessel volume", "derived")
+    param("span_fd", np.pi / 4 * 1.311 ** 2 * 3.0 * 887.3, "kg per 100 %", "3.0 m of level range in a 4.3 ft vessel x 887 kg/m3 (was 10 t, INP_Inventory; changed in the master DYN-004)", "derived")
+    param("liq_frac_fd", (0.5 + 1.5) / 5.700, "-", "liquid height at 50 % level (0.5 + 1.5 m) / T/T", "derived")
     # Steam pipelines PL-9101..9106 and header HDR-5601 (hand sizing, see out/HANDCHECK.md C-211 to C-216):
     # line: 150 t/h design (INP_Equipment) at 25 m/s (long saturated-steam mains, Spirax Sarco 25-40 m/s) needs ID >= 200 mm
     #       -> NPS 10 Sch 80 (273.1 mm OD, 15.09 mm wall); workbook note: "NPS 8 to 12, insulated"
@@ -106,7 +108,8 @@ def _build_params():
     param("u_fd_lv", 31.93 / (1.10 * w_upset), "-", "LV-5702 opening at the design disposal flow (S16D 114,942 kg/h = 31.93 kg/s) when the valve passes the upset flow plus 10 % at full open", "derived")
     param("sep_outlet_check", 1.0, "-", "1 = check valve on each separator steam outlet (no back flow from the header into a tripped OTSG). 0 let the header lose ~12 kg/s into a tripped separator and collapse to 5.9 MPa once pad flow control was realistic", "assumed")
     param("tau_ovf", 20.0, "s", "separator overflow to the blowdown flash drum above 100 % level (relief path; not in workbook)", "assumed")
-    param("empty_margin", 1500.0, "kg", "level valve passes no liquid once the separator is empty (0 % level minus this margin)", "assumed")
+    param("fd_empty_margin", np.pi / 4 * 1.311 ** 2 * 0.5 * 887.3, "kg", "liquid below the flash drum 0 % level (0.5 m in a 4.3 ft vessel)", "derived")
+    param("empty_margin", np.pi / 4 * 1.219 ** 2 * 0.3 * 689.9, "kg", "liquid below the 0 % level (0.3 m in a 4.0 ft vessel); the level valve passes nothing once that is gone", "derived")
     param("tube_flow_through", 1.0, "-", "tube outflow = inflow; outlet enthalpy lags with the whole coil hold-up (economizer + radiant, from the TIW datasheet geometry). Hold-up change not in the mass balance. A mixed closed node drew 90 kg/s back from the separator on quench.", "assumed")
     param("tau_Q", 20.0, "s", "firing to absorbed heat lag (flame, refractory, tube metal)", "assumed")
     param("tau_valve", 5.0, "s", "valve stroke / fuel valve lag (no stroke times in workbook)", "assumed")
@@ -303,9 +306,15 @@ class Model:
         Ml_full = Ml_nom + 0.5 * p["span_sep"]
         Ml_empty = Ml_nom - 0.5 * p["span_sep"] - p["empty_margin"]
 
+        Mlf_empty = self.d["Ml_fd"] - 0.5 * p["span_fd"] - p["fd_empty_margin"]
+
+        def fd_avail(Mlf):
+            """Flash drum disposal valve passes nothing once the drum is empty."""
+            return 0.5 * (1 + ca.tanh((Mlf - Mlf_empty) / (0.03 * p["span_fd"])))
+
         def sep_extras(Ml):
             """(liquid availability factor for the level valve, overflow flow to the flash drum)"""
-            phi = 0.5 * (1 + ca.tanh((Ml - Ml_empty) / 300.0))
+            phi = 0.5 * (1 + ca.tanh((Ml - Ml_empty) / (0.03 * p["span_sep"])))   # cut-off width 3 % of the level span
             ex = Ml - Ml_full
             w_ovf = 0.5 * (ex + ca.sqrt(ex * ex + 1.0)) / p["tau_ovf"]
             return phi, w_ovf
@@ -348,7 +357,7 @@ class Model:
             Pf, Mlf = x[IF], x[IF + 1]
             M, U, (rf, rg, hf, hg) = sep_acc(Pf, Mlf, V_f)
             w_lp = K["lp"] * u[-2] * sqrt_s(rg * (Pf - p["P_lp"]))
-            w_d = K["d"] * u[-1] * sqrt_s(rf * (Pf - p["P_disp"]))
+            w_d = K["d"] * u[-1] * fd_avail(Mlf) * sqrt_s(rf * (Pf - p["P_disp"]))
             acc += [M, U]
             flow += [wl_tot - w_lp - w_d, el_tot - w_lp * hg - w_d * hf]
             for j in range(N_PAD):
@@ -377,6 +386,7 @@ class Model:
         self.flow_fn = ca.Function("flow", [z, u], [flow])
         self.acc_fn = ca.Function("acc", [z], [acc])
         self._sep_extras = sep_extras
+        self._fd_avail = fd_avail
         self._build_outputs(z, u)
 
     def _build_outputs(self, z, u):
@@ -421,16 +431,20 @@ class Model:
             add(f"quality{n}_pct", xq * 100)
             add(f"P_sep{n}_kPag", (Ps - ATM) / 1e3)
             add(f"T_out{n}_C", T_t - 273.15)
-            add(f"lvl_sep{n}_pct", 50 + 100 * (Ml - self.d["Ml_sep"]) / p["span_sep"])
+            lv = 50 + 100 * (Ml - self.d["Ml_sep"]) / p["span_sep"]
+            add(f"lvl_sep{n}_true", lv)
+            add(f"lvl_sep{n}_pct", ca.fmin(ca.fmax(lv, 0), 100))          # level transmitter range 0-100 %
             add(f"w_steam{n}_kgs", w_v)
             add(f"w_blow{n}_kgs", w_l)
             add(f"Q{n}_MW", Q / 1e6)
         Pf, Mlf = x[IF], x[IF + 1]
         rf, rg, hf, hg, Tf = sat_props(Pf)
         add("P_fd_kPag", (Pf - ATM) / 1e3)
-        add("lvl_fd_pct", 50 + 100 * (Mlf - self.d["Ml_fd"]) / p["span_fd"])
+        lvf = 50 + 100 * (Mlf - self.d["Ml_fd"]) / p["span_fd"]
+        add("lvl_fd_true", lvf)
+        add("lvl_fd_pct", ca.fmin(ca.fmax(lvf, 0), 100))
         add("w_lp_kgs", K["lp"] * u[-2] * sqrt_s(rg * (Pf - p["P_lp"])))
-        add("w_disp_kgs", K["d"] * u[-1] * sqrt_s(rf * (Pf - p["P_disp"])))
+        add("w_disp_kgs", K["d"] * u[-1] * self._fd_avail(Mlf) * sqrt_s(rf * (Pf - p["P_disp"])))
         self.out_names = names
         self.out_fn = ca.Function("out", [z, u], [ca.vertcat(*vals)])
 
