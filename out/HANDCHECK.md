@@ -1,6 +1,6 @@
 # Hand checks
 
-Generated 2026-12-11 05:57. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
+Generated 2026-12-11 08:27. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
 
 | Stage | Check | What | Hand | Simulation | Unit | Sim/hand | Verdict |
 |---|---|---|---|---|---|---|---|
@@ -18,8 +18,16 @@ Generated 2026-12-11 05:57. Simulation outputs are in `HANDCHECK.xlsx` sheet INP
 |  |  | *duty / efficiency 0.88 / gas heating value 36 MJ/Sm3 x 3600 s/h*: `{Q_otsg_MW}/0.88/36*3600` |  |  |  |  |  |
 | P2 | C-203 | Header line pack: pressure rise rate when pads cut 10 % | 4.707 | 4.267 | kPa/s | 0.91 | OK |
 |  |  | *dP/dt = imbalance / (V x drho/dP), drho/dP approximated by rho/P for dense steam*: `0.1*{w_pad}/({V_hdr}*{rho_hdr}/{P_hdr})/1000` |  |  |  |  |  |
-| P2 | C-204 | SCN-101: header pressure fall in the first 60 s after the trip | 282.4 | 141.7 | kPa | 0.50 | OK |
-|  |  | *OTSG-3 steam (20 % of supply) fades over about 40 s, so about half the loss over the first 60 s: 0.5 x 0.2 x w x t / (V rho/P)*: `0.5*0.2*{w_pad}*60/({V_hdr}*{rho_hdr}/{P_hdr})/1000` |  |  |  |  |  |
+| P2 | C-204 | SCN-101: header pressure fall in the first 60 s after the trip | 74.2 | 83.1 | kPa | 1.12 | OK |
+|  |  | *with the fire out the coil's 16 t loses quality at 71.6 MW / 16 t = 4.5 kJ/kg/s, so OTSG-3 steam falls linearly (about 20 % in 60 s); average loss half of that, times 60 s, over the header line-pack capacity V rho/P*: `0.5*{w_bfw_kgs}*(71600/{M_coil_sim}/1311*60)*60/({V_hdr}*{rho_hdr}/{P_hdr})/1000` |  |  |  |  |  |
+| P2 | C-207 | Mass flux per pass, NPS 4 Sch 160 | 1773 | 1772 | kg/m2/s | 1.00 | OK |
+|  |  | *BFW per OTSG / 4 passes / bore area (87.3 mm ID)*: `{w_bfw_kgs}/4/(3.1416/4*0.0873^2)` |  |  |  |  |  |
+| P2 | C-208 | Water and steam held in one OTSG coil | 1.6e+04 | 1.599e+04 | kg | 1.00 | OK |
+|  |  | *4 passes x length x 0.006 m2 bore; 54 % of the length is economizer full of liquid (870 kg/m3), 46 % radiant at a mean wet-steam density of about 180 kg/m3*: `4*{coil_len_pass}*0.006*(0.54*870+0.46*180)` |  |  |  |  |  |
+| P2 | C-209 | Coil thermal time constant (hold-up / flow) | 376.7 | 376.7 | s | 1.00 | OK |
+|  |  | *hold-up / BFW flow*: `{M_coil_sim}/{w_bfw_kgs}` |  |  |  |  |  |
+| P2 | C-210 | OTSG-3 outlet temperature 20 min after the trip | 180.7 | 220.5 | C | 1.22 | OK |
+|  |  | *cooling flow at 175 C washes out the coil: first-order decay with the coil time constant. Workbook script: 230 C at 20 min*: `175+(312-175)*EXP(-1200/{tau_coil_sim})` |  |  |  |  |  |
 | P2 | C-205 | LP steam from the blowdown flash drum | 52.61 | 53.04 | t/h | 1.01 | OK |
 |  |  | *total blowdown x flash fraction 0.313 (check C-104) x 3.6*: `{w_blow_total}*0.313*3.6` |  |  |  |  |  |
 | P3 | C-301 | Liquid mass flow of pair WP-1304 | 3.779 | 3.779 | kg/s | 1.00 | OK |
@@ -61,4 +69,4 @@ Generated 2026-12-11 05:57. Simulation outputs are in `HANDCHECK.xlsx` sheet INP
 | P5 | C-506 | Tube wall temperature of the glycol bundle at -42 C (freeze check) | 27.65 | 24.46 | C | 0.88 | OK |
 |  |  | *wall = ambient + 0.7 x (mean glycol - ambient); about +25 C, far above the -14 C freeze point, so a flowing bank does not freeze*: `-42+0.7*(0.5*(75+40)+42)` |  |  |  |  |  |
 
-**28 OK, 0 CHECK, 0 FAIL** of 28
+**32 OK, 0 CHECK, 0 FAIL** of 32

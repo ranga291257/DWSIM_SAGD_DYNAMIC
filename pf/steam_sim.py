@@ -41,7 +41,7 @@ class SteamSim:
         self.pad_target, self.pad_rate = 1.0, 0.0
         self.hdr_sp = P["P_hdr_design"]
         self.w0 = d["w_in"]
-        tn = dict(pad_kc=0.5, pad_ti=20.0, fic_kc=0.5, fic_ti=20.0, q_kc=0.004, q_ti=120.0,
+        tn = dict(pad_kc=0.5, pad_ti=20.0, fic_kc=0.5, fic_ti=20.0, q_kc=0.009, q_ti=380.0,
                   lic_lambda=180.0, hdr_kc=2.0e-7, hdr_ti=240.0, fd_p_kc=6e-6, fd_p_ti=120.0, fd_l_lambda=300.0)
         tn.update(tune or {})
         self.tn = tn

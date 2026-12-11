@@ -63,13 +63,26 @@ drho_sim = (float(m.fprops(9.6013e6 + 1000, d["hg_s"])[0]) - float(m.fprops(9.60
 h.check("P2", "C-203", "Header line pack: pressure rise rate when pads cut 10 %", "0.1*{w_pad}/({V_hdr}*{rho_hdr}/{P_hdr})/1000", "dPdt_kPas",
         0.1 * float(m.pad_w0.sum()) / (Vh * drho_sim) / 1e3, "kPa/s", "normal",
         "dP/dt = imbalance / (V x drho/dP), drho/dP approximated by rho/P for dense steam")
+h.deposit("P2", "M_coil_sim", d["M_coil"], "kg", "coil hold-up used in the model")
 # trip response: header pressure at 60 s after OTSG-3 trip, from the stored series
 df = pd.read_csv(ROOT / "out" / "scn101_series.csv")
 p60 = float(df.loc[df.t_s == 60, "P_hdr_kPag"].iloc[0])
 h.deposit("P2", "dP_60s", 9500.0 - p60, "kPa", "SCN-101 series, header pressure fall 60 s after trip")
-h.check("P2", "C-204", "SCN-101: header pressure fall in the first 60 s after the trip", "0.5*0.2*{w_pad}*60/({V_hdr}*{rho_hdr}/{P_hdr})/1000",
-        "dP_60s_sim", 9500.0 - p60, "kPa", "order",
-        "OTSG-3 steam (20 % of supply) fades over about 40 s, so about half the loss over the first 60 s: 0.5 x 0.2 x w x t / (V rho/P)")
+h.check("P2", "C-204", "SCN-101: header pressure fall in the first 60 s after the trip",
+        "0.5*{w_bfw_kgs}*(71600/{M_coil_sim}/1311*60)*60/({V_hdr}*{rho_hdr}/{P_hdr})/1000",
+        "dP_60s_sim", 9500.0 - p60, "kPa", "normal",
+        "with the fire out the coil's 16 t loses quality at 71.6 MW / 16 t = 4.5 kJ/kg/s, so OTSG-3 steam falls linearly (about 20 % in 60 s); "
+        "average loss half of that, times 60 s, over the header line-pack capacity V rho/P")
+# OTSG coil (TIW datasheet analogue, NPS 4 Sch 160, 4 passes)
+h.deposit("P2", "coil_len_pass", (96 * 23.0124 + 520 * 5.0292) / 4, "m", "tube length per pass from the TIW datasheet tube counts and lengths")
+h.check("P2", "C-207", "Mass flux per pass, NPS 4 Sch 160", "{w_bfw_kgs}/4/(3.1416/4*0.0873^2)", "G_sim", w_otsg / 4 / (np.pi / 4 * PRM["tube_id"] ** 2), "kg/m2/s",
+        "tight", "BFW per OTSG / 4 passes / bore area (87.3 mm ID)")
+h.check("P2", "C-208", "Water and steam held in one OTSG coil", "4*{coil_len_pass}*0.006*(0.54*870+0.46*180)", "M_coil_sim2", d["M_coil"], "kg", "normal",
+        "4 passes x length x 0.006 m2 bore; 54 % of the length is economizer full of liquid (870 kg/m3), 46 % radiant at a mean wet-steam density of about 180 kg/m3")
+h.check("P2", "C-209", "Coil thermal time constant (hold-up / flow)", "{M_coil_sim}/{w_bfw_kgs}", "tau_coil_sim", d["M_coil"] / w_otsg, "s", "tight", "hold-up / BFW flow")
+df_ = pd.read_csv(ROOT / "out" / "scn101_series.csv")
+h.check("P2", "C-210", "OTSG-3 outlet temperature 20 min after the trip", "175+(312-175)*EXP(-1200/{tau_coil_sim})", "T20_sim", float(df_.loc[df_.t_s == 1200, "T_out3_C"].iloc[0]), "C", "normal",
+        "cooling flow at 175 C washes out the coil: first-order decay with the coil time constant. Workbook script: 230 C at 20 min")
 x_fl = (hf - hf2) / (hg2 - hf2)
 h.deposit("P2", "w_blow_total", d["w_l"] * 5, "kg/s", "total blowdown from five separators at design")
 h.check("P2", "C-205", "LP steam from the blowdown flash drum", "{w_blow_total}*0.313*3.6", "LP_th", d["w_lp"] * 3.6, "t/h",
