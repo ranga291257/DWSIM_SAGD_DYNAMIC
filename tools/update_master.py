@@ -37,7 +37,7 @@ PARAM_SHEETS = {
     "INP_Dyn_Steam": "pf.steam_section",
     "INP_Dyn_Well": "pf.well_pair",
 }
-OPTIONAL_PARAM_MODULES = {"INP_Dyn_Oil": "pf.oil_treating"}
+OPTIONAL_PARAM_MODULES = {"INP_Dyn_Oil": "pf.oil_treating", "INP_Dyn_Water": "pf.water_utilities"}
 
 
 def style_header(ws):
@@ -52,6 +52,9 @@ def collect_params(modname):
         mod.WellPair()                        # PARAMS is filled when a pair is built
     if modname.endswith("oil_treating"):
         mod.Plant()
+    if modname.endswith("water_utilities"):
+        mod.Glycol()
+        mod.WacBed()
     return mod.PARAMS
 
 

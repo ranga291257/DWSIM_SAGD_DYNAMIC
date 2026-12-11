@@ -1,6 +1,6 @@
 # Hand checks
 
-Generated 2026-12-11 05:53. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
+Generated 2026-12-11 05:57. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
 
 | Stage | Check | What | Hand | Simulation | Unit | Sim/hand | Verdict |
 |---|---|---|---|---|---|---|---|
@@ -50,5 +50,15 @@ Generated 2026-12-11 05:53. Simulation outputs are in `HANDCHECK.xlsx` sheet INP
 |  |  | *dead time 30 min + (treater lag 25 min + LACT lag 20 min) x -ln(1 - fraction of the final rise needed)*: `30+(25+20)*(-LN(1-(0.5-0.3)/(({bsw_B6}-0.3)/2)))` |  |  |  |  |  |
 | P4 | C-408 | FWKO A water cut with tight emulsion (steady value for fines 0.7) | 23.57 | 20.37 | vol % | 0.86 | OK |
 |  |  | *xi falls with droplet size squared; the peak in the run is lower than steady state because the ramp and the oil-zone lag (27 min) prevent it settling*: `100*(0.73*{Qf_sim}*EXP(-3.19*(1-0.25*0.7)^2))/((0.73*{Qf_sim}*EXP(-3.19*(1-0.25*0.7)^2))+0.27*{Qf_sim})` |  |  |  |  |  |
+| P5 | C-501 | WAC bed resin volume at 16 bed volumes per hour | 14.84 | 14.84 | m3 | 1.00 | OK |
+|  |  | *flow per hour / 16 BV/h*: `{flow_m3d}/24/16` |  |  |  |  |  |
+| P5 | C-502 | WAC service run between regenerations | 56.97 | 56.97 | days | 1.00 | OK |
+|  |  | *resin L x 3.5 eq/L x 50 g/eq divided by hardness load g/h (flow m3/h x mg/L = g/h)*: `({bed_sim}*1000*3.5*50)/({flow_m3d}/24*{hard_in}*1000/1000)/24` |  |  |  |  |  |
+| P5 | C-503 | Glycol loop duty from flow and the 35 K rise | 33.08 | 33.08 | MW | 1.00 | OK |
+|  |  | *m3/h x 1050 kg/m3 x 3.6 kJ/kg/K x 35 K / 3600 s*: `{F_gly}*1050*3.6*35/3600/1000` |  |  |  |  |  |
+| P5 | C-505 | Glycol supply temperature at -42 C ambient with fans at minimum (no heater) | 36.32 | 34.18 | C | 0.94 | OK |
+|  |  | *epsilon-NTU: UA 662 kW/K, air capacity 378 kW/K at the 25 % louvre minimum, glycol 945 kW/K, return held at 75 C*: `75-(1-EXP(-662/378))*(378/945)*(75+42)` |  |  |  |  |  |
+| P5 | C-506 | Tube wall temperature of the glycol bundle at -42 C (freeze check) | 27.65 | 24.46 | C | 0.88 | OK |
+|  |  | *wall = ambient + 0.7 x (mean glycol - ambient); about +25 C, far above the -14 C freeze point, so a flowing bank does not freeze*: `-42+0.7*(0.5*(75+40)+42)` |  |  |  |  |  |
 
-**23 OK, 0 CHECK, 0 FAIL** of 23
+**28 OK, 0 CHECK, 0 FAIL** of 28

@@ -1,7 +1,14 @@
 # Dynamic simulator for the Blue Star SAGD facility: plan
 
-Revision 2, 2026-12-10 (end of an unattended session). Audience: the project owner, and Claude Code working in this folder.
+Revision 3, 2026-12-11 (end of the second unattended session). Audience: the project owner, and Claude Code working in this folder.
 
+Revision 3 status (see `out/decision_log.md`, `out/HANDCHECK.md`, `out/test_*.md`):
+Phases 0 to 5 built and tested; Phase 6 (coupling) NOT started; Phase 7 only for the steam section (historian
+export). Scenario results: SCN-101 8 of 8 expected alarms (4 physical extras); SCN-102 4 of 5 (TI-1354 H missed
+by 3.8 % of scale); SCN-103 1 of 2 (LIC-2202A H missed); SCN-104 4 of 4; SCN-105 1 of 1; SCN-106 0 of 7 (the
+physics does not support the workbook's freeze chain). 28 hand checks, all within tolerance. Every stage has
+a hand check in `out/HANDCHECK.xlsx` (live formulas). The master workbook now holds INP_Dyn_Steam, INP_Dyn_Well,
+INP_Dyn_Oil, INP_Dyn_Water and DYN_Change_Log; no change to an original row has been needed yet.
 Revision 2 changes: Phases 1 and 2 built and tested; SCN-101 runs (8 of 8 expected alarms, 7 extra);
 speed measured; the OTSG tube model changed to flow-through (decision log D-6). Phases 3 to 6 are NOT
 started. See `out/decision_log.md`. Revision 1 changes: Phase 0 done (section 6); five fixes from review (sections 3.3, 3.5, 5, 6
