@@ -6,6 +6,8 @@ out/work/
 out/*.csv
 # compiled CasADi functions (pf/codegen.py rebuilds them on first use)
 build/
+# computed historian (python tools/regenerate_all.py --historian rebuilds it)
+out/historian/
 # master backups written by tools/update_master.py; git history is the record
 register/backup/
 *.bak

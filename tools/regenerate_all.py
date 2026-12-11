@@ -1,5 +1,6 @@
 """Rebuild every git-ignored output and rerun every check, in dependency order.
-Usage: python tools/regenerate_all.py [--serial]   (about 5 minutes in parallel, set by the 3-day coupled SCN-000)
+Usage: python tools/regenerate_all.py [--serial] [--historian]
+       (about 2 minutes; --historian adds Phase 7: the 120-day run, historian build, gate and comparison, about 70 minutes)
 Writes out/*.csv (scenario series, historian) and refreshes the reports in out/. Exit code 0 only if every step succeeds;
 test scripts that report FAIL for a known finding (decision log F-7, F-10, F-13) are listed, not hidden.
 
@@ -31,7 +32,14 @@ STAGES = [
     [
         ("hand checks", ["pf/run_handchecks.py"]),
         ("historian export", ["pf/export_historian.py"]),
+        ("source change list", ["tools/change_list.py"]),
+        ("master formulas stored", ["pf/master.py", "--check"]),
     ],
+]
+HISTORIAN = [                                  # Phase 7, with --historian: about 70 min, set by the 120-day run
+    [("120-day historian run", ["pf/run_historian.py"])],
+    [("historian build", ["pf/build_historian.py"])],
+    [("Phase 7 gate", ["pf/test_phase7.py"]), ("scripted against computed", ["pf/compare_scripted.py"])],
 ]
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
 
@@ -46,11 +54,11 @@ def run_step(step):
     return name, p.returncode
 
 
-def main(serial=False):
+def main(serial=False, historian=False):
     t0 = time.time()
     workers = 1 if serial else max(1, (os.cpu_count() or 2) // 2)       # physical cores; Phase 6 adds its own pool
     results = []
-    for stage in STAGES:
+    for stage in STAGES + (HISTORIAN if historian else []):
         with ThreadPoolExecutor(max_workers=workers) as ex:
             results += list(ex.map(run_step, stage))
     bad = [r for r in results if r[1] != 0]
@@ -59,4 +67,4 @@ def main(serial=False):
 
 
 if __name__ == "__main__":
-    sys.exit(main("--serial" in sys.argv))
+    sys.exit(main("--serial" in sys.argv, "--historian" in sys.argv))
