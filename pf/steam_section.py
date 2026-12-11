@@ -41,7 +41,7 @@ def _build_params():
     param("P_fd", 1000e3 + ATM, "Pa abs", "PIC-5701 normal 1000 kPag", "stated")
     param("P_lp", 800e3 + ATM, "Pa abs", "LP steam header downstream of PV-5701 (S17T leaves at 1000 kPag)", "assumed")
     param("P_disp", 300e3 + ATM, "Pa abs", "stream S16D 300 kPag", "stated")
-    param("P_inj", 8500e3 + ATM, "Pa abs", "equivalent pad-side back pressure after steam line and injection valve", "assumed")
+    param("P_inj", 3155e3 + ATM, "Pa abs", "injector wellhead pressure PI-1334 normal 3155 kPag; steam line drop neglected (was assumed 8500 kPag before the well data was read)", "stated")
     param("fuel_design", 8620.0, "Sm3/h per OTSG", "FIC-5321 normal", "stated")
     param("Q_abs_design", base["fuel"]["Q_abs_per_OTSG_MW"] * 1e6, "W per OTSG", "sim_base fuel.Q_abs_per_OTSG_MW", "stated")
     param("quality_design", 0.78, "-", "AIC-5320 normal 78 %", "stated")
@@ -58,14 +58,14 @@ def _build_params():
           "6 pipelines x 1.5 km assumed x NPS 12 (ID 0.30 m); header volume neglected", "assumed")
     param("lv_full_open_flow", 1.0, "x design BFW flow", "INP_Inventory LIC-5x41 note: LV sized for full BFW flow at start-up", "stated")
     param("u_fd_lv", 0.5, "-", "LV-5702 disposal valve sized for about twice design flow (no sizing data in workbook)", "assumed")
-    param("sep_outlet_isolation", 0.0, "-", "no isolation or check valve on the separator steam outlet: PI-5337 follows the header in SCN-101 (workbook step 186)", "assumed")
+    param("sep_outlet_check", 1.0, "-", "1 = check valve on each separator steam outlet (no back flow from the header into a tripped OTSG). 0 let the header lose ~12 kg/s into a tripped separator and collapse to 5.9 MPa once pad flow control was realistic", "assumed")
     param("tau_ovf", 20.0, "s", "separator overflow to the blowdown flash drum above 100 % level (relief path; not in workbook)", "assumed")
     param("empty_margin", 1500.0, "kg", "level valve passes no liquid once the separator is empty (0 % level minus this margin)", "assumed")
     param("tube_flow_through", 1.0, "-", "tube outflow = inflow; hold-up change not tracked in mass balance (diagnostic M_tube in outputs). A mixed closed node drew 90 kg/s back from the separator on quench.", "assumed")
     param("tau_Q", 20.0, "s", "firing to absorbed heat lag (flame, refractory, tube metal)", "assumed")
     param("tau_valve", 5.0, "s", "valve stroke / fuel valve lag (no stroke times in workbook)", "assumed")
     param("u_design", 0.6, "-", "control valves sized to pass design flow at 60 % open", "assumed")
-    param("bfw_max", 1.10, "x design", "max BFW demand per OTSG; 4 x 1.10 / 5 = 88 % matches the operator pad cut in SCN-101", "assumed")
+    param("bfw_max", 1.12, "x design", "max BFW demand per OTSG: typical OTSG turn-up 110 to 115 %; at 1.10 four units match the 88 % pad cut exactly, leaving no surplus to recover header pressure", "assumed")
     param("bfw_min", 0.50, "x design", "minimum firing turn-down", "assumed")
     param("bfw_cooling", 26.0 / 38.2, "x design", "INP_Scenario_Steps: pass flow 38.2 -> 26 t/h on trip (CE-H5-001)", "stated")
     # pad shares of total steam (FI-5611..5616)
@@ -100,6 +100,11 @@ def sqrt_s(x, eps=1e3):
 def sqrt_sym(x, eps=1e3):
     """Smooth odd square root, sign(x) sqrt|x| (flow can reverse: separator steam outlet has no isolation on trip)."""
     return x / (x * x + eps * eps) ** 0.25
+
+
+def vsqrt(x):
+    """Separator steam outlet law: one-way with a check valve (default), reversible without."""
+    return sqrt_s(x) if PARAMS["sep_outlet_check"]["value"] else sqrt_sym(x)
 
 
 def hv_mix(w, hg, hh):
@@ -233,7 +238,7 @@ class Model:
                 rho_t, _, _ = props_ph(Pt, ht)
                 w_in = K["f"] * uf * sqrt_s(900.0 * (p["P_bfw"] - Pt))
                 M, U, (rf, rg, hf, hg) = sep_acc(Ps, Ml, V_s)
-                w_v = K["v"] * sqrt_sym(rg * (Ps - Ph))
+                w_v = K["v"] * vsqrt(rg * (Ps - Ph))
                 phi, w_ovf = sep_extras(Ml)
                 w_l = K["lv"] * ulv * phi * sqrt_s(rf * (Ps - x[IF]))
                 # tube: flow-through (w_ts = w_in, algebraic); outlet enthalpy lags with the design hold-up mass
@@ -299,7 +304,7 @@ class Model:
             rho_t, T_t, xq = props_ph(Pt, ht)
             rf, rg, hf, hg, Tsep = sat_props(Ps)
             w_in = K["f"] * u[i * 3] * sqrt_s(900.0 * (p["P_bfw"] - Pt))
-            w_v = K["v"] * sqrt_sym(rg * (Ps - Ph))
+            w_v = K["v"] * vsqrt(rg * (Ps - Ph))
             phi, w_ovf = sep_extras(Ml)
             w_l = K["lv"] * u[i * 3 + 2] * phi * sqrt_s(rf * (Ps - x[IF]))
             add(f"w_ovf{n}_kgs", w_ovf)
