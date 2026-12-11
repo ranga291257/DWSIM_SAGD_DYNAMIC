@@ -59,7 +59,7 @@ h.deposit("P2", "w_pad", float(m.pad_w0.sum()), "kg/s", "total pad steam flow at
 rho_h = d["rho_h"]
 h.deposit("P2", "rho_hdr", rho_h, "kg/m3", "header steam density at 9.6 MPa")
 h.deposit("P2", "P_hdr", 9.6013e6, "Pa", "header pressure")
-drho_sim = (float(m.fprops(9.6013e6 + 1000, d["hg_s"])[0]) - float(m.fprops(9.6013e6 - 1000, d["hg_s"])[0])) / 2000
+drho_sim = (float(m.fprops(9.6013e6 + 1000, d["hh0"])[0]) - float(m.fprops(9.6013e6 - 1000, d["hh0"])[0])) / 2000
 h.check("P2", "C-203", "Header line pack: pressure rise rate when pads cut 10 %", "0.1*{w_pad}/({V_hdr}*{rho_hdr}/{P_hdr})/1000", "dPdt_kPas",
         0.1 * float(m.pad_w0.sum()) / (Vh * drho_sim) / 1e3, "kPa/s", "normal",
         "dP/dt = imbalance / (V x drho/dP), drho/dP approximated by rho/P for dense steam")
@@ -83,6 +83,23 @@ h.check("P2", "C-209", "Coil thermal time constant (hold-up / flow)", "{M_coil_s
 df_ = pd.read_csv(ROOT / "out" / "scn101_series.csv")
 h.check("P2", "C-210", "OTSG-3 outlet temperature 20 min after the trip", "175+(312-175)*EXP(-1200/{tau_coil_sim})", "T20_sim", float(df_.loc[df_.t_s == 1200, "T_out3_C"].iloc[0]), "C", "normal",
         "cooling flow at 175 C washes out the coil: first-order decay with the coil time constant. Workbook script: 230 C at 20 min")
+# steam pipelines and header (insulated), sized by velocity guideline, Darcy friction, insulation heat loss
+h.deposit("P2", "w_line_design", 150000 / 3600, "kg/s", "PL-9101..9106 design capacity 150 t/h (INP_Equipment)")
+h.deposit("P2", "w_line_normal", float(m.pad_w0.mean()), "kg/s", "average pad steam flow at design")
+h.check("P2", "C-211", "Steam pipeline inside diameter needed at 25 m/s", "1000*SQRT(4*{w_line_design}/{rho_hdr}/25/3.1416)", "line_id_mm", PRM["line_id"] * 1000, "mm", "normal",
+        "area = design flow / density / 25 m/s (long saturated mains 25-40 m/s, Spirax Sarco); model uses the next size up, NPS 10 Sch 80 (242.9 mm)")
+h.check("P2", "C-212", "Pipeline length implied by the DWSIM 500 kPa line pressure drop (Darcy, f = 0.014)",
+        "500000/(0.014/0.2429*{rho_hdr}*({w_line_normal}/{rho_hdr}/(3.1416/4*0.2429^2))^2/2)", "line_L_sim", PRM["line_length"], "m", "normal",
+        "L = dP / (f / D x rho v^2 / 2), normal pad flow; model length 3 km sits between this and C-213")
+h.check("P2", "C-213", "Pipeline length implied by the DWSIM 0.63 MW insulated-line heat loss", "628000/((309+15)/(LN((0.1366+0.076)/0.1366)/(2*3.1416*0.04)))",
+        "line_L_sim2", PRM["line_length"], "m", "normal",
+        "heat loss per metre = dT / R, R = ln(r2/r1) / (2 pi k), 76 mm mineral wool k 0.04 W/m/K, steam 309 C to -15 C mean winter air")
+h.check("P2", "C-214", "Header inside diameter by the sum-of-branch-areas rule", "1000*SQRT(6*0.2429^2)", "hdr_id_mm", PRM["header_id"] * 1000, "mm", "tight",
+        "header area = sum of the six NPS 10 branch areas; model uses the next commercial size, NPS 28 with 35.8 mm wall (639.6 mm ID)")
+h.check("P2", "C-215", "Header and pipeline line-pack volume", "6*3000*3.1416/4*0.2429^2+50*3.1416/4*0.6396^2", "V_hdr_sim", PRM["V_hdr"], "m3", "tight",
+        "six 3 km NPS 10 lines plus a 50 m NPS 28 header")
+h.check("P2", "C-216", "Steam quality at the pad after the insulated-line heat loss", "100*(1-6*628/(6*{w_line_normal}*1350))", "x_pad_sim", m.measure(m.z_of(m.x0), m.u0)["x_hdr"] * 100, "%", "tight",
+        "1 - loss / (flow x latent heat 1350 kJ/kg at 9.6 MPa); DWSIM spec 98 % at the line outlet")
 x_fl = (hf - hf2) / (hg2 - hf2)
 h.deposit("P2", "w_blow_total", d["w_l"] * 5, "kg/s", "total blowdown from five separators at design")
 h.check("P2", "C-205", "LP steam from the blowdown flash drum", "{w_blow_total}*0.313*3.6", "LP_th", d["w_lp"] * 3.6, "t/h",

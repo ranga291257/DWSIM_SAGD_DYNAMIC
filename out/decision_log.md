@@ -17,7 +17,7 @@ own decisions". Each decision is reversible; the owner should review the ones ma
 | D-8 | Separator overflow to the flash drum above 100 % level (20 s lag) and level-valve cut-off when empty | Without them the separator flooded past its own volume or went to negative mass. Neither is in the workbook | REVIEW |
 | D-9 | Level valve LV-5x41 sized to pass the full BFW flow when open (22 % open at design) | Workbook note on LIC-5141 etc. | |
 | D-10 | BFW header fixed at 12,500 kPag. **Corrected 2026-12-11:** pad back pressure is the injector wellhead pressure PI-1334, 3,155 kPag (stated), not the 8,500 kPag first assumed | Found when reading the well loops for Phase 3. Effect on SCN-101 before the correction: header min 8755 kPag; after (with D-7 and D-13 also changed): 7544 kPag | REVIEW (BFW pump curve) |
-| D-11 | Header and steam-line volume 636 m3 from 6 pipelines x 1.5 km x NPS 12 | Plan 3.4 says geometry is an estimate; derived from the stated geometry, not tuned to any alarm time | REVIEW (needs owner's typical values, plan question 5) |
+| D-11 | **Replaced by D-30 (2026-12-11).** Was 636 m3 from 6 x 1.5 km x NPS 12 | | |
 | D-12 | Controllers tuned on hold and step tests only. One change: quality trim gain 0.4 to 0.004 (units error: loop gain was 52, now 0.5) | Plan section 5 rule 1 | |
 | D-13 | `BFW max = 1.12 x design` (was 1.10) | At 1.10 four OTSGs match the 88 % pad cut exactly, so with flow-controlled pads the header had no surplus and never recovered. 112 % is within the typical 110 to 115 % turn-up | REVIEW |
 | D-14 | Alarm tolerance: a limit missed by under about 2 % of scale counts as met (owner instruction 2026-12-11) | | | |
@@ -75,3 +75,14 @@ own decisions". Each decision is reversible; the owner should review the ones ma
 | D-29 | Quality trim retuned by lambda rule for the new coil lag, on a +1 point set-point step: Kc 0.009 per %, Ti 380 s (was 0.004, 120 s). No overshoot on the step; removes the AIC-5320 H alarm at relight in SCN-101 |
 | F-4 | **Resolved by D-28.** OTSG-3 outlet temperature 20 min after the trip is now 220 C (workbook 230 C; was 176 C); OTSG-3 steam fades over about 10 min (workbook 15 min) |
 | F-2 | **Updated after D-28 and D-29:** SCN-101 has 7 of 8 expected alarms. LIC-5702 H is missed: flash drum level peaks at 69.0 % against 75 % (6 % of scale), because the slower trip spreads the blowdown surge. Header minimum 8,219 kPag (workbook 8,800; was 7,544). Extras: PI-5137, 5237, 5437, 5537 L (other OTSGs share the header), and at relight LIC-5341 L (27 %) and LIC-5702 L (22 %), about 3 % of scale below their limits: as OTSG-3 starts steaming its coil water turns to steam and less liquid reaches the separator |
+
+## Steam pipelines and header sized by hand (2026-12-11, owner request)
+
+| ID | Decision or finding |
+|---|---|
+| D-30 | Pipelines PL-9101..9106: **NPS 10 Sch 80** (242.9 mm ID). 150 t/h design at 53 kg/m3 and 25 m/s (long saturated-steam mains; Spirax Sarco 25-40 m/s, lower for wet steam) needs 198 mm; NPS 8 Sch 80 (194 mm) is too small. Wall: 10,450 kPag at 340 C needs about 14.9 mm with S about 125 MPa (A106 B, approximate), 1.6 mm corrosion and 12.5 % mill tolerance; Sch 80 is 15.1 mm. Within the workbook note 'NPS 8 to 12, insulated'. Velocity at normal flow 11 m/s |
+| D-31 | **Length 3 km per pad** (assumed). Two hand estimates from the DWSIM specs: 2.6 km from the 500 kPa line drop (Darcy, f 0.014, normal flow) and 3.4 km from the 0.63 MW line heat loss (76 mm mineral wool, k 0.04 W/m/K, 309 C to -15 C). Literature: pads 2 to 10 km from the central plant |
+| D-32 | **Header HDR-5601: NPS 28, 35.8 mm wall (640 mm ID), 50 m** (length assumed). Sum-of-branch-areas rule gives sqrt(6) x 242.9 = 595 mm ID; NPS 26 with the required wall gives 594 mm, just short. The velocity rule alone (660 t/h at 25 m/s) would allow NPS 20, so the area rule is the conservative choice |
+| D-33 | Line-pack volume **850 m3** (was 636): six 3 km lines 834 m3 plus header 16 m3, lumped at header pressure; line friction still not modelled (the 500 kPa line drop of the DWSIM spec is not in the dynamic model) |
+| D-34 | Insulated-line heat loss **3.77 MW** (DWSIM FIELD duties, 0.61 to 0.65 MW per line) taken out of the header steam. Pad steam quality 97.6 % (DWSIM spec 98 % at the line outlet; hand check C-216 98.3 %) |
+| F-2 | **Updated after D-30 to D-34:** SCN-101 has 7 of 8 expected alarms; LIC-5702 H still missed (flash drum peak 69.0 % against 75 %). Header minimum 8,412 kPag (workbook 8,800; earlier 8,217 and 7,544). PIC-5601 L now at 335 s |

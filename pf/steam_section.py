@@ -65,8 +65,19 @@ def _build_params():
     param("V_fd", 40.0, "m3", "10 t span (INP_Inventory) is ~11 m3 of 40 m3 vessel", "assumed")
     param("span_fd", 10000.0, "kg per 100 %", "INP_Inventory LIC-5702 hold-up", "stated")
     param("liq_frac_fd", 0.35, "-", "liquid volume fraction at 50 % level", "assumed")
-    param("V_hdr", 6 * 1500 * np.pi / 4 * 0.30 ** 2, "m3",
-          "6 pipelines x 1.5 km assumed x NPS 12 (ID 0.30 m); header volume neglected", "assumed")
+    # Steam pipelines PL-9101..9106 and header HDR-5601 (hand sizing, see out/HANDCHECK.md C-211 to C-216):
+    # line: 150 t/h design (INP_Equipment) at 25 m/s (long saturated-steam mains, Spirax Sarco 25-40 m/s) needs ID >= 200 mm
+    #       -> NPS 10 Sch 80 (273.1 mm OD, 15.09 mm wall); workbook note: "NPS 8 to 12, insulated"
+    # length: 3 km per pad, between the 2.6 km implied by the DWSIM 500 kPa line drop and the 3.4-4.0 km implied by
+    #       the DWSIM 0.63 MW heat loss with 76 mm insulation; literature 2-10 km CPF to pad
+    # header: sum of branch areas, sqrt(6) x 242.9 mm = 595 mm ID -> NPS 28, ~36 mm wall (640 mm ID), 50 m long
+    line_id = param("line_id", 0.2731 - 2 * 0.01509, "m", "NPS 10 Sch 80, sized at 25 m/s for 150 t/h", "derived")
+    line_L = param("line_length", 3000.0, "m per pad", "between 2.6 km (DWSIM 500 kPa drop) and 3.4-4.0 km (DWSIM 0.63 MW loss); literature 2-10 km", "assumed")
+    hdr_id = param("header_id", 0.7112 - 2 * 0.0358, "m", "NPS 28, 35.8 mm wall: next size above the sum-of-branch-areas 595 mm ID", "derived")
+    hdr_L = param("header_length", 50.0, "m", "CPF header spanning five OTSG tie-ins and six pipeline take-offs", "assumed")
+    param("V_hdr", 6 * line_L * np.pi / 4 * line_id ** 2 + hdr_L * np.pi / 4 * hdr_id ** 2, "m3",
+          "six NPS 10 Sch 80 pipelines x 3 km plus the NPS 28 header (line pack lumped at header pressure; line friction not modelled)", "derived")
+    param("Q_line_loss", 6 * 0.628e6, "W", "DWSIM FIELD duties PL-9101..9106 (0.608 to 0.646 MW each), insulated lines", "stated")
     param("lv_full_open_flow", 1.0, "x design BFW flow", "INP_Inventory LIC-5x41 note: LV sized for full BFW flow at start-up", "stated")
     param("u_fd_lv", 0.5, "-", "LV-5702 disposal valve sized for about twice design flow (no sizing data in workbook)", "assumed")
     param("sep_outlet_check", 1.0, "-", "1 = check valve on each separator steam outlet (no back flow from the header into a tripped OTSG). 0 let the header lose ~12 kg/s into a tripped separator and collapse to 5.9 MPa once pad flow control was realistic", "assumed")
@@ -180,7 +191,9 @@ class Model:
         x0 = []
         for _ in range(N_OTSG):
             x0 += [w_in, p["h_tube"], Q0, p["P_sep_design"], Ml_sep]
-        x0 += [p["P_hdr_design"], hg_s, p["P_fd"], Ml_fd]
+        hh0 = hg_s - p["Q_line_loss"] / (N_OTSG * w_v)        # insulated-line heat loss taken out of the header steam
+        self.d["hh0"] = hh0
+        x0 += [p["P_hdr_design"], hh0, p["P_fd"], Ml_fd]
         self.x0 = np.array(x0)
         u0 = p["u_design"]
         self.u_lv0 = w_l / w_in                              # LV-5x41 runs ~22 % open at design
@@ -198,7 +211,7 @@ class Model:
             lp=w_lp / (u0 * float(sqrt_s(rg_f * (p["P_fd"] - p["P_lp"])))),
             d=w_d / (p["u_fd_lv"] * float(sqrt_s(rf_f * (p["P_fd"] - p["P_disp"])))),
         )
-        rho_h = float(self.fprops(p["P_hdr_design"], hg_s)[0])
+        rho_h = float(self.fprops(p["P_hdr_design"], self.d["hh0"])[0])
         self.d["rho_h"] = rho_h
         W_pad = N_OTSG * w_v
         self.pad_w0 = np.array(p["pad_share"]) * W_pad
@@ -271,7 +284,7 @@ class Model:
             # reorder so that each OTSG block is [Pt, ht, Q, Ps, Ml] <- equations [mass_t, energy_t, Q, mass_s, energy_s]
             w_pad = sum(K["pad"][j] * u[N_OTSG * 3 + j] * sqrt_s(rho_h * (Ph - p["P_inj"])) for j in range(N_PAD))
             acc += [V_h * rho_h, V_h * (rho_h * hh - Ph)]
-            flow += [wv_tot - w_pad, ev_tot - w_pad * hh]
+            flow += [wv_tot - w_pad, ev_tot - w_pad * hh - p["Q_line_loss"]]
             Pf, Mlf = x[IF], x[IF + 1]
             M, U, (rf, rg, hf, hg) = sep_acc(Pf, Mlf, V_f)
             w_lp = K["lp"] * u[-2] * sqrt_s(rg * (Pf - p["P_lp"]))

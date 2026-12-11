@@ -29,7 +29,7 @@ z0 = m.z_of(m.x0)
 fl = np.array(m.flow_fn(z0, m.u0)).ravel()
 rel = max(abs(fl[k]) / (3e7 if (k % 5 in (1, 4) and k < 25) or k in (IH + 1, IF + 1) else 10.0) for k in range(NS) if k % 5 != 2)
 mm = m.measure(z0, m.u0)
-checks = {"header T": (mm["T_hdr_C"], 308.02, 0.1), "header quality %": (mm["x_hdr"] * 100, 99.3, 0.1),
+checks = {"header T": (mm["T_hdr_C"], 308.02, 0.1), "header quality %": (mm["x_hdr"] * 100, 98.0, 0.5),
           "pad total t/h": (mm["w_pad_total_th"], 596.0, 0.1), "LP steam t/h": (mm["w_lp_kgs"] * 3.6, 53.0, 0.1),
           "disposal t/h": (mm["w_disp_kgs"] * 3.6, 115.06, 0.1), "OTSG quality %": (mm["quality1_pct"], 78.0, 0.1)}
 bad = {k: v for k, v in checks.items() if abs(v[0] - v[1]) > v[2]}
@@ -83,8 +83,8 @@ for j in range(6):
     u[15 + j] *= 0.9
 Vh = P["V_hdr"]
 eps = 1000.0
-rho0 = float(m.fprops(P["P_hdr_design"], d["hg_s"])[0])
-drho = (float(m.fprops(P["P_hdr_design"] + eps, d["hg_s"])[0]) - float(m.fprops(P["P_hdr_design"] - eps, d["hg_s"])[0])) / (2 * eps)
+rho0 = float(m.fprops(P["P_hdr_design"], d["hh0"])[0])
+drho = (float(m.fprops(P["P_hdr_design"] + eps, d["hh0"])[0]) - float(m.fprops(P["P_hdr_design"] - eps, d["hh0"])[0])) / (2 * eps)
 w_pad0 = float(m.pad_w0.sum())
 # first-order sensitivity: pad flow ~ u sqrt(dP); net imbalance at t=0+ is 10 % of the pad flow
 rate_hand = 0.10 * w_pad0 / (Vh * drho)              # Pa/s, at t = 0+
