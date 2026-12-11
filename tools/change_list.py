@@ -2,7 +2,7 @@
 
 This project never writes to the source project. It produces a list the owner can apply there by hand:
   1. every change already applied to the project's master (DYN_Change_Log), with the exact old and new values;
-  2. the four dynamic-data sheets (INP_Dyn_*) as new sheets to copy across, if wanted;
+  2. the dynamic-data sheets (INP_Dyn_*, five since audit step 3) as new sheets to copy across, if wanted;
   3. proposals from the findings that need the owner's decision (nothing applied);
   4. drafted REF_Change_Log rows in the source workbook's own format (Rev | Date | Sheet | Change | By).
 

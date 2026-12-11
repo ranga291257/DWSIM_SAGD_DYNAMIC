@@ -35,6 +35,7 @@ STAGES = [
         ("historian export", ["pf/export_historian.py"]),
         ("source change list", ["tools/change_list.py"]),
         ("master formulas stored", ["pf/master.py", "--check"]),
+        ("master parameters match code", ["pf/master.py", "--sync"]),
         ("known findings in decision log", ["pf/known_findings.py"]),
     ],
 ]

@@ -1,6 +1,6 @@
 # Assumptions register (before Phase 6)
 
-Generated 2026-12-11 from the master workbook sheets INP_Dyn_Steam, INP_Dyn_Well, INP_Dyn_Oil and INP_Dyn_Water. **Impact** is how much the value changes a scenario result; **hand check** points to `HANDCHECK.md`.
+Generated 2026-12-11 from the master workbook sheets INP_Dyn_Steam, INP_Dyn_Well, INP_Dyn_Oil and INP_Dyn_Water; plant-level section added from INP_Dyn_Plant the same day (audit step 3). **Impact** is how much the value changes a scenario result; **hand check** points to `HANDCHECK.md`.
 
 Since the review began, the HP separators and the flash drum were sized to the owner's reference PFD (70-V-611, 70-V-612; D-40 to D-44), with the level hold-ups changed to match. Earlier, five assumptions were removed by hand calculation or literature: pad back pressure (3,155 kPag, confirmed), OTSG coil (TIW datasheet), pipeline size and header (sized by velocity and sum of areas), separator and flash drum volumes (Souders-Brown), LP header pressure (350 kPag, workbook), economizer density (804 kg/m3, integrated), BFW pump curve (800 t/h capacity), OTSG turndown (4:1).
 
@@ -36,6 +36,20 @@ Since the review began, the HP separators and the flash drum were sized to the o
 | glycol_density / glycol_cp | 1050 | LOW | 30 wt % ethylene glycol at 60 C, within 3 % of handbook | Glycol concentration if known |
 | duty_flow_exponent | 0.6 | LOW | User duty varies as glycol flow^0.6 | none |
 | cp_mix / T_ground | 3.927 | LOW | Round values | none |
+
+## Plant-level parameters (INP_Dyn_Plant, Phase 6 coupling)
+
+The 12 stated values (water balance flows, tank hold-ups and level-controller lambdas, SCN-000 field-rate noise) are copied from the workbook and are not listed. Impact ratings are mine, from what each value controls in the coupled runs.
+
+| Parameter | Value | Impact | Basis and hand check | Needs your input |
+|---|---|---|---|---|
+| tau_pad_response | 86400 s (24 h) | HIGH | Lumped pad production follows its steam injection ratio with a one-day lag. Sets how slowly a steam upset reaches the oil and water sections, so it sets the timing of every plant-wide transient in SCN-000 and the historian | How fast pad production answers a steam rate change (days? hours?) |
+| lumped_pad_water_cut | 0.74 | MEDIUM | AI-1304 Pad 3 test separator normal, applied to all six pads. Sets produced water to the FWKO and so the water loop | Water cut per pad, if they differ |
+| emulsion_line_id / emulsion_line_length | 0.3366 m / 3000 m | MEDIUM | NPS 14 Std (middle of the workbook's "NPS 12 to 16" for PL-9201..9206); 3 km as the steam lines (D-31). Together they give the transport delay below | Emulsion line sizes and lengths per pad |
+| emulsion_transport_delay (derived) | 7917 s (2.2 h) | MEDIUM | Line volume / design liquid flow, mean of six pads | follows the two values above |
+| tau_deoil | 3600 s | LOW | Skim tanks, IGF and ORF lumped as one lag on the produced water path | De-oiling train volumes |
+| other_losses (derived) | 28.9 m3/d | LOW | Closes the design water balance; the workbook's own closure line is 33 m3/d | none |
+| tau_wls (derived) | 3963 s | LOW | WLS clearwell T-4207 800 m3 / WLS feed | none |
 
 ## Scenario event definitions
 

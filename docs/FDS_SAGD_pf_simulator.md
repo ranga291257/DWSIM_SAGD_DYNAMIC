@@ -43,7 +43,7 @@ Section 12 lists what is ahead.
 
 | Ref | Document | Use |
 |---|---|---|
-| R1 | `register/SAGD_DYN_Master.xlsx` | The project's master workbook. Tags, normals, alarm limits (INP_Instruments), alarm rules (INP_Alarm_Rules), scenarios, response patterns. Dynamic data in INP_Dyn_Steam, INP_Dyn_Well, INP_Dyn_Oil, INP_Dyn_Water; every change to an original row in DYN_Change_Log (77 entries) with a "Dyn change" column on the sheet |
+| R1 | `register/SAGD_DYN_Master.xlsx` | The project's master workbook. Tags, normals, alarm limits (INP_Instruments), alarm rules (INP_Alarm_Rules), scenarios, response patterns. Dynamic data in INP_Dyn_Steam, INP_Dyn_Well, INP_Dyn_Oil, INP_Dyn_Water, INP_Dyn_Plant (checked against the code by `python pf/master.py --sync`); every change to an original row in DYN_Change_Log (77 entries) with a "Dyn change" column on the sheet |
 | R2 | `register/BS_SAGD_Assets_Rev2_source_copy.xlsx` | Untouched snapshot of the source workbook Rev2.4, for diffs only. The source project itself is read only |
 | R3 | `cases/flowsheets/SAGD_DYN_{FIELD,CPF,STEAM}_SS.dwxml`, `SAGD_DYN_sim_base.json` | DWSIM 10.3 steady states (copies). Design point of every section |
 | R4 | TIW Western OH-280-4-4P-2400-MG datasheet (rev 3, 2016) | OTSG coil geometry (D-28) |
@@ -275,15 +275,16 @@ stateDiagram-v2
 
 ### 3.6 Where a parameter lives
 
-The code is the source of truth for dynamic parameters. The workbook sheets are written from it and are never read back, so they can go stale without any error (audit V4). The 20 plant-level parameters have no sheet yet (audit V5).
+The code is the source of truth for dynamic parameters. The workbook sheets are written from it by `tools/update_master.py` and are not read by the model. Since audit step 3 every rebuild compares them with the code (`python pf/master.py --sync`: names, values, units, basis, confidence), so a stale sheet fails the rebuild (audit V4). The list of sheets and modules is `PARAM_SHEETS` in `pf/master.py`, shared by the writer and the check. The 20 plant-level parameters are in INP_Dyn_Plant (audit V5).
 
 ```mermaid
 flowchart LR
     WBIN["Workbook inputs<br/>INP_Instruments, INP_Alarm_Rules, INP_Wells, ..."] --> CODE
     CODE["PARAMS in each section module<br/>value, unit, basis, confidence"] --> UM["tools/update_master.py"]
-    UM --> DYN["INP_Dyn_Steam, Well, Oil, Water<br/>in the master"]
-    DYN --> AR["docs/ASSUMPTIONS_REVIEW.md"]
-    PLP["plant.PARAMS<br/>20 parameters"] -. "no sheet yet" .-> UM
+    UM --> DYN["INP_Dyn_Steam, Well, Oil, Water, Plant<br/>in the master"]
+    DYN --> AR["docs/ASSUMPTIONS_REVIEW.md<br/>(written by hand)"]
+    CODE --> SYNC["pf/master.py --sync<br/>rebuild step"]
+    DYN --> SYNC
 ```
 
 ### 3.7 Rebuild pipeline
@@ -303,6 +304,8 @@ flowchart TB
         b2["historian export, steam, SCN-101"]
         b3["source change list"]
         b4["master formulas stored"]
+        b5["master parameters match code"]
+        b6["known findings in decision log"]
     end
     subgraph S3["With --historian, about 70 min"]
         c1["120-day run"] --> c2["historian build"] --> c3["Phase 7 gate and scripted against computed"]
@@ -553,7 +556,7 @@ The 120-day run has not completed (stopped at day 73 of 120; no resume), so ther
 | L9 | Oil treating uses settling rules, not the emulsion surrogate of the plan | No DWSIM flash behind the emulsion side |
 | L10 | Compiled functions need gcc; without it the interpreter runs about 4 times slower (same results) | Speed only |
 | L11 | **Resolved 11 Dec 2026 (audit step 2).** The well pair, oil treating and water gate scripts returned exit code 0 even when they reported FAIL | Now fixed by `pf/gates.py` and `pf/known_findings.py` (section 8.4) |
-| L12 | 20 plant-level parameters (`plant.PARAMS`: 5 assumed, 3 derived, 12 stated) are in no workbook sheet and not in `docs/ASSUMPTIONS_REVIEW.md` | Pad response lag, produced-water cut and emulsion line assumptions are not reviewable in the register (audit V5) |
+| L12 | **Resolved 11 Dec 2026 (audit step 3).** 20 plant-level parameters (`plant.PARAMS`: 5 assumed, 3 derived, 12 stated) were in no workbook sheet and not in `docs/ASSUMPTIONS_REVIEW.md`; now in INP_Dyn_Plant and the register | Pad response lag, produced-water cut and emulsion line assumptions are not reviewable in the register (audit V5) |
 
 ## 11. Open items
 

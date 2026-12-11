@@ -3,7 +3,7 @@
 Generated 2026-12-11 from `register/SAGD_DYN_Master.xlsx` (sheet DYN_Change_Log). The source workbook is at Rev2.4; this project never writes to it. Apply by hand, or not at all: every item is independent.
 
 - 77 row-level changes in 15 groups, already applied to this project's master (section 1)
-- 4 new sheets of dynamic data (section 2)
+- 5 new sheets of dynamic data (section 2)
 - 5 proposals from the findings, for the owner to decide (section 3)
 - 16 drafted REF_Change_Log rows (section 4)
 
@@ -115,6 +115,7 @@ Reason and basis of each group:
 | INP_Dyn_Well | 29 | 11 |
 | INP_Dyn_Oil | 23 | 11 |
 | INP_Dyn_Water | 26 | 17 |
+| INP_Dyn_Plant | 20 | 5 |
 
 ## 3. Proposals (not applied; owner decides)
 
@@ -145,4 +146,4 @@ Reason and basis of each group:
 | Rev2.5 (proposed) | 2026-12-11 | REF_Class_Properties | DYN-014 (added, 12 rows): lets the class carry the new sized values | Claude for R. Seshadri (dynamic project) |
 | Rev2.5 (proposed) | 2026-12-11 | INP_Property_Values | DYN-012 (added, 8 rows): No coil data in the workbook; similar-duty SAGD OTSG datasheet used (owner approved) | Claude for R. Seshadri (dynamic project) |
 | Rev2.5 (proposed) | 2026-12-11 | INP_Equipment | DYN-015 (changed, 5 rows): coil geometry recorded on the equipment row | Claude for R. Seshadri (dynamic project) |
-| Rev2.5 (proposed) | 2026-12-11 | INP_Dyn_Steam; INP_Dyn_Well; INP_Dyn_Oil; INP_Dyn_Water | New sheets INP_Dyn_Steam, INP_Dyn_Well, INP_Dyn_Oil, INP_Dyn_Water: dynamic model parameters with unit, basis and confidence (139 rows) | Claude for R. Seshadri (dynamic project) |
+| Rev2.5 (proposed) | 2026-12-11 | INP_Dyn_Steam; INP_Dyn_Well; INP_Dyn_Oil; INP_Dyn_Water; INP_Dyn_Plant | New sheets INP_Dyn_Steam, INP_Dyn_Well, INP_Dyn_Oil, INP_Dyn_Water, INP_Dyn_Plant: dynamic model parameters with unit, basis and confidence (159 rows) | Claude for R. Seshadri (dynamic project) |

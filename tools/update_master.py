@@ -4,7 +4,8 @@
 
 What it does (idempotent; the previous master is backed up to register/backup/ first):
 
-  - INP_Dyn_Steam, INP_Dyn_Well, INP_Dyn_Oil: parameter sheets generated from the models' PARAMS
+  - INP_Dyn_Steam, _Well, _Oil, _Water, _Plant: parameter sheets generated from the models' PARAMS (list in
+    pf/master.py PARAM_SHEETS; `python pf/master.py --sync` checks that the sheets still match the code)
 
     (Parameter | Value | Unit | Basis | Confidence | Dyn change)
 
@@ -22,7 +23,6 @@ Usage: python tools/update_master.py
 
 """
 
-import json
 
 import shutil
 
@@ -207,15 +207,6 @@ CHANGES = build_changes()
 
 
 
-PARAM_SHEETS = {
-
-    "INP_Dyn_Steam": "pf.steam_section",
-
-    "INP_Dyn_Well": "pf.well_pair",
-
-}
-
-OPTIONAL_PARAM_MODULES = {"INP_Dyn_Oil": "pf.oil_treating", "INP_Dyn_Water": "pf.water_utilities"}
 
 
 
@@ -228,30 +219,6 @@ def style_header(ws):
         c.font = Font(bold=True)
 
         c.fill = PatternFill("solid", fgColor="DDDDDD")
-
-
-
-
-
-def collect_params(modname):
-
-    mod = __import__(modname, fromlist=["PARAMS"])
-
-    if modname.endswith("well_pair"):
-
-        mod.WellPair()                        # PARAMS is filled when a pair is built
-
-    if modname.endswith("oil_treating"):
-
-        mod.Plant()
-
-    if modname.endswith("water_utilities"):
-
-        mod.Glycol()
-
-        mod.WacBed()
-
-    return mod.PARAMS
 
 
 
@@ -271,21 +238,7 @@ def main():
 
     # ---- parameter sheets
 
-    mods = dict(PARAM_SHEETS)
-
-    for sh, m in OPTIONAL_PARAM_MODULES.items():
-
-        try:
-
-            __import__(m)
-
-            mods[sh] = m
-
-        except ImportError:
-
-            pass
-
-    for sheet, modname in mods.items():
+    for sheet, modname in master.PARAM_SHEETS.items():
 
         if sheet in wb.sheetnames:
 
@@ -293,13 +246,11 @@ def main():
 
         ws = wb.create_sheet(sheet)
 
-        ws.append(["Parameter", "Value", "Unit", "Basis", "Confidence", "Dyn change"])
+        ws.append(master.PARAM_HEADER)
 
-        for k, v in collect_params(modname).items():
+        for k, v in master.collect_params(modname).items():
 
-            val = json.dumps(v["value"]) if isinstance(v["value"], (list, tuple)) else v["value"]
-
-            ws.append([k, val, v["unit"], v["basis"], v["confidence"], "NEW (dynamic parameter)"])
+            ws.append([k, master.param_cell(v["value"]), v["unit"], v["basis"], v["confidence"], "NEW (dynamic parameter)"])
 
         style_header(ws)
 
@@ -404,7 +355,7 @@ def main():
 
     wb.save(MASTER)
 
-    print("master updated:", len(wb.sheetnames), "sheets;", len(CHANGES), "change(s) logged;", ", ".join(mods))
+    print("master updated:", len(wb.sheetnames), "sheets;", len(CHANGES), "change(s) logged;", ", ".join(master.PARAM_SHEETS))
     n_bad = len(master.formula_cells_without_value(MASTER))
     if n_bad:
         print(f"NOTE: {n_bad} formula cell(s) now have no stored value (openpyxl drops them on save). "
