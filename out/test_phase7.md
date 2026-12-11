@@ -1,7 +1,7 @@
 # Phase 7 historian gate
 
-- **PASS** format (delivery/deliv reader): 120 day files for 120 days, 2,581,791 rows, header exact, ISO time with -07:00, day matches file, sorted, 7 fields, Quality {'Good': 2580898, 'Uncertain_EngineeringUnitsExceeded': 893}
-- **PASS** STAMP historian_sha256 (source content hash): 54b3210629b5aad1
+- **PASS** format (delivery/deliv reader): 120 day files for 120 days, 2,577,553 rows, header exact, ISO time with -07:00, day matches file, sorted, 7 fields, Quality {'Good': 2576660, 'Uncertain_EngineeringUnitsExceeded': 893}
+- **PASS** STAMP historian_sha256 (source content hash): 856587b17fc8fc7d
 - **PASS** Q1 every point has archived values: 1789 of 1789 points
 - **PASS** model design value = workbook normal (within 2 % of span) for directly mapped points: 126 direct, 7 by ratio or offset
 - **FAIL (known)** H1 PL-001 SCN-106 first alarm is the anchor TIC-6503 L within 1 min of T0: no alarm in the window (known finding F-13)
@@ -16,14 +16,14 @@
 - **PASS** H2 PL-005 SCN-104 expected alarms: 4 of 4; missing none; extra none
 - **PASS** H1 PL-006 SCN-105 first alarm is the anchor AT-4410C H within 1 min of T0: first alarm AT-4410C H at T+0.67 min
 - **PASS** H2 PL-006 SCN-105 expected alarms: 1 of 1; missing none; extra none
-- **FAIL (known)** H1 PL-007 SCN-103 first alarm is the anchor LIC-2202A H within 1 min of T0: first alarm AI-2207A H at T+18.08 min (known finding F-10)
+- **FAIL (known)** H1 PL-007 SCN-103 first alarm is the anchor LIC-2202A H within 1 min of T0: first alarm AI-2207A H at T+18.75 min (known finding F-10)
 - **FAIL (known)** H2 PL-007 SCN-103 expected alarms: 1 of 2; missing ['LIC-2202A H']; extra ['AI-2308A H'] (known finding F-10)
 - **PASS** H1 PL-008 SCN-105 first alarm is the anchor AT-4410C H within 1 min of T0: first alarm AT-4410C H at T+0.67 min
 - **PASS** H2 PL-008 SCN-105 expected alarms: 1 of 1; missing none; extra none
 - **PASS** H3 no alarm of a computed loop outside the placement windows: 29 alarm ON events of computed loops, 0 outside
-- **FAIL** H4 SCN-103 copies PL-003 and PL-007 give the same alarm times within 1 min: 2 alarms in both; differences over 1 min: {'AI-2207A H': 1.67, 'AI-2308A H': 1.67}; only in one: none
+- **FAIL** H4 SCN-103 copies PL-003 and PL-007 give the same alarm times within 1 min: 2 alarms in both; differences over 1 min: {'AI-2308A H': 1.67}; only in one: none
 - **PASS** H4 SCN-105 copies PL-006 and PL-008 give the same alarm times within 1 min: 1 alarms in both; differences over 1 min: none; only in one: none
-- **FAIL** H5 every computed loop ends its placement within 1 % of span of its value before the window: 8 placements x 133 loops; outside: [('PL-004', 'FIC-4102', 5.9), ('PL-005', 'FIC-4102', 5.6), ('PL-006', 'FIC-4102', 2.64), ('PL-005', 'AI-2207A', 2.63), ('PL-005', 'AI-2207B', 2.63), ('PL-005', 'FQI-2601', 2.39), ('PL-005', 'FI-2105', 2.3), ('PL-005', 'FI-3103', 2.14), ('PL-002', 'FIC-4102', 1.96), ('PL-008', 'FIC-4102', 1.83)] (16 in all)
+- **FAIL** H5 every computed loop ends its placement within 1 % of span of its value before the window: 8 placements x 133 loops; outside: [('PL-003', 'FIC-4102', 2.32), ('PL-007', 'FIC-4102', 2.32), ('PL-002', 'FIC-4102', 1.58), ('PL-004', 'FIC-4102', 1.36)]
 - **PASS** H6 archive within 0.25 % + 5 noise sd of truth (linear interpolation): worst 2.391 % of span
 - **PASS** H7 levels within 0 to 100 %: 10 level loops
 

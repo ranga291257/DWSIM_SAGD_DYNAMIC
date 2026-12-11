@@ -1,6 +1,10 @@
 """Phase 7, step 1: one continuous run of the coupled plant over the historian period (INP_Run_Settings days, 120),
-with every scenario placement of INP_Scenario_Schedule applied in place. Nothing is spliced: the baseline (SCN-000
-ambient and field-rate drift) runs through the scenarios, and each scenario's recovery merges into the baseline.
+with every scenario placement of INP_Scenario_Schedule applied in place. The baseline (SCN-000 ambient and field-rate
+drift) runs between scenarios. Every scenario starts from the stored normal steady state (IC-NORMAL, pf/ic_normal.py,
+decision D-53): IC_LEAD_S before each initiating event the plant state is loaded from out/work/ic_normal.pkl, so a
+scenario never inherits what an earlier one left behind and copies of a scenario start from the same plant state.
+Weather (ambient) is a boundary condition and stays that of the date. Each load is recorded in run.json (ic_load:
+the signals that moved most at the load).
 
 Placement timing. The workbook anchors each placement on its first alarm (T0 rule "First alarm", INP_Scenarios).
 The initiating event is therefore started at T0 minus the model's own lead from event to anchor alarm, measured on the
@@ -37,10 +41,12 @@ from pf.water_utilities import WacBed  # noqa: E402
 import pf.run_phase6 as r6  # noqa: E402
 import pf.run_scn101 as s101  # noqa: E402
 import pf.run_scn105_106 as s56  # noqa: E402
+import pf.ic_normal as icn  # noqa: E402
 
 RAW = ROOT / "out" / "work" / "hist_raw"
 CHECKPOINT = RAW / "checkpoint.pkl"
 EVERY = 5.0
+IC_LEAD_S = 2 * 3600.0                 # load IC-NORMAL this long before each initiating event (outside every window)
 LENGTH_H = {"SCN-101": 4, "SCN-102": 6, "SCN-103": 8, "SCN-104": 8, "SCN-105": 4, "SCN-106": 6}
 ANCHOR_SRC = {"SCN-101": ("phase6_scn101.csv", None), "SCN-102": ("phase6_scn102.csv", None), "SCN-103": ("phase6_scn103.csv", None),
               "SCN-104": ("phase6_scn104.csv", None), "SCN-105": ("scn105_series.csv", s56.SIG105)}
@@ -245,8 +251,13 @@ def main(days=None, trial=False, resume=False):
     RAW.mkdir(parents=True, exist_ok=True)
     for f in list(RAW.glob("*.parquet")) + [CHECKPOINT]:
         f.unlink(missing_ok=True)
+    if not icn.IC_FILE.exists() and icn.main():
+        print("IC-NORMAL is not a steady state: see out/ic_normal.md")
+        return 1
+    ic = icn.IC_FILE.read_bytes()
     ambient = Ambient(pls)
     p = CoupledPlant(ambient=ambient, drift=True)
+    icn.load(p, ic)                                                            # the run starts at normal too
     p.wac = {"C": WacBed(x0=0.0), "D": WacBed(x0=0.0)}
     p.wac["D"].in_service = False
     log = []
@@ -254,7 +265,7 @@ def main(days=None, trial=False, resume=False):
         q["st"] = {"log": log}
     return run(dict(p=p, ambient=ambient, pls=pls, active=[], log=log, day=0, nxt=0.0, wall_before=0.0,
                     n_state=list(p.steam.state), tripped=[w.tripped for w in p.field.wells],
-                    start=start, days=days, trial=trial, ld=ld))
+                    start=start, days=days, trial=trial, ld=ld, ic=ic))
 
 
 def run(S):
@@ -284,7 +295,23 @@ def run(S):
         df.to_parquet(RAW / f"{(start + timedelta(days=d)).date().isoformat()}.parquet", index=False)
         rows.clear()
 
+    def load_ic(q):
+        p.record(); before = p.rows.pop()
+        icn.load(p, S["ic"])
+        p.record(); after = p.rows.pop()
+        mv = sorted(((abs(after[k] - v) / max(abs(v), 1.0), k, v, after[k]) for k, v in before.items()
+                     if k != "t_s" and isinstance(v, (int, float))), reverse=True)
+        q["ic_load"] = dict(t_s=p.t, largest=[(k, round(float(a), 4), round(float(b), 4)) for _, k, a, b in mv[:5]])
+        n_state[:] = list(p.steam.state)                                       # a load is not a plant event
+        tripped[:] = [w.tripped for w in p.field.wells]
+
     while p.t < t_total - 1e-9:
+        for q in pls:                                                          # load IC-NORMAL before each placement
+            if "ic_load" not in q and p.t >= q["t_start"] - IC_LEAD_S - 1e-9:
+                if active:                                                     # never load into a running scenario
+                    q["ic_load"] = dict(t_s=p.t, skipped=f"{active[0]['pid']} still running")
+                else:
+                    load_ic(q)
         for q in pls:                                                          # start and end placements
             if q not in active and "done" not in q and p.t >= q["t_start"] - 1e-9:
                 HOOKS[q["sid"]][0](p, q["st"]); active.append(q)

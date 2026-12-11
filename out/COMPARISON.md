@@ -20,13 +20,13 @@ Computed alarms not in the expected list: none.
 
 | Loop | Unit | Normal | Scripted extreme (min) | Computed extreme (min) | RMS difference, % of span |
 |---|---|---|---|---|---|
-| TIC-6503 | °C | 40 | 24.04 (+20) | 37.38 (-68) | 5.7 |
+| TIC-6503 | °C | 40 | 24.04 (+20) | 37.12 (-70) | 5.3 |
 | FI-6505 | m³/h | 900 | 416.4 (+90) | 899.4 (-132) | 15.5 |
-| TIC-2402 | °C | 40 | 47.5 (+100) | 40.04 (+219) | 3.4 |
-| TIC-3102 | °C | 85 | 94.66 (+102) | 85.09 (+135) | 2.8 |
-| TI-2606 | °C | 40 | 47.34 (+94) | 40.03 (+208) | 3.3 |
-| TI-3204A | °C | 87 | 95.66 (+86) | 86.99 (+219) | 3.0 |
-| TI-3204B | °C | 87 | 96.28 (+93) | 86.97 (+219) | 3.2 |
+| TIC-2402 | °C | 40 | 47.5 (+100) | 40.01 (+183) | 3.7 |
+| TIC-3102 | °C | 85 | 94.66 (+102) | 85.2 (+179) | 2.9 |
+| TI-2606 | °C | 40 | 47.34 (+94) | 40.07 (+183) | 3.5 |
+| TI-3204A | °C | 87 | 95.66 (+86) | 86.83 (-132) | 3.2 |
+| TI-3204B | °C | 87 | 96.28 (+93) | 86.78 (+219) | 3.4 |
 
 ## PL-002 SCN-101: OTSG-3 trip on main flame failure and restart
 
@@ -70,8 +70,8 @@ Computed alarms not in the expected list: AI-2308A H.
 
 | Loop | Unit | Normal | Scripted extreme (min) | Computed extreme (min) | RMS difference, % of span |
 |---|---|---|---|---|---|
-| LIC-2202A | % | 45 | 68.55 (+20) | 45.64 (+40) | 7.6 |
-| AI-2207A | vol % | 10 | 22.16 (+20) | 20.15 (+23) | 9.1 |
+| LIC-2202A | % | 45 | 68.55 (+20) | 45.46 (+3) | 7.8 |
+| AI-2207A | vol % | 10 | 22.16 (+20) | 20.12 (+21) | 9.1 |
 
 ## PL-004 SCN-102: Steam breakthrough at producer WP-1304
 
@@ -102,17 +102,17 @@ T0 2026-03-04T20:30:00, window -20 to +1565 min. Figure: `out/comparison/PL-005_
 | Expected alarm | Scripted first alarm (min) | Computed first alarm (min) |
 |---|---|---|
 | EI-2306B L | +0.2 | +0.1 |
-| AI-2308B H | +9.6 | +8.4 |
-| AT-2603 H | +49.4 | +52.1 |
-| AT-2603 HH | +60.2 | +70.2 |
+| AI-2308B H | +9.6 | +9.4 |
+| AT-2603 H | +49.4 | +56.0 |
+| AT-2603 HH | +60.2 | +74.2 |
 
 Computed alarms not in the expected list: none.
 
 | Loop | Unit | Normal | Scripted extreme (min) | Computed extreme (min) | RMS difference, % of span |
 |---|---|---|---|---|---|
 | EI-2306B | kV | 18 | 5.911 (+90) | 5.906 (+0) | 0.6 |
-| AI-2308B | vol % | 0.3 | 1.008 (+90) | 1.007 (+86) | 1.4 |
-| AT-2603 | vol % | 0.3 | 0.6399 (+126) | 0.633 (+128) | 0.9 |
+| AI-2308B | vol % | 0.3 | 1.008 (+90) | 0.9774 (+90) | 1.6 |
+| AT-2603 | vol % | 0.3 | 0.6399 (+126) | 0.6229 (+121) | 0.7 |
 
 ## PL-006 SCN-105: WAC C hardness breakthrough
 
