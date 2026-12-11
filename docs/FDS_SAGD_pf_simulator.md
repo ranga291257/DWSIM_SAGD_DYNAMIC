@@ -3,11 +3,11 @@
 
 | | |
 |---|---|
-| Document | FDS-SAGD-001, revision A (as built, end of Phase 6) |
+| Document | FDS-SAGD-001, revision B (as built: Phases 0 to 6 complete, Phase 7 in progress; includes diagrams and what is ahead) |
 | Date | 11 Dec 2026 |
 | Status | Proof of concept. Describes what the code does today, not what a final product should do. |
 | Code | `pf/` and `models/` (Python 3.14, CasADi 3.8.2), master data in `register/`, flowsheets in `cases/flowsheets/`, results in `out/` |
-| Companion documents | `SAGD_DYNAMIC_PLAN.md` (plan and phase gates), `out/decision_log.md` (decisions D-n and findings F-n), `docs/ASSUMPTIONS_REVIEW.md` (assumptions register), `out/HANDCHECK.md` (hand checks) |
+| Companion documents | `docs/QA_AUDIT_2026-12-11.md` (audit and cleanup order), `SAGD_DYNAMIC_PLAN.md` (plan and phase gates), `out/decision_log.md` (decisions D-n and findings F-n), `docs/ASSUMPTIONS_REVIEW.md` (assumptions register), `out/HANDCHECK.md` (hand checks) |
 | Method source | Gas well pad project `D:\poc\dwsim_dynamic`, `docs/FDS_wellpad_pf_simulator.md` |
 
 ---
@@ -27,6 +27,7 @@ What "done" means (plan section 1):
 - Oil treating: FWKO A and B with electrostatic treaters A and B, blend to the LACT.
 - Water: de-oiling, de-oiled water tank T-3501, warm lime softener and WAC as a lag, BFW tank T-4501 with make-up, WAC beds C and D (separately), glycol cooling loop.
 - Alarm evaluation from the workbook's limits and rules; historian export for the steam section.
+- Phase 7 (in progress, section 12.1): a 120-day continuous run with the scenario placements, a historian built in the source project's form, a gate against the source project's own checks, a scripted-against-computed comparison and a change list for the source workbook.
 - Hand-check workbook for every stage.
 
 **Not in scope (not built):**
@@ -35,6 +36,8 @@ What "done" means (plan section 1):
 - Relief and flare loads; start-up and shutdown from cold.
 - All six pads in well-pair detail.
 - OPC UA. No code refers to OPC.
+
+Section 12 lists what is ahead.
 
 ## 2. References
 
@@ -64,10 +67,263 @@ What "done" means (plan section 1):
 | — | `pf/test_*.py`, `pf/run_scn*.py`, `pf/run_phase6.py` | Phase gates and scenarios | `out/test_*.md`, `out/*_series.csv`, `out/phase6_*.csv` |
 | — | `pf/run_handchecks.py`, `tools/handcheck.py` | Hand checks of every stage | `out/HANDCHECK.xlsx`, `out/HANDCHECK.md` |
 | — | `pf/export_historian.py` | Normalised historian of the steam section SCN-101 | `out/historian_scn101_steam.csv` |
+| — | `pf/master.py` | The single reader of the master workbook; sheets read once per process; `--check` finds formula cells with no stored value | — |
+| 7 | `pf/run_historian.py` | 120-day run with every scenario placement applied | `out/work/hist_raw/*.parquet` |
+| 7 | `pf/build_historian.py` | Historian in the source form: noise, quality, compression, alarms | `out/historian/` |
+| 7 | `pf/test_phase7.py`, `pf/compare_scripted.py` | Gate against the source project's checks; scripted against computed | `out/test_phase7.md`, `out/COMPARISON.md` (not yet generated) |
+| 7 | `tools/change_list.py` | Change list for the source workbook | `out/SOURCE_CHANGE_LIST.md`, `.xlsx` |
 | — | `tools/update_master.py` | Writes the dynamic data and the change log into R1 | R1 |
 | — | `tools/regenerate_all.py` | Rebuilds every output and reruns every check (section 8.4) | all of `out/` |
 
 **DWSIM's role.** DWSIM 10.3 supplies the steady state that every section starts from (R3) and is the reference for the design-state tests. The time loop never calls DWSIM. Steam properties are computed directly from IF97 (no surrogate error); DWSIM's own dynamic mode is not used.
+
+### 3.1 System context
+
+Inputs are read only. The one write path into the master is `tools/update_master.py`, run by hand.
+
+```mermaid
+flowchart LR
+    subgraph IN["Inputs (read only)"]
+        WB["Master workbook<br/>register/SAGD_DYN_Master.xlsx<br/>limits, rules, normals, scenarios"]
+        FS["DWSIM 10.3 steady states<br/>cases/flowsheets + sim_base.json"]
+        SC["Delivered scripted historian<br/>D:/data/BS_SAGD_WIN11/databricks"]
+    end
+    subgraph SIM["Simulator (pf/, models/)"]
+        CORE["Section models and CoupledPlant<br/>dt = 1 s"]
+        AL["Alarm evaluation"]
+        HB["Historian builder"]
+    end
+    subgraph OUT["Outputs (out/)"]
+        CSV["Scenario series CSV"]
+        HIST["Historian<br/>Time, Asset, Signal, Value, Unit, Quality, Source tag"]
+        REP["Gate reports and hand checks"]
+    end
+    OWN["Project owner and reviewer"]
+    WB --> CORE
+    FS --> CORE
+    CORE --> CSV --> AL --> REP
+    CORE --> HB
+    SC --> HB --> HIST
+    HIST --> REP
+    REP --> OWN
+    CORE -. "dynamic parameters (update_master.py, by hand)" .-> WB
+```
+
+### 3.2 Modules and dependencies
+
+An arrow means "is imported or read by". `pf/master.py` is the single reader of the workbook.
+
+```mermaid
+flowchart TB
+    subgraph P0["Properties, design basis, reader"]
+        SP["models/steam_props.py<br/>IF97 in pressure and enthalpy"]
+        CG["pf/codegen.py<br/>CasADi to C with gcc"]
+        MS["pf/master.py<br/>cached workbook reader"]
+    end
+    subgraph SEC["Section models"]
+        SS["pf/steam_section.py<br/>Model: 42 unknowns, F, J, out"]
+        SM["pf/steam_sim.py<br/>SteamSim, PI, burner states"]
+        WP["pf/well_pair.py<br/>WellPair"]
+        OT["pf/oil_treating.py<br/>Train A and B, Plant"]
+        WU["pf/water_utilities.py<br/>WacBed, Glycol"]
+    end
+    PL["pf/plant.py<br/>WaterLoop, Field, CoupledPlant"]
+    AL["pf/alarms.py<br/>Alarms.evaluate"]
+    subgraph RUN["Scenario runners and gates"]
+        R1["run_scn101 to 106, run_phase6"]
+        T["test_*.py gates"]
+        HC["run_handchecks.py"]
+    end
+    subgraph H7["Phase 7"]
+        RH["run_historian.py"]
+        BH["build_historian.py"]
+        CS["compare_scripted.py"]
+        T7["test_phase7.py"]
+    end
+    SP --> SS
+    CG --> SS
+    SS --> SM
+    MS --> WP
+    MS --> PL
+    MS --> AL
+    SM --> PL
+    WP --> PL
+    OT --> PL
+    WU --> PL
+    PL --> R1
+    AL --> R1
+    R1 --> T
+    R1 --> HC
+    PL --> RH --> BH --> T7
+    BH --> CS
+    MS --> BH
+```
+
+### 3.3 Classes
+
+`OilPlant` is `oil_treating.Plant`, imported under that name in `plant.py`. `WacBed` is built and tested but not yet part of the coupled plant (L8).
+
+```mermaid
+classDiagram
+    class CoupledPlant {
+        +step(dt)
+        +run(t_end, events, every, dt)
+        +kpis()
+        +record()
+    }
+    class SteamSim {
+        +trip(i)
+        +purge(i)
+        +light_off(i, ramp_minutes)
+        +pad_steam(factor, minutes)
+        +step(dt)
+        +run(t_end, events, dt, every)
+        +table()
+    }
+    class Model {
+        +F(z, z_old, u, dt)
+        +J(z, z_old, u, dt)
+        +out_fn(z, u)
+        +newton()
+    }
+    class PI {
+        +call(e, dt)
+    }
+    class Field {
+        +step(dt, pad_steam_ratio)
+        +bitumen_m3d()
+    }
+    class WellPair {
+        +step(dt)
+        +esp_speed(Hz, auto)
+        +esp_stop_restart(Hz)
+        +start_short_circuit(f_max, minutes)
+        +steam_factor(f)
+    }
+    class OilPlant {
+        +step(dt)
+    }
+    class Train {
+        +set_feed(Q_f)
+        +set_fines(f, minutes)
+        +clear_fines()
+        +step(dt)
+    }
+    class WaterLoop {
+        +step(dt, pw_in, bdr, lpc, bfw)
+    }
+    class Glycol {
+        +step(dt)
+    }
+    class WacBed {
+        +regenerate()
+        +step(dt)
+    }
+    class Alarms {
+        +evaluate(df, signals, t0)
+    }
+    CoupledPlant *-- SteamSim
+    CoupledPlant *-- Field
+    CoupledPlant *-- OilPlant
+    CoupledPlant *-- WaterLoop
+    CoupledPlant *-- Glycol
+    SteamSim *-- Model
+    SteamSim o-- PI : controllers
+    Field "1" o-- "9" WellPair : Pad 3 in detail
+    OilPlant *-- "2" Train : A and B
+    Alarms ..> CoupledPlant : reads the recorded series
+```
+
+### 3.4 One coupled step, in the order the code runs it
+
+The steam section runs last, so it sees the other sections' outputs one step late. The other sections see the steam measurements of the step before.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant CP as CoupledPlant
+    participant ST as SteamSim
+    participant FD as Field
+    participant OL as OilPlant
+    participant WL as WaterLoop
+    participant GL as Glycol
+    CP->>ST: read last measurements (pad flows, BFW, LP condensate, blowdown)
+    CP->>ST: set Pad 3 steam demand from the injector set points
+    CP->>FD: step(dt, steam delivered / design, per pad)
+    FD-->>CP: emulsion arriving at the CPF after the transport delay
+    CP->>OL: set_feed for trains A and B, then step(dt)
+    OL-->>CP: produced water and dilbit flows
+    CP->>WL: step(dt, produced water, blowdown, LP condensate, BFW)
+    CP->>GL: loads from dilbit and water flows, ambient temperature
+    CP->>GL: step(dt)
+    CP->>ST: step(dt), Newton on 42 unknowns
+    CP->>CP: t = t + dt
+```
+
+### 3.5 OTSG burner states
+
+One state per OTSG, held in `SteamSim.state`. Trips come from events or the SIF; purge and light-off are operator actions in the scenario hooks.
+
+```mermaid
+stateDiagram-v2
+    [*] --> RUN
+    RUN --> TRIP : trip(i)
+    TRIP --> PURGE : purge(i)
+    PURGE --> FIRING : light_off(i, ramp 30 min)
+    FIRING --> RUN : firing ramp reaches 1.0
+```
+
+### 3.6 Where a parameter lives
+
+The code is the source of truth for dynamic parameters. The workbook sheets are written from it and are never read back, so they can go stale without any error (audit V4). The 20 plant-level parameters have no sheet yet (audit V5).
+
+```mermaid
+flowchart LR
+    WBIN["Workbook inputs<br/>INP_Instruments, INP_Alarm_Rules, INP_Wells, ..."] --> CODE
+    CODE["PARAMS in each section module<br/>value, unit, basis, confidence"] --> UM["tools/update_master.py"]
+    UM --> DYN["INP_Dyn_Steam, Well, Oil, Water<br/>in the master"]
+    DYN --> AR["docs/ASSUMPTIONS_REVIEW.md"]
+    PLP["plant.PARAMS<br/>20 parameters"] -. "no sheet yet" .-> UM
+```
+
+### 3.7 Rebuild pipeline
+
+`python tools/regenerate_all.py`. Stage 1 runs at the same time on 8 workers; stage 2 reads the CSVs of stage 1; the third group is added by `--historian`.
+
+```mermaid
+flowchart TB
+    subgraph S1["Stage 1 (parallel)"]
+        a1["Phase 6 coupled plant<br/>six runs on a process pool"]
+        a2["SCN-101, 102, 103 and 104, 105 and 106 series"]
+        a3["steam section and steam properties gates"]
+        a4["well pair, oil treating, water gates"]
+    end
+    subgraph S2["Stage 2"]
+        b1["hand checks"]
+        b2["historian export, steam, SCN-101"]
+        b3["source change list"]
+        b4["master formulas stored"]
+    end
+    subgraph S3["With --historian, about 70 min"]
+        c1["120-day run"] --> c2["historian build"] --> c3["Phase 7 gate and scripted against computed"]
+    end
+    S1 --> S2
+    S2 -.-> S3
+```
+
+### 3.8 Phase 7 pipeline
+
+```mermaid
+flowchart LR
+    RH["run_historian.py<br/>120 days, 8 placements"] --> RAW["out/work/hist_raw<br/>parquet, 5 s, all columns"]
+    RAW --> BH["build_historian.py<br/>noise, quality, compression,<br/>alarms ON, ACK, RTN"]
+    SCR["Scripted historian<br/>1,789 points, read only"] --> BH
+    MST["Master: INP_Run_Settings, INP_Signal_Noise,<br/>INP_Instruments, INP_Alarm_Rules"] --> BH
+    BH --> HOUT["out/historian<br/>day files, events, points,<br/>answer key, STAMP"]
+    HOUT --> G7["test_phase7.py<br/>H1 to H7, format, Q1"]
+    HOUT --> CMP["compare_scripted.py<br/>out/COMPARISON.md"]
+    SCR --> CMP
+```
 
 ## 4. Process simulated
 
@@ -196,12 +452,15 @@ Scenario events (`docs/ASSUMPTIONS_REVIEW.md` lists which are stated by the work
 
 ### 8.2 One coupled step (dt = 1 s)
 
-1. Steam: controllers from the last measurements; valve lags; Newton on the 42 unknowns (`F`, `J`, `numpy.linalg.solve`); measurements (`out_fn`).
-2. Field: each Pad 3 well pair gets its steam supply ratio; lumped pads follow their injection.
-3. Oil: emulsion from the field after the transport delay, split equally to trains A and B.
-4. Water: produced water from oil treating; BFW, LP condensate and blowdown recycle from steam.
-5. Glycol loads from dilbit and produced-water flows; ambient from the scenario.
-6. Record a row every `every` seconds.
+The order below is the order of `CoupledPlant.step` (diagram in section 3.4). Revision A listed the steam section first; the code runs it last.
+
+1. Steam to field: delivered pad steam over design gives each pad's supply ratio; Pad 3 demand is the sum of its injector set points.
+2. Field: each Pad 3 well pair gets its steam supply ratio; lumped pads follow their injection; the emulsion arrives at the CPF after the transport delay.
+3. Oil: emulsion split equally to trains A and B; both trains step.
+4. Water: produced water from oil treating; BFW, LP condensate and blowdown recycle from the steam measurements of the previous step.
+5. Glycol: loads from dilbit and produced-water flows; ambient temperature from the scenario.
+6. Steam: controllers from the last measurements; valve lags; Newton on the 42 unknowns (`F`, `J`, `numpy.linalg.solve`); measurements (`out_fn`).
+7. Time advances; a row is recorded every `every` seconds.
 
 ### 8.3 Computation speed: compiled model and parallel runs
 
@@ -239,7 +498,7 @@ At 0.63 ms per step the coupled plant runs about 1,600 times faster than real ti
 
 ### 8.4 Rebuild
 
-`python tools/regenerate_all.py` rebuilds every git-ignored output (`out/*.csv`, `build/`) and reruns every gate, scenario and hand check. Exit code 0 only if every step returns 0. Gate scripts that report FAIL for a known finding (F-7, F-10, F-13) list it and still return 0; any new failure fails the rebuild.
+`python tools/regenerate_all.py` rebuilds every git-ignored output (`out/*.csv`, `build/`) and reruns every gate, scenario and hand check. Exit code 0 only if every step returns 0. **As built, this holds only for the steam properties, steam section and Phase 7 gates and for Phase 6.** The well pair, oil treating and water and utilities gates print FAIL for the known findings (F-7, F-10, F-13) and return 0 whatever happens, so a new failure in them would not fail the rebuild (audit V1, limitation L11). The fix is one shared gate helper with a known-findings list; until then, read the `**PASS**` or `**FAIL**` line at the end of each `out/test_*.md`.
 
 ## 9. Verification status (rebuild of 11 Dec 2026, compiled, parallel)
 
@@ -267,6 +526,18 @@ At 0.63 ms per step the coupled plant runs about 1,600 times faster than real ti
 
 **Hand checks** (`out/HANDCHECK.md`): 49 OK, 1 CHECK, 0 FAIL. The CHECK is C-204 (header fall in the first 60 s of SCN-101: 115 kPa in the model against 59 kPa by a lumped hand method, F-14). Hand checks found four real errors during the build (F-8, F-11, C-204 method, C-604 missing lag).
 
+**Phase 7 historian gate** (`out/test_phase7.md`, 2-day trial, 11 Dec 2026)
+
+| Check | Result |
+|---|---|
+| Format (delivery reader): header, ISO time with -07:00, sorted, 7 fields; STAMP content hash; every point has values (1,789 of 1,789); design value equals workbook normal within 2 % of span (126 direct, 7 by ratio or offset) | PASS |
+| H3 no computed-loop alarm outside a placement window; H6 archive within 0.25 % + 5 noise sd of truth; H7 levels within 0 to 100 % | PASS |
+| H1 and H2 for SCN-103 (two placements), SCN-102 and SCN-106 | FAIL (known: F-10, F-7, F-13), 7 checks |
+| H4 SCN-103 copies PL-003 and PL-007 give the same alarm times within 1 min | **FAIL, not explained** (AI-2207A H differs by 3.9 min; five alarms occur in one copy only) |
+| H5 every computed loop ends its placement within 1 % of span of its value before the window | **FAIL, not explained** (for example EI-2306B 40 % of span after SCN-102, FIC-4102 7.7 % after SCN-103) |
+
+The 120-day run has not completed (stopped at day 73 of 120; no resume), so there is no full-length result yet.
+
 ## 10. Limitations and known issues
 
 | ID | Issue | Effect |
@@ -281,10 +552,84 @@ At 0.63 ms per step the coupled plant runs about 1,600 times faster than real ti
 | L8 | WAC beds are not coupled to the water loop; SCN-105 and SCN-106 are not run on the coupled plant | — |
 | L9 | Oil treating uses settling rules, not the emulsion surrogate of the plan | No DWSIM flash behind the emulsion side |
 | L10 | Compiled functions need gcc; without it the interpreter runs about 4 times slower (same results) | Speed only |
+| L11 | The well pair, oil treating and water gate scripts return exit code 0 even when they report FAIL | A new failure in those three gates would not fail `regenerate_all` (audit V1) |
+| L12 | 20 plant-level parameters (`plant.PARAMS`: 5 assumed, 3 derived, 12 stated) are in no workbook sheet and not in `docs/ASSUMPTIONS_REVIEW.md` | Pad response lag, produced-water cut and emulsion line assumptions are not reviewable in the register (audit V5) |
 
 ## 11. Open items
 
 1. Owner's typical values: CPF-to-pad distance, FWKO and treater dimensions, FWKO interface instrument and water valve capacity, glycol cooler flow split (plan question 5).
 2. TI-1354 normal and alarm limits (L7).
 3. Data ownership before any result leaves this machine (plan question 7). No git remote yet.
-4. Phase 7: historian for the whole plant, comparison of scripted and computed series, change list for the source workbook.
+4. Phase 7: finish the full run, triage H4 and H5, generate the comparison (section 12.1).
+5. Cleanup in the order of `docs/QA_AUDIT_2026-12-11.md` section 3.
+
+---
+
+## 12. What is ahead
+
+Status at 11 Dec 2026. Green is built and gated, amber is built but not yet accepted, blue is the next work, dashed is later and not in the plan's scope.
+
+```mermaid
+flowchart LR
+    classDef done fill:#d8f0d8,stroke:#2e7d32,color:#000
+    classDef wip fill:#fff3cd,stroke:#b58900,color:#000
+    classDef next fill:#e3f0fb,stroke:#1565c0,color:#000
+    classDef later fill:#eeeeee,stroke:#777777,stroke-dasharray: 4 3,color:#000
+    P0["Phase 0<br/>baseline"]:::done --> P1["Phase 1<br/>steam properties"]:::done --> P2["Phase 2<br/>steam section<br/>SCN-101"]:::done --> P3["Phase 3<br/>well pair<br/>SCN-102"]:::done --> P4["Phase 4<br/>oil treating<br/>SCN-103, 104"]:::done --> P5["Phase 5<br/>water, utilities<br/>SCN-105, 106"]:::done --> P6["Phase 6<br/>coupled plant"]:::done
+    P6 --> P7["Phase 7<br/>historian, comparison,<br/>change list"]:::wip
+    P7 --> N1["Finish the 120-day run<br/>(needs resume)"]:::next
+    N1 --> N2["Triage gate failures H4, H5"]:::next
+    N2 --> N3["Comparison report,<br/>delivery acceptance"]:::next
+    P6 --> N4["Cleanup in audit order<br/>(QA_AUDIT section 3)"]:::next
+    N3 --> L1["Six pads in detail"]:::later
+    N3 --> L2["Start-up and shutdown"]:::later
+    N3 --> L3["Relief and flare"]:::later
+    N3 --> L4["Operator training use"]:::later
+    N3 --> L5["OPC UA"]:::later
+```
+
+### 12.1 Phase 7 (in progress)
+
+| Item | State | What is left |
+|---|---|---|
+| Run the whole plant for 120 days with the eight scenario placements (`pf/run_historian.py`) | Built. A 2-day trial passes the format checks. The full run stopped at day 73 of 120 and cannot resume | Make the run resumable (audit R2), then run it (about 70 min) |
+| Build the historian in the source form (`pf/build_historian.py`) | Built; 133 computed loops, 251 computed points, the other points copied from the scripted base so the total stays 1,789 | Rebuild from the full run |
+| Gate (`pf/test_phase7.py`, H1 to H7, format, Q1) | On the trial: format, hash, Q1, H3, H6, H7 pass; 7 checks fail on known findings F-7, F-10, F-13; **H4 and H5 fail and are not explained** | Triage (audit V3); either lengthen the placement windows or find carried state between placements |
+| Scripted against computed (`pf/compare_scripted.py`) | Built; `out/COMPARISON.md` not yet generated | Run after the full historian |
+| Change list for the source workbook (`tools/change_list.py`) | Built: `out/SOURCE_CHANGE_LIST.md` and `.xlsx`, 77 changes in 15 groups | Owner review |
+| OPC UA | Not built, optional in the plan | Decision by the owner |
+| Gate of the plan: the source project's delivery and question checks accept the historian | Re-implemented here (this project may not write in the source). Not yet passing in full | Closes with the three items above |
+
+### 12.2 Cleanup before further modelling
+
+The audit `docs/QA_AUDIT_2026-12-11.md` lists the findings and the order of work. In short: commit and tag the baseline, make every gate return a true exit code with one known-findings list, check that the workbook and the code agree on parameters, add the 20 plant-level parameters to the master, make the historian run resumable, then pin the environment and remove duplicated helpers. Each step is accepted by comparing output hashes with the baseline.
+
+### 12.3 Modelling gaps that need owner input
+
+| Gap | Finding | Needed to close | Effect now |
+|---|---|---|---|
+| TI-1354 normal value looks like a placeholder | F-7, L7 | Real normal and alarm limits | SCN-102 misses TI-1354 H by 3.8 % of scale |
+| FWKO interface probe and water valve capacity | F-10, L6 | Instrument type, valve size | SCN-103 misses LIC-2202A H |
+| Glycol cooler flow split and bundle valves | F-13, L5 | Data, then a single-bundle model with unequal flow | SCN-106: 0 of 7 alarms |
+| Header fall in the first 60 s of SCN-101 | F-14, hand check C-204 | A better hand method, or line detail | 115 kPa in the model against 59 kPa by a lumped hand method |
+| Typical CPF-to-pad distance, vessel dimensions | Plan question 5 | Owner's typical values | Alarm timing is plausible, not validated (L1) |
+| Data ownership | Plan question 7 | Owner's confirmation | No result leaves this machine; no git remote |
+
+### 12.4 Later, outside the current plan
+
+| Item | Depends on | Size |
+|---|---|---|
+| Couple the WAC beds into the water loop and run SCN-105 and SCN-106 on the coupled plant (L8) | Phase 7 done | Small |
+| Emulsion property surrogate in place of the settling rules (L9) | DWSIM flashes of the emulsion, owner data on fines | Large |
+| All six pads in well-pair detail | Run time of 54 pairs, to be measured | Medium |
+| Start-up and shutdown from cold | Cold-start data and a start-up model for the OTSG coils | Large |
+| Relief and flare loads | Relief valve sizing data | Medium |
+| Operator-training use (faceplates, malfunction library) | A front end; the scenario hooks are the starting point | Large |
+| OPC UA server | Owner decision | Medium |
+
+### 12.5 Revision history
+
+| Rev | Date | Change |
+|---|---|---|
+| A | 11 Dec 2026 | As built, end of Phase 6 |
+| B | 11 Dec 2026 | Added sections 3.1 to 3.8 (diagrams), Phase 7 status, section 12 (what is ahead). Corrected the step order in 8.2 (the steam section runs last) and the statement on gate exit codes in 8.4. Added limitations L11 and L12 |
