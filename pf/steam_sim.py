@@ -48,14 +48,14 @@ class SteamSim:
         u0 = P["u_design"]
         # level loops, lambda tuning for an integrating process (Kc = 2/(K lambda), Ti = 2 lambda)
         K_lv = 100 * (d["w_l"] / m.u_lv0) / P["span_sep"]              # % per s per unit valve opening
-        K_ld = 100 * (d["w_d"] / u0) / P["span_fd"]
+        K_ld = 100 * (d["w_d"] / P["u_fd_lv"]) / P["span_fd"]
         self.pic_hdr = PI(tn["hdr_kc"], tn["hdr_ti"], 1.0, P["bfw_min"], P["bfw_max"])
         self.fic = [PI(tn["fic_kc"] / self.w0, tn["fic_ti"], u0) for _ in range(N_OTSG)]
         self.qtrim = [PI(tn["q_kc"], tn["q_ti"], 0.0, -0.2, 0.2) for _ in range(N_OTSG)]
         self.lic = [PI(2 / (K_lv * tn["lic_lambda"]), 2 * tn["lic_lambda"], m.u_lv0) for _ in range(N_OTSG)]
         self.pad_fic = [PI(tn["pad_kc"] / w, tn["pad_ti"], u0) for w in m.pad_w0]
         self.fd_pic = PI(tn["fd_p_kc"], tn["fd_p_ti"], u0)
-        self.fd_lic = PI(2 / (K_ld * tn["fd_l_lambda"]), 2 * tn["fd_l_lambda"], u0)
+        self.fd_lic = PI(2 / (K_ld * tn["fd_l_lambda"]), 2 * tn["fd_l_lambda"], P["u_fd_lv"])
         self.fuel = [P["fuel_design"]] * N_OTSG      # actual fuel flow, Sm3/h
         self.rows, self.meas = [], None
         self.o2 = [2.5] * N_OTSG
@@ -132,9 +132,7 @@ class SteamSim:
                 self.u[k] = cmd[k]
             else:
                 self.u[k] += (cmd[k] - self.u[k]) * kv
-        z, it, res = m.newton(self.z, self.u, dt)
-        if not np.isfinite(res) or res > 1e-5:
-            raise RuntimeError(f"Newton failed at t={self.t}: residual {res}")
+        z, it, res = self._advance(self.z, dt)
         self.z = z
         self.t += dt
         self.meas = m.measure(self.z, self.u)
@@ -147,6 +145,18 @@ class SteamSim:
         self.stats["newton"] += it
         self.stats["maxres"] = max(self.stats["maxres"], res)
         self.stats["cpu"] += _t.perf_counter() - t0
+
+    def _advance(self, z0, dt, depth=0):
+        """Newton step with step rejection: on failure halve the step (controller outputs held), up to 1/256."""
+        z, it, res = self.m.newton(z0, self.u, dt)
+        if np.isfinite(res) and res < 1e-6:
+            return z, it, res
+        if depth >= 8:
+            raise RuntimeError(f"Newton failed at t={self.t}: residual {res} even at dt={dt}")
+        self.stats["rejected"] = self.stats.get("rejected", 0) + 1
+        z1, i1, r1 = self._advance(z0, dt / 2, depth + 1)
+        z2, i2, r2 = self._advance(z1, dt / 2, depth + 1)
+        return z2, i1 + i2, max(r1, r2)
 
     def record(self):
         row = dict(self.meas)

@@ -57,6 +57,11 @@ def _build_params():
     param("V_hdr", 6 * 1500 * np.pi / 4 * 0.30 ** 2, "m3",
           "6 pipelines x 1.5 km assumed x NPS 12 (ID 0.30 m); header volume neglected", "assumed")
     param("lv_full_open_flow", 1.0, "x design BFW flow", "INP_Inventory LIC-5x41 note: LV sized for full BFW flow at start-up", "stated")
+    param("u_fd_lv", 0.5, "-", "LV-5702 disposal valve sized for about twice design flow (no sizing data in workbook)", "assumed")
+    param("sep_outlet_isolation", 0.0, "-", "no isolation or check valve on the separator steam outlet: PI-5337 follows the header in SCN-101 (workbook step 186)", "assumed")
+    param("tau_ovf", 20.0, "s", "separator overflow to the blowdown flash drum above 100 % level (relief path; not in workbook)", "assumed")
+    param("empty_margin", 1500.0, "kg", "level valve passes no liquid once the separator is empty (0 % level minus this margin)", "assumed")
+    param("tube_flow_through", 1.0, "-", "tube outflow = inflow; hold-up change not tracked in mass balance (diagnostic M_tube in outputs). A mixed closed node drew 90 kg/s back from the separator on quench.", "assumed")
     param("tau_Q", 20.0, "s", "firing to absorbed heat lag (flame, refractory, tube metal)", "assumed")
     param("tau_valve", 5.0, "s", "valve stroke / fuel valve lag (no stroke times in workbook)", "assumed")
     param("u_design", 0.6, "-", "control valves sized to pass design flow at 60 % open", "assumed")
@@ -86,16 +91,29 @@ def write_params_csv(path=None):
 
 
 def sqrt_s(x, eps=1e3):
-    """Smooth signed square root, ~sqrt(x) for x >> eps (x in Pa kg/m3)."""
+    """Smooth one-way square root of x (Pa kg/m3): ~sqrt(x) for x >> eps, 0 for x < 0 (no reverse flow:
+    every resistance here has a check or block valve), continuous first derivative."""
+    xp = 0.5 * (x + (x * x + 1e8) ** 0.5)
+    return xp / (xp * xp + eps * eps) ** 0.25
+
+
+def sqrt_sym(x, eps=1e3):
+    """Smooth odd square root, sign(x) sqrt|x| (flow can reverse: separator steam outlet has no isolation on trip)."""
     return x / (x * x + eps * eps) ** 0.25
 
 
+def hv_mix(w, hg, hh):
+    """Enthalpy carried by a flow w from separator (hg) to header (hh); reverse flow carries the header's."""
+    sgn = 0.5 * (1 + ca.tanh(w / 0.05)) if not isinstance(w, float) else (1.0 if w > 0 else 0.0)
+    return sgn * hg + (1 - sgn) * hh
+
+
 # ---------------------------------------------------------------- state layout
-OT = ["Pt", "ht", "Q", "Ps", "Ml"]
+OT = ["wts", "ht", "Q", "Ps", "Ml"]   # wts: tube outlet flow; tube pressure follows the separator (see tube_pressure)
 NS = N_OTSG * 5 + 4
 IH = N_OTSG * 5          # header Ph, hh at IH, IH+1
 IF = IH + 2              # flash drum Pfd, Mlfd at IF, IF+1
-XN = np.array(([1e7, 2e6, 7e7, 1e7, 5e3] * N_OTSG) + [1e7, 2.7e6, 1e6, 1e4])
+XN = np.array(([40.0, 2e6, 7e7, 1e7, 5e3] * N_OTSG) + [1e7, 2.7e6, 1e6, 1e4])
 # parameter (input) vector: per OTSG [u_f, Qcmd, u_lv] then 6 pad u, then [u_pv, u_ld]
 NU = N_OTSG * 3 + N_PAD + 2
 
@@ -138,7 +156,7 @@ class Model:
         # steady state vector
         x0 = []
         for _ in range(N_OTSG):
-            x0 += [Pt0, p["h_tube"], Q0, p["P_sep_design"], Ml_sep]
+            x0 += [w_in, p["h_tube"], Q0, p["P_sep_design"], Ml_sep]
         x0 += [p["P_hdr_design"], hg_s, p["P_fd"], Ml_fd]
         self.x0 = np.array(x0)
         u0 = p["u_design"]
@@ -146,7 +164,7 @@ class Model:
         u = []
         for _ in range(N_OTSG):
             u += [u0, Q0, self.u_lv0]
-        u += [u0] * N_PAD + [u0, u0]
+        u += [u0] * N_PAD + [u0, p["u_fd_lv"]]
         self.u0 = np.array(u)
         # valve and resistor coefficients, sized so the design state is exactly steady
         self.K = dict(
@@ -155,7 +173,7 @@ class Model:
             v=w_v / float(sqrt_s(rg_s * (p["P_sep_design"] - p["P_hdr_design"]))),
             lv=w_in / float(sqrt_s(rf_s * (p["P_sep_design"] - p["P_fd"]))),   # full open passes the full BFW flow
             lp=w_lp / (u0 * float(sqrt_s(rg_f * (p["P_fd"] - p["P_lp"])))),
-            d=w_d / (u0 * float(sqrt_s(rf_f * (p["P_fd"] - p["P_disp"])))),
+            d=w_d / (p["u_fd_lv"] * float(sqrt_s(rf_f * (p["P_fd"] - p["P_disp"])))),
         )
         rho_h = float(self.fprops(p["P_hdr_design"], hg_s)[0])
         self.d["rho_h"] = rho_h
@@ -163,6 +181,14 @@ class Model:
         self.pad_w0 = np.array(p["pad_share"]) * W_pad
         self.K["pad"] = [w / (u0 * float(sqrt_s(rho_h * (p["P_hdr_design"] - p["P_inj"])))) for w in self.pad_w0]
         self.d["w_lp_total"] = w_lp
+
+    def tube_pressure(self, Ps, w_ts):
+        """Tube pressure is slaved to the separator: P_t = P_s + dP_design (w/w_design)|w/w_design|.
+        A closed, free-pressure tube node let a condensing steam pocket collapse the pressure when cold
+        feed water entered after a trip; in the plant the feed pump and the liquid front hold it up."""
+        wd = self.d["w_in"]
+        return Ps + P["dP_tube_sep"] * (w_ts / wd) * ca.fabs(w_ts / wd) if not isinstance(w_ts, float) else \
+            Ps + P["dP_tube_sep"] * (w_ts / wd) * abs(w_ts / wd)
 
     # ----------------------------------------------------------- CasADi residual
     def _build(self):
@@ -182,6 +208,18 @@ class Model:
             Mg = rg * (V - Ml / rf)
             return Ml + Mg, Ml * (hf - Ps / rf) + Mg * (hg - Ps / rg), (rf, rg, hf, hg)
 
+        Mt0 = V_t * self.d["rho_t"]          # design wet-steam hold-up of one OTSG coil, kg
+        Ml_nom = self.d["Ml_sep"]
+        Ml_full = Ml_nom + 0.5 * p["span_sep"]
+        Ml_empty = Ml_nom - 0.5 * p["span_sep"] - p["empty_margin"]
+
+        def sep_extras(Ml):
+            """(liquid availability factor for the level valve, overflow flow to the flash drum)"""
+            phi = 0.5 * (1 + ca.tanh((Ml - Ml_empty) / 300.0))
+            ex = Ml - Ml_full
+            w_ovf = 0.5 * (ex + ca.sqrt(ex * ex + 1.0)) / p["tau_ovf"]
+            return phi, w_ovf
+
         def acc_flow(x):
             """Returns accumulations (conserved quantities) and net flows, both length NS."""
             acc, flow = [], []
@@ -189,21 +227,24 @@ class Model:
             rho_h, _, _ = props_ph(Ph, hh)
             wv_tot, ev_tot, wl_tot, el_tot = 0, 0, 0, 0
             for i in range(N_OTSG):
-                Pt, ht, Q, Ps, Ml = (x[i * 5 + k] for k in range(5))
+                w_ts, ht, Q, Ps, Ml = (x[i * 5 + k] for k in range(5))
                 uf, Qc, ulv = u[i * 3], u[i * 3 + 1], u[i * 3 + 2]
+                Pt = self.tube_pressure(Ps, w_ts)
                 rho_t, _, _ = props_ph(Pt, ht)
                 w_in = K["f"] * uf * sqrt_s(900.0 * (p["P_bfw"] - Pt))
-                w_ts = K["ts"] * sqrt_s(rho_t * (Pt - Ps))
                 M, U, (rf, rg, hf, hg) = sep_acc(Ps, Ml, V_s)
-                w_v = K["v"] * sqrt_s(rg * (Ps - Ph))
-                w_l = K["lv"] * ulv * sqrt_s(rf * (Ps - x[IF]))
-                acc += [V_t * rho_t, V_t * (rho_t * ht - Pt), Q, M, U]
+                w_v = K["v"] * sqrt_sym(rg * (Ps - Ph))
+                phi, w_ovf = sep_extras(Ml)
+                w_l = K["lv"] * ulv * phi * sqrt_s(rf * (Ps - x[IF]))
+                # tube: flow-through (w_ts = w_in, algebraic); outlet enthalpy lags with the design hold-up mass
+                acc += [0.0 * w_ts, Mt0 * ht, Q, M, U]
+                e_v = w_v * hv_mix(w_v, hg, hh)
                 flow += [w_in - w_ts, w_in * p["h_bfw"] + Q - w_ts * ht, (Qc - Q) / p["tau_Q"],
-                         w_ts - w_v - w_l, w_ts * ht - w_v * hg - w_l * hf]
+                         w_ts - w_v - w_l - w_ovf, w_ts * ht - e_v - (w_l + w_ovf) * hf]
                 wv_tot += w_v
-                ev_tot += w_v * hg
-                wl_tot += w_l
-                el_tot += w_l * hf
+                ev_tot += e_v
+                wl_tot += w_l + w_ovf
+                el_tot += (w_l + w_ovf) * hf
             # reorder so that each OTSG block is [Pt, ht, Q, Ps, Ml] <- equations [mass_t, energy_t, Q, mass_s, energy_s]
             w_pad = sum(K["pad"][j] * u[N_OTSG * 3 + j] * sqrt_s(rho_h * (Ph - p["P_inj"])) for j in range(N_PAD))
             acc += [V_h * rho_h, V_h * (rho_h * hh - Ph)]
@@ -229,6 +270,7 @@ class Model:
         self.J = ca.Function("J", [z, zo, u, dt], [ca.jacobian(res, z)])
         self.flow_fn = ca.Function("flow", [z, u], [flow])
         self.acc_fn = ca.Function("acc", [z], [acc])
+        self._sep_extras = sep_extras
         self._build_outputs(z, u)
 
     def _build_outputs(self, z, u):
@@ -236,6 +278,7 @@ class Model:
         p, K = P, self.K
         x = ca.vertcat(*[z[k] * float(XN[k]) for k in range(NS)])
         names, vals = [], []
+        sep_extras = self._sep_extras
 
         def add(n, v):
             names.append(n)
@@ -250,14 +293,17 @@ class Model:
             add(f"w_pad{j+1}_kgs", w_pad_j[j])
         add("w_pad_total_th", sum(w_pad_j) * 3.6)
         for i in range(N_OTSG):
-            Pt, ht, Q, Ps, Ml = (x[i * 5 + k] for k in range(5))
+            w_ts, ht, Q, Ps, Ml = (x[i * 5 + k] for k in range(5))
+            Pt = self.tube_pressure(Ps, w_ts)
             n = i + 1
             rho_t, T_t, xq = props_ph(Pt, ht)
             rf, rg, hf, hg, Tsep = sat_props(Ps)
             w_in = K["f"] * u[i * 3] * sqrt_s(900.0 * (p["P_bfw"] - Pt))
-            w_ts = K["ts"] * sqrt_s(rho_t * (Pt - Ps))
-            w_v = K["v"] * sqrt_s(rg * (Ps - Ph))
-            w_l = K["lv"] * u[i * 3 + 2] * sqrt_s(rf * (Ps - x[IF]))
+            w_v = K["v"] * sqrt_sym(rg * (Ps - Ph))
+            phi, w_ovf = sep_extras(Ml)
+            w_l = K["lv"] * u[i * 3 + 2] * phi * sqrt_s(rf * (Ps - x[IF]))
+            add(f"w_ovf{n}_kgs", w_ovf)
+            add(f"M_tube{n}_kg", p["V_tube"] * rho_t)
             add(f"w_bfw{n}_kgs", w_in)
             add(f"quality{n}_pct", xq * 100)
             add(f"P_sep{n}_kPag", (Ps - ATM) / 1e3)
