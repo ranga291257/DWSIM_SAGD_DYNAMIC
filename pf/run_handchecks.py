@@ -85,8 +85,8 @@ h.check("P2", "C-204", "SCN-101: header pressure fall in the first 60 s after th
 h.deposit("P2", "coil_len_pass", (96 * 23.0124 + 520 * 5.0292) / 4, "m", "tube length per pass from the TIW datasheet tube counts and lengths")
 h.check("P2", "C-207", "Mass flux per pass, NPS 4 Sch 160", "{w_bfw_kgs}/4/(3.1416/4*0.0873^2)", "G_sim", w_otsg / 4 / (np.pi / 4 * PRM["tube_id"] ** 2), "kg/m2/s",
         "tight", "BFW per OTSG / 4 passes / bore area (87.3 mm ID)")
-h.check("P2", "C-208", "Water and steam held in one OTSG coil", "4*{coil_len_pass}*0.006*(0.54*870+0.46*180)", "M_coil_sim2", d["M_coil"], "kg", "normal",
-        "4 passes x length x 0.006 m2 bore; 54 % of the length is economizer full of liquid (870 kg/m3), 46 % radiant at a mean wet-steam density of about 180 kg/m3")
+h.check("P2", "C-208", "Water and steam held in one OTSG coil", "4*{coil_len_pass}*0.006*(0.54*804+0.46*180)", "M_coil_sim2", d["M_coil"], "kg", "normal",
+        "4 passes x length x 0.006 m2 bore; 54 % of the length is economizer full of liquid (mean 804 kg/m3: 899 to 689 along the tube), 46 % radiant at a mean wet-steam density of about 180 kg/m3")
 h.check("P2", "C-209", "Coil thermal time constant (hold-up / flow)", "{M_coil_sim}/{w_bfw_kgs}", "tau_coil_sim", d["M_coil"] / w_otsg, "s", "tight", "hold-up / BFW flow")
 df_ = pd.read_csv(ROOT / "out" / "scn101_series.csv")
 h.check("P2", "C-210", "OTSG-3 outlet temperature 20 min after the trip", "175+(312-175)*EXP(-1200/{tau_coil_sim})", "T20_sim", float(df_.loc[df_.t_s == 1200, "T_out3_C"].iloc[0]), "C", "normal",

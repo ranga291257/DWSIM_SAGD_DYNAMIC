@@ -39,7 +39,7 @@ def _build_params():
     param("h_tube", 2435.11e3, "J/kg", "OUT_Sim_Streams S14 (78 % quality, sat. 10.1 MPa)", "stated")
     param("w_bfw", 764046 / 3600 / N_OTSG, "kg/s per OTSG", "S13 / 5", "derived")
     param("P_fd", 1000e3 + ATM, "Pa abs", "PIC-5701 normal 1000 kPag", "stated")
-    param("P_lp", 800e3 + ATM, "Pa abs", "LP steam header downstream of PV-5701 (S17T leaves at 1000 kPag)", "assumed")
+    param("P_lp", 350e3 + ATM, "Pa abs", "LP steam header HDR-5705 operating pressure 350 kPag (INP_Equipment); PV-5701 throttles the drum vapour 1000 to 350 kPag", "stated")
     param("P_disp", 300e3 + ATM, "Pa abs", "stream S16D 300 kPag", "stated")
     param("P_inj", 3155e3 + ATM, "Pa abs", "injector wellhead pressure PI-1334 normal 3155 kPag; steam line drop neglected (was assumed 8500 kPag before the well data was read)", "stated")
     param("fuel_design", 8620.0, "Sm3/h per OTSG", "FIC-5321 normal", "stated")
@@ -57,7 +57,7 @@ def _build_params():
     param("V_tube", (L_rad + L_eco) * area, "m3", "coil internal volume, all passes (TIW datasheet analogue)", "derived")
     param("V_coil_rad", L_rad * area, "m3", "radiant (boiling) part of the coil", "derived")
     param("V_coil_eco", L_eco * area, "m3", "economizer (liquid) part of the coil", "derived")
-    param("rho_eco", 870.0, "kg/m3", "liquid water between 175 and 290 C at 11 to 12 MPa, steam tables", "assumed")
+    param("rho_eco", 804.0, "kg/m3", "mean density of the economizer liquid, enthalpy linear along the tube from 748 kJ/kg (175 C) to saturated liquid at 10.1 MPa, IF97 at 11.3 MPa: 899 at the inlet, 689 at the outlet, mean 804 (integrated numerically)", "derived")
     param("dP_tube_sep", 100e3, "Pa", "tube outlet to separator resistance at design", "assumed")
     # HP separator, vertical, sized by Souders-Brown: K = 0.107 m/s at 7 barg less 0.003 per 7 bar above (GPSA), so 0.067 m/s
     # at 100 bar; v_max = K sqrt((rho_l - rho_g)/rho_g) = 0.225 m/s; vapour 33.1 kg/s / 56 kg/m3 = 0.59 m3/s -> 2.62 m2 -> 1.83 m
@@ -111,8 +111,8 @@ def _build_params():
     param("tau_Q", 20.0, "s", "firing to absorbed heat lag (flame, refractory, tube metal)", "assumed")
     param("tau_valve", 5.0, "s", "valve stroke / fuel valve lag (no stroke times in workbook)", "assumed")
     param("u_design", 0.6, "-", "control valves sized to pass design flow at 60 % open", "assumed")
-    param("bfw_max", 1.12, "x design", "max BFW demand per OTSG: typical OTSG turn-up 110 to 115 %; at 1.10 four units match the 88 % pad cut exactly, leaving no surplus to recover header pressure", "assumed")
-    param("bfw_min", 0.50, "x design", "minimum firing turn-down", "assumed")
+    param("bfw_max", 1.12, "x design", "max BFW demand per OTSG; TIW datasheet burner is rated 102.3 MW against 89.1 MW needed (1.15), so turn-up to 112 % is within the burner; at 1.10 four units match the 88 % pad cut exactly, leaving no surplus", "assumed")
+    param("bfw_min", 0.25, "x design", "OTSG turndown 4:1 (TIW datasheet, 75 % quality at 25 % load)", "derived")
     param("bfw_cooling", 26.0 / 38.2, "x design", "INP_Scenario_Steps: pass flow 38.2 -> 26 t/h on trip (CE-H5-001)", "stated")
     # pad shares of total steam (FI-5611..5616)
     pads = np.array([102.2, 101.1, 99.9, 99.2, 97.7, 96.2])

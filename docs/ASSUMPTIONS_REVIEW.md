@@ -1,0 +1,67 @@
+# Assumptions register (before Phase 6)
+
+Generated 2026-12-11 from the master workbook sheets INP_Dyn_Steam, INP_Dyn_Well, INP_Dyn_Oil and INP_Dyn_Water. **Impact** is how much the value changes a scenario result; **hand check** points to `HANDCHECK.md`.
+
+Since the review began, five assumptions were removed by hand calculation or literature: pad back pressure (3,155 kPag, confirmed), OTSG coil (TIW datasheet), pipeline size and header (sized by velocity and sum of areas), separator and flash drum volumes (Souders-Brown), LP header pressure (350 kPag, workbook), economizer density (804 kg/m3, integrated), BFW pump curve (800 t/h capacity), OTSG turndown (4:1).
+
+## Parameters
+
+| Parameter | Value | Impact | Basis and hand check | Needs your input |
+|---|---|---|---|---|
+| line_length | 3000 | HIGH | Line pack and how fast header pressure moves. 3 km sits between 2.6 km (friction, C-212) and 3.4 km (heat loss, C-213); literature 2 to 10 km | Typical CPF-to-pad distance for the real facility? |
+| bfw_max | 1.12 | HIGH | 112 % turn-up; TIW datasheet burner margin is 15 %. At 110 % the header never recovers in SCN-101 | Real OTSG maximum firing? |
+| tau_ovf / empty_margin / sep_outlet_check | 20 | HIGH | Modelling devices for the outage of a tripped OTSG: overflow relief, level-valve cut-off, check valve. Not in the workbook. Decide what the plant actually does with the cooling flow of a tripped OTSG | Is there an isolation valve or overflow line? What is done with the cooling water? |
+| dT_ref | 10 | HIGH | Latent-heat credit in the wellbore stream; decides whether SIF-1384 trips (20 K: never; 10 K: trips) | Wellhead temperature behaviour with live steam? |
+| fwko_residence / treater_residence | 20 | HIGH | 20 and 25 min typical; I found no published figure. Stokes plausibility: 15 cP oil, 81 kg/m3 density difference, 0.7 m settling in 20 min needs about 440 micron drops, a normal coalesced size | FWKO and treater dimensions (plan question 5) |
+| fines_effect / demulsifier_effect | 0.25 | HIGH | Droplet size response to fines and dose; decides how large SCN-103's water cut becomes and how fast the operator actions help | Demulsifier bottle-test data |
+| rag_formation / rag_decay / interface_water0 / interface_water_min | 0.125 | HIGH | Decide whether LIC-2202A H can occur in SCN-103: the controller drains free water first (30 % of span); no data on valve capacity or probe type | FWKO interface instrument and water valve capacity? |
+| glycol_freeze_T / freeze_rate / thaw_rate / blockage_exponent / wall_film_ratio | -14 | HIGH | No data at all. A flowing bank stays at +25 C wall temperature even at -42 C, so freezing needs a low-flow bundle; SCN-106 is parked | Flow split across the six coolers, or an instruction to assume one |
+| sep_height / fd_height | 4.7 | MEDIUM | Sized from the workbook level spans plus standard disengagement heights; set vessel volume, so vapour-space pressure response, not level response | none |
+| tube_flow_through | 1 | MEDIUM | Coil hold-up change (up to 15 t) is outside the mass balance; a closed mixed node failed numerically | Accept, or fund a plug-flow coil model |
+| u_design | 0.6 | MEDIUM | Valves pass design flow at 60 % open; LV-5x41 and LV-5702 are exceptions sized by rule (D-9, D-37) | none |
+| h_pool0 / H_minus_h0 | 3 | MEDIUM | Pool depth 3 m, chamber head 7.5 m set the subcool gain (1.45 C/Hz, workbook implies 1.3); not a reservoir model | Subcool-vs-ESP-speed field data? |
+| tau_pool / tau_subcool_lag / theta_d | 600 | MEDIUM | Split of the workbook's 300 s / 900 s pattern into 50 s delay and 600 + 450 s lags; fitted 316 / 870 s | none |
+| steam_cooling_eff | 0.1 | MEDIUM | Motor cooling by steam 10 % of liquid; decides TI-1354 peak (238 C, limit 250) | ESP motor winding data; the workbook's 227 C normal looks like a placeholder |
+| andrade_B | 4500 | MEDIUM | 4500 K gives -13 % viscosity for +5 C at 130 C; rule of thumb (viscosity halves per 25 C) agrees (C-404) | Dilbit viscosity data if available |
+| electrostatic_c | 0.63 | MEDIUM | Calibrated so 6 kV gives the workbook's own 1.0 % BS&W; an anchor, not an independent value | none |
+| T_ambient0 / air_capacity_ratio / fan_min / heater_slipstream / loop_residence | 0 | MEDIUM | Air cooler and loop calibration on 40/75 C and 33 MW (hand check C-503) | Cooler bundle layout and louvre minimum airflow |
+| hardness_in / bed_volume / resin_capacity / breakthrough_width | 8 | MEDIUM | Hand-sized: 16 bed volumes per hour, 3.5 eq/L, 8 mg/L hardness gives a 57 day run (C-502) | WLS effluent hardness |
+| header_length | 50 | LOW | 50 m header, 16 m3 against 834 m3 of line | none |
+| dP_tube_sep | 1e+05 | LOW | 100 kPa tube outlet to separator; datasheet coil drop scales to 1.3 MPa at 152.9 t/h, leaving 1.1 MPa for the pass flow valve (45 % of the 2.4 MPa total, a normal control valve share) | none |
+| tau_Q / tau_valve | 20 | LOW | 20 s firing lag and 5 s valve stroke; typical values | Valve stroke times if known |
+| pump_shutoff | 1.15 | LOW | 1.15 x rated head; SCN-101 reaches only 815 t/h so the sag is 59 kPa | none |
+| dP_pv_min | 1e+05 | LOW | 100 kPa fully open pad pressure valve drop | none |
+| tau_channel_heal / tau_channel_close | 7200 | LOW | Only affect the recovery tail | none |
+| oil_zone_frac | 0.4 | LOW | 40 % oil zone; sets the 27 min lag of water cut | none |
+| glycol_density / glycol_cp | 1050 | LOW | 30 wt % ethylene glycol at 60 C, within 3 % of handbook | Glycol concentration if known |
+| duty_flow_exponent | 0.6 | LOW | User duty varies as glycol flow^0.6 | none |
+| cp_mix / T_ground | 3.927 | LOW | Round values | none |
+
+## Scenario event definitions
+
+| Scenario | Event | Status | Needs your input |
+|---|---|---|---|
+| SCN-101 | Flame loss on OTSG-3 | stated by the workbook | none |
+| SCN-102 | Steam short circuit 35 % of injected steam, growing over 40 min | assumed: smallest size tested that trips SIF-1384 (30 % peaks 1 C short; 10 to 20 % is absorbed by the TDIC cascade) | Real breakthrough magnitude and speed |
+| SCN-103 | Fines factor 0.7 over 40 min, washing out from +40 min | assumed: gives the workbook's 22 % water cut | Cause and size of the tight emulsion |
+| SCN-104 | Grid to 6 kV | stated (workbook step 1) | none |
+| SCN-105 | Usable resin capacity falls to 62 % over 60 min | assumed | Fouling mechanism |
+| SCN-106 | Ambient 0 to -42 C over 90 min | assumed; no alarm results, see parked item | none |
+
+## Modelling devices (not physical data)
+
+- Tube is flow-through with a lagged enthalpy; hold-up change not in the mass balance (D-6, D-28).
+- Separator overflow to the flash drum and level-valve cut-off when empty (D-8).
+- Lumped well pair with transport delay and two lags fitted to the workbook's response pattern (D-15).
+- Process outlet temperatures in the glycol loop carried as deviations from the workbook's normals (D-25).
+
+## Result summary the assumptions feed
+
+| Scenario | Expected alarms | Missed | Cause of the miss |
+|---|---|---|---|
+| SCN-101 | 7 of 8 | LIC-5702 H (69.6 vs 75, 5.5 % of scale) | upset-sized disposal valve; drum never overwhelmed |
+| SCN-102 | 4 of 5 | TI-1354 H (238 vs 250, 3.8 %) | winding thermal lag and trip first; 227 C normal looks like a placeholder |
+| SCN-103 | 1 of 2 | LIC-2202A H (45.7 vs 60, 14 %) | level controller drains free water; needs valve capacity and probe type |
+| SCN-104 | 4 of 4 | none | |
+| SCN-105 | 1 of 1 | none | |
+| SCN-106 | 0 of 7 | all | flowing bank cannot freeze; needs the cooler flow split |

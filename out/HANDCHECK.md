@@ -1,6 +1,6 @@
 # Hand checks
 
-Generated 2026-12-11 08:53. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
+Generated 2026-12-11 08:57. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
 
 | Stage | Check | What | Hand | Simulation | Unit | Sim/hand | Verdict |
 |---|---|---|---|---|---|---|---|
@@ -18,15 +18,15 @@ Generated 2026-12-11 08:53. Simulation outputs are in `HANDCHECK.xlsx` sheet INP
 |  |  | *duty / efficiency 0.88 / gas heating value 36 MJ/Sm3 x 3600 s/h*: `{Q_otsg_MW}/0.88/36*3600` |  |  |  |  |  |
 | P2 | C-203 | Pipeline line pack: pressure rise rate when the pad valve closes 10 % | 3.654 | 3.7 | kPa/s | 1.01 | OK |
 |  |  | *dP/dt = imbalance / (V x drho/dP), drho/dP approximated by rho/P for dense steam; model also feeds the line through friction*: `0.1*{w_pad1}/({V_line}*{rho_line}/{P_line})/1000` |  |  |  |  |  |
-| P2 | C-204 | SCN-101: header pressure fall in the first 60 s after the trip | 55.51 | 101.2 | kPa | 1.82 | CHECK (order of magnitude only) |
+| P2 | C-204 | SCN-101: header pressure fall in the first 60 s after the trip | 59.35 | 101.8 | kPa | 1.72 | CHECK (order of magnitude only) |
 |  |  | *with the fire out the coil's 16 t loses quality at 71.6 MW / 16 t = 4.5 kJ/kg/s, so OTSG-3 steam falls linearly (about 20 % in 60 s); average loss half of that, times 60 s, over the header line-pack capacity V rho/P*: `0.5*{w_bfw_kgs}*(71600/{M_coil_sim}/1311*60)*60/({V_hdr}*{rho_hdr}/{P_hdr})/1000` |  |  |  |  |  |
 | P2 | C-207 | Mass flux per pass, NPS 4 Sch 160 | 1773 | 1772 | kg/m2/s | 1.00 | OK |
 |  |  | *BFW per OTSG / 4 passes / bore area (87.3 mm ID)*: `{w_bfw_kgs}/4/(3.1416/4*0.0873^2)` |  |  |  |  |  |
-| P2 | C-208 | Water and steam held in one OTSG coil | 1.6e+04 | 1.599e+04 | kg | 1.00 | OK |
-|  |  | *4 passes x length x 0.006 m2 bore; 54 % of the length is economizer full of liquid (870 kg/m3), 46 % radiant at a mean wet-steam density of about 180 kg/m3*: `4*{coil_len_pass}*0.006*(0.54*870+0.46*180)` |  |  |  |  |  |
-| P2 | C-209 | Coil thermal time constant (hold-up / flow) | 376.7 | 376.7 | s | 1.00 | OK |
+| P2 | C-208 | Water and steam held in one OTSG coil | 1.496e+04 | 1.496e+04 | kg | 1.00 | OK |
+|  |  | *4 passes x length x 0.006 m2 bore; 54 % of the length is economizer full of liquid (mean 804 kg/m3: 899 to 689 along the tube), 46 % radiant at a mean wet-steam density of about 180 kg/m3*: `4*{coil_len_pass}*0.006*(0.54*804+0.46*180)` |  |  |  |  |  |
+| P2 | C-209 | Coil thermal time constant (hold-up / flow) | 352.3 | 352.3 | s | 1.00 | OK |
 |  |  | *hold-up / BFW flow*: `{M_coil_sim}/{w_bfw_kgs}` |  |  |  |  |  |
-| P2 | C-210 | OTSG-3 outlet temperature 20 min after the trip | 180.7 | 220.5 | C | 1.22 | OK |
+| P2 | C-210 | OTSG-3 outlet temperature 20 min after the trip | 179.5 | 216.5 | C | 1.21 | OK |
 |  |  | *cooling flow at 175 C washes out the coil: first-order decay with the coil time constant. Workbook script: 230 C at 20 min*: `175+(312-175)*EXP(-1200/{tau_coil_sim})` |  |  |  |  |  |
 | P2 | C-211 | Steam pipeline inside diameter needed at 25 m/s | 199.9 | 242.9 | mm | 1.21 | OK |
 |  |  | *area = design flow / density / 25 m/s (long saturated mains 25-40 m/s, Spirax Sarco); model uses the next size up, NPS 10 Sch 80 (242.9 mm)*: `1000*SQRT(4*{w_line_design}/{rho_hdr}/25/3.1416)` |  |  |  |  |  |
@@ -46,7 +46,7 @@ Generated 2026-12-11 08:53. Simulation outputs are in `HANDCHECK.xlsx` sheet INP
 |  |  | *same rule at 10 barg; model uses the next commercial size 66 in*: `SQRT(4*({w_lp}/{rho_g_fd})/(0.107-0.003*(10-7)/7)/SQRT(({rho_f_fd}-{rho_g_fd})/{rho_g_fd})/3.1416)` |  |  |  |  |  |
 | P2 | C-219 | LV-5702 flow coefficient Kv for the upset case plus 10 % | 112.7 | 112.7 | m3/h | 1.00 | OK |
 |  |  | *Kv = Q sqrt(SG / dP bar), 7 bar across the valve (1,100 down to 400 kPa abs)*: `1.1*{w_upset}/{rho_f_fd}*3600*SQRT({rho_f_fd}/1000/7)` |  |  |  |  |  |
-| P2 | C-220 | BFW header pressure sag at the SCN-101 peak flow (pump curve) | 58.93 | 58.93 | kPa | 1.00 | OK |
+| P2 | C-220 | BFW header pressure sag at the SCN-101 peak flow (pump curve) | 57.01 | 57.01 | kPa | 1.00 | OK |
 |  |  | *shut-off head 1.15 x rated; head falls as 1 - 0.15 (Q^2/Qcap^2 - 1) above the 800 t/h capacity of five 160 t/h pumps, differential 10.5 MPa*: `0.15*10500*(({Q_bfw_peak}/800)^2-1)` |  |  |  |  |  |
 | P2 | C-205 | LP steam from the blowdown flash drum | 52.61 | 53.04 | t/h | 1.01 | OK |
 |  |  | *total blowdown x flash fraction 0.313 (check C-104) x 3.6*: `{w_blow_total}*0.313*3.6` |  |  |  |  |  |
