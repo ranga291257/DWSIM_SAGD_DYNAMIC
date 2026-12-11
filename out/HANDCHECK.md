@@ -1,0 +1,26 @@
+# Hand checks
+
+Generated 2026-12-11 05:41. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
+
+| Stage | Check | What | Hand | Simulation | Unit | Sim/hand | Verdict |
+|---|---|---|---|---|---|---|---|
+| P1 | C-101 | Latent heat of steam at 10.1 MPa | 1285 | 1311 | kJ/kg | 1.02 | OK |
+|  |  | *Watson: hfg at 100 C (2257) scaled by ((1-Tr2)/(1-Tr1))^0.38, Tc = 647.1 K*: `2257*((1-584.9/647.1)/(1-373.15/647.1))^0.38` |  |  |  |  |  |
+| P1 | C-102 | Steam density at 10.1 MPa, saturated | 55.81 | 56.15 | kg/m3 | 1.01 | OK |
+|  |  | *Ideal gas P M / (R T) divided by Z about 0.67 read from a generalised compressibility chart at Tr 0.90, Pr 0.46*: `{P_sep_MPa}*1000000*0.018/(8.314*584.9)/0.67` |  |  |  |  |  |
+| P1 | C-103 | Saturation temperature at 10.1 MPa | 311.7 | 311.7 | C | 1.00 | OK |
+|  |  | *Remembered steam table: Tsat(10 MPa) = 311.0 C, Tsat(11 MPa) = 318 C, so about 7 K per MPa*: `311.0+7*({P_sep_MPa}-10)` |  |  |  |  |  |
+| P1 | C-104 | Flash fraction of 10.1 MPa saturated liquid to 1.1 MPa | 0.3135 | 0.3155 | - | 1.01 | OK |
+|  |  | *(hf(10 MPa) 1408 - hf(1.1 MPa) 781) / hfg(1.1 MPa) 2000, all remembered steam-table values*: `(1408-781)/2000` |  |  |  |  |  |
+| P2 | C-201 | OTSG absorbed duty | 68.68 | 71.63 | MW | 1.04 | OK |
+|  |  | *m x (cp 4.5 x (312-175) heat to saturation + quality 0.78 x latent 1284)*: `{w_bfw_kgs}*(4.5*(312-175)+0.78*1284)/1000` |  |  |  |  |  |
+| P2 | C-202 | Fuel gas flow per OTSG | 8139 | 8620 | Sm3/h | 1.06 | OK |
+|  |  | *duty / efficiency 0.88 / gas heating value 36 MJ/Sm3 x 3600 s/h*: `{Q_otsg_MW}/0.88/36*3600` |  |  |  |  |  |
+| P2 | C-203 | Header line pack: pressure rise rate when pads cut 10 % | 4.707 | 4.267 | kPa/s | 0.91 | OK |
+|  |  | *dP/dt = imbalance / (V x drho/dP), drho/dP approximated by rho/P for dense steam*: `0.1*{w_pad}/({V_hdr}*{rho_hdr}/{P_hdr})/1000` |  |  |  |  |  |
+| P2 | C-204 | SCN-101: header pressure fall in the first 60 s after the trip | 282.4 | 141.7 | kPa | 0.50 | OK |
+|  |  | *OTSG-3 steam (20 % of supply) fades over about 40 s, so about half the loss over the first 60 s: 0.5 x 0.2 x w x t / (V rho/P)*: `0.5*0.2*{w_pad}*60/({V_hdr}*{rho_hdr}/{P_hdr})/1000` |  |  |  |  |  |
+| P2 | C-205 | LP steam from the blowdown flash drum | 52.61 | 53.04 | t/h | 1.01 | OK |
+|  |  | *total blowdown x flash fraction 0.313 (check C-104) x 3.6*: `{w_blow_total}*0.313*3.6` |  |  |  |  |  |
+
+**9 OK, 0 CHECK, 0 FAIL** of 9
