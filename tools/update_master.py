@@ -44,6 +44,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 sys.path.insert(0, str(ROOT))
 
+from pf import master  # noqa: E402
+
 MASTER = ROOT / "register" / "SAGD_DYN_Master.xlsx"
 
 TODAY = date.today().isoformat()
@@ -404,6 +406,10 @@ def main():
     wb.save(MASTER)
 
     print("master updated:", len(wb.sheetnames), "sheets;", len(CHANGES), "change(s) logged;", ", ".join(mods))
+    n_bad = len(master.formula_cells_without_value(MASTER))
+    if n_bad:
+        print(f"NOTE: {n_bad} formula cell(s) now have no stored value (openpyxl drops them on save). "
+              "Open the master in Excel and save it once, then run: python pf/master.py --check")
 
 
 

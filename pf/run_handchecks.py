@@ -169,5 +169,12 @@ except Exception as e:  # noqa: BLE001
     import traceback; traceback.print_exc()
     print("P6 hand checks failed:", type(e).__name__, str(e)[:100])
 
+try:
+    from pf.test_phase7 import handcheck_deposits as p7
+    p7(h)
+except Exception as e:  # noqa: BLE001
+    import traceback; traceback.print_exc()
+    print("P7 hand checks failed:", type(e).__name__, str(e)[:100])
+
 n = h.write()
 print("hand checks: %d OK, %d CHECK, %d FAIL" % n)

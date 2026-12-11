@@ -15,7 +15,7 @@ from collections import deque
 from pathlib import Path
 
 import numpy as np
-import openpyxl
+from pf import master
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -88,7 +88,7 @@ class WaterLoop:
         self.wls_out += (feed * (1 - self.loss_frac) - self.wls_out) * dt / self.tau_wls
         self.L3501 += (self.pw + bdr - self.F3502) / 86400.0 * dt / self.H3501 * 100.0
         self.L4501 += (self.wls_out + lpc - bfw - self.other_loss) / 86400.0 * dt / self.H4501 * 100.0
-        self.out = {"T3501_lvl_pct": self.L3501, "T4501_lvl_pct": self.L4501, "pw_m3d": self.pw, "wls_feed_m3d": feed,
+        self.out = {"T3501_lvl_pct": self.L3501, "T4501_lvl_pct": self.L4501, "pw_m3d": self.pw, "wls_feed_m3d": feed, "F3502_m3d": self.F3502,
                     "makeup_m3d": self.MU, "wls_out_m3d": self.wls_out, "bfw_m3d": bfw, "lpc_m3d": lpc, "bdr_m3d": bdr,
                     "regen_waste_m3d": feed * 0.015, "sludge_water_m3d": feed * 0.005}
 
@@ -97,7 +97,7 @@ class Field:
     """Pad 3 in well-pair detail, Pads 1, 2, 4, 5, 6 lumped; emulsion pipeline transport delay per pad."""
 
     def __init__(self, ou_seed=11):
-        wb = openpyxl.load_workbook(ROOT / "register" / "SAGD_DYN_Master.xlsx", read_only=True, data_only=True)
+        wb = master.wb()
         rows = [r for r in list(wb["INP_Wells"].iter_rows(values_only=True))[1:] if isinstance(r[1], int)]
         self.pad_ids = [1, 2, 3, 4, 5, 6]
         self.wells = [WellPair(r[0]) for r in rows if r[1] == 3]
@@ -153,6 +153,11 @@ class Field:
     def bitumen_m3d(self):
         b = sum(w.out["bitumen_m3d"] for w in self.wells) * (1 + self.ou)
         return b + sum(self.B0[p] * self.r[p] * (1 + self.ou) for p in self.pad_ids if p != 3)
+
+
+def scn000_ambient(t, mean=-24.0, amp=7.0):
+    """SCN-000 step 1, TI-6001: January ambient, mean -24 C, daily swing +-7 C, minimum at 06:00. t in s from midnight."""
+    return mean - amp * math.cos(2 * math.pi * (t - 6 * 3600.0) / 86400.0)
 
 
 class CoupledPlant:
@@ -235,8 +240,10 @@ class CoupledPlant:
         r.update({f"oil_{k}": v for k, v in self.oil.out.items()})
         r.update({f"water_{k}": v for k, v in self.water.out.items()})
         r.update({f"gly_{k}": v for k, v in self.glycol.out.items()})
-        w = self.field.wells[3]                                              # WP-1304
-        r.update({f"wp1304_{k}": v for k, v in w.out.items()})
+        r["w_bfw_total_th"] = sum(self.steam.meas[f"w_bfw{i}_kgs"] for i in range(1, 6)) * 3.6
+        for k, w in enumerate(self.field.wells):                             # WP-1301 .. WP-1309 (INP_Wells order)
+            r.update({f"wp130{k+1}_{n}": v for n, v in w.out.items()})
+            r[f"wp130{k+1}_esp_sp_Hz"] = w.N_sp
         r.update({f"field_L{p}_kgs": v for p, v in self.field.L.items()})
         r["field_L_cpf_kgs"] = sum(self.field.L_cpf.values())
         r.update(self.kpis())

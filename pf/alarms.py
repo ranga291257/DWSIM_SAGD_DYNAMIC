@@ -7,7 +7,7 @@ INP_Alarm_Rules (workbook copy in register/). Limits are read, never typed here.
 from pathlib import Path
 
 import numpy as np
-import openpyxl
+from pf import master
 
 ROOT = Path(__file__).resolve().parent.parent
 WB = ROOT / "register" / "SAGD_DYN_Master.xlsx"
@@ -16,7 +16,7 @@ KIND = {"LL": 12, "L": 13, "H": 14, "HH": 15}      # columns of INP_Instruments
 
 class Alarms:
     def __init__(self, path=WB):
-        wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+        wb = master.wb(path)
         self.inst = {}
         for r in list(wb["INP_Instruments"].iter_rows(values_only=True))[1:]:
             if r[0]:

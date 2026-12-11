@@ -13,7 +13,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from pf.alarms import Alarms  # noqa: E402
-from pf.plant import CoupledPlant  # noqa: E402
+from pf.plant import CoupledPlant, scn000_ambient  # noqa: E402
 import pf.run_scn101 as s101  # noqa: E402
 import pf.run_scn102 as s102  # noqa: E402
 import pf.run_scn103_104 as s34  # noqa: E402
@@ -39,8 +39,8 @@ def alarms(df):
     return first
 
 
-def ambient(t):                                    # SCN-000 step 1: TI-6001 sine, mean -24 C, amplitude 7 C, period 1440 min
-    return -24.0 + 7.0 * math.sin(2 * math.pi * t / 86400.0)
+def ambient(t):                                    # SCN-000 step 1: TI-6001 sine, mean -24 C, amplitude 7 C, minimum 06:00
+    return scn000_ambient(t)
 
 
 def run_hooked(setup, hook, t_end, every=5.0):
@@ -111,17 +111,18 @@ def scn103_hook(p, st):
 
 def scn104_setup(p, st):
     p.oil.B.E = 6.0
-    st.update(hh=0, t_hh=None, done=set())
+    st.update(hh=0, t_hh=None, done=set(), t0=p.t)
 
 
 def scn104_hook(p, st):
+    r = p.t - st.get("t0", 0.0)                                   # time since the initiating event
     st["hh"] = st["hh"] + 1 if p.oil.lact > 0.5 else 0
     if st["t_hh"] is None and st["hh"] >= 60:
         st["t_hh"] = p.t
         p.oil.diverted = True
-    if p.t >= 90 * 60 and "restore" not in st["done"]:
+    if r >= 90 * 60 and "restore" not in st["done"]:
         p.oil.B.E = 18.0; st["done"].add("restore")
-    if p.t >= 180 * 60 and p.oil.diverted and "sales" not in st["done"]:
+    if r >= 180 * 60 and p.oil.diverted and "sales" not in st["done"]:
         p.oil.diverted = False; st["done"].add("sales")
 
 

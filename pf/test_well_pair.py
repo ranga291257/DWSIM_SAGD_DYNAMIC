@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from pf.well_pair import WellPair, load_pair, PARAMS  # noqa: E402
 import pf.run_scn102 as sc  # noqa: E402
-import openpyxl  # noqa: E402
+from pf import master  # noqa: E402
 
 lines = ["# Well pair tests", ""]
 ok_all = True
@@ -17,7 +17,7 @@ def report(name, ok, detail):
     lines.append(f"- **{'PASS' if ok else 'FAIL'}** {name}: {detail}")
 
 # 1. every Pad 3 pair builds from the workbook and sits at its design values
-wb = openpyxl.load_workbook(ROOT / "register" / "SAGD_DYN_Master.xlsx", read_only=True, data_only=True)
+wb = master.wb()
 wells = [r for r in list(wb["INP_Wells"].iter_rows(values_only=True))[1:] if r[1] == 3]
 pairs = [WellPair(r[0]) for r in wells]
 bit = sum(p.bit_m3d for p in pairs) * 6.2898

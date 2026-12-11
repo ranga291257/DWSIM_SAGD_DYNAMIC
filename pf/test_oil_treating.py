@@ -41,8 +41,8 @@ for name, fn, exp in (("SCN-103", sc.run103, sc.EXP103), ("SCN-104", sc.run104, 
         tag, kind = k.split(); col = sc.SIGNALS[tag]
         lim = float(A.inst[tag][kind])
         peak = df[col].max() if kind in ("H", "HH") else df[col].min()
-        import openpyxl
-        wb = openpyxl.load_workbook(ROOT / "register" / "SAGD_DYN_Master.xlsx", read_only=True, data_only=True)
+        from pf import master
+        wb = master.wb()
         r = next(x for x in wb["INP_Instruments"].iter_rows(values_only=True) if x[0] == tag)
         scale = float(r[10]) - float(r[9])
         pct = abs(peak - lim) / scale * 100

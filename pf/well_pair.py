@@ -17,7 +17,7 @@ from collections import deque
 from pathlib import Path
 
 import numpy as np
-import openpyxl
+from pf import master
 
 ROOT = Path(__file__).resolve().parent.parent
 WB = ROOT / "register" / "SAGD_DYN_Master.xlsx"
@@ -47,7 +47,7 @@ def rho_g(P_kPag):
 
 def load_pair(pair="WP-1304"):
     """Design values of one pair from the workbook copy: stated numbers only."""
-    wb = openpyxl.load_workbook(WB, read_only=True, data_only=True)
+    wb = master.wb(WB)
     wells = list(wb["INP_Wells"].iter_rows(values_only=True))
     hd = wells[0]
     w = dict(zip(hd, next(r for r in wells[1:] if r[0] == pair)))

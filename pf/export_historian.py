@@ -11,11 +11,11 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import openpyxl
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from pf import master  # noqa: E402
 from pf.run_scn101 import signals  # noqa: E402
 
 t0 = "2026-01-15T06:00:00+00:00"
@@ -23,7 +23,7 @@ if "--t0" in sys.argv:
     t0 = sys.argv[sys.argv.index("--t0") + 1]
 base = datetime.fromisoformat(t0)
 
-wb = openpyxl.load_workbook(ROOT / "register" / "SAGD_DYN_Master.xlsx", read_only=True, data_only=True)
+wb = master.wb()
 inst = {r[0]: r for r in list(wb["INP_Instruments"].iter_rows(values_only=True))[1:] if r[0]}
 sig_name = {r[1]: r[3] for r in list(wb["INP_Alarm_Rules"].iter_rows(values_only=True))[1:] if r[1]}
 
