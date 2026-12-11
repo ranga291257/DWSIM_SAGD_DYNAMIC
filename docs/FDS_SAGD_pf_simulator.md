@@ -7,7 +7,7 @@
 | Date | 11 Dec 2026 |
 | Status | Proof of concept. Describes what the code does today, not what a final product should do. |
 | Code | `pf/` and `models/` (Python 3.14, CasADi 3.8.2), master data in `register/`, flowsheets in `cases/flowsheets/`, results in `out/` |
-| Companion documents | `docs/QA_AUDIT_2026-12-11.md` (audit and cleanup order), `SAGD_DYNAMIC_PLAN.md` (plan and phase gates), `out/decision_log.md` (decisions D-n and findings F-n), `docs/ASSUMPTIONS_REVIEW.md` (assumptions register), `out/HANDCHECK.md` (hand checks) |
+| Companion documents | `docs/QA_AUDIT_2026-12-11.md` (audit and cleanup order), `SAGD_DYNAMIC_PLAN.md` (plan and phase gates), `out/decision_log.md` (decisions D-n and findings F-n), `docs/ASSUMPTIONS_REVIEW.md` (assumptions register), `out/HANDCHECK.md` (hand checks), `docs/METHOD_COMPARISON_BS_SAGD_WIN11.md` (this method against the scripted historian method) |
 | Method source | Gas well pad project `D:\poc\dwsim_dynamic`, `docs/FDS_wellpad_pf_simulator.md` |
 
 ---
