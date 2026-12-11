@@ -8,7 +8,7 @@ own decisions". Each decision is reversible; the owner should review the ones ma
 | ID | Decision | Why | Review |
 |---|---|---|---|
 | D-1 | Keep project-owned copies of the workbook (`register/SAGD_DYN_Master.xlsx`) and DWSIM flowsheets (`cases/flowsheets/`), plus an untouched snapshot for diffs | Owner said to rename and keep them | |
-| D-2 | `INP_Dyn_` data written to `cases/INP_Dyn_Steam.csv`, not into the master workbook | openpyxl rewriting a 67-sheet workbook risks losing formatting; a reviewed merge is safer | REVIEW |
+| D-2 | **Superseded 2026-12-11** (owner allowed changes to the master with a change column). `tools/update_master.py` now writes `INP_Dyn_Steam`, `INP_Dyn_Well` and `DYN_Change_Log` into the master and adds a 'Dyn change' column to any original sheet it changes. Round trip checked: no charts, tables, macros or validation in the workbook; 33 formula cells lose cached values until Excel recalculates (README, REF_Design_Basis, INP_Wells total row, OUT_Power_Load). Backups in `register/backup/` | |
 | D-3 | IF97 properties built by unrolled Newton on the forward equations (4 steps), not the backward equations | Needs no extra coefficient tables; tested to 1e-13 outside the blend bands | |
 | D-4 | Blend band +-0.5 kJ/kg at each saturation line (was 2) | Density changes about 2 % over 2 kJ/kg just inside the dome at 10 MPa; 0.5 keeps the in-band error under 1 % | |
 | D-5 | Steam section runs at 1 s steps always | Header pressure loop tau is 120 s; coarser steps would distort sampled controllers (plan 3.5) | |
@@ -31,3 +31,14 @@ own decisions". Each decision is reversible; the owner should review the ones ma
 | F-3 | After the trip the cold cooling water condenses about 12 kg/s of header steam in the tripped separator. With the level valve at full open the separator reaches 100 % level and the overflow relief carries about 1.7 kg/s for the rest of the 90-minute outage. In the plant this is a flood risk the workbook does not mention |
 | F-4 | The workbook's scripted OTSG-3 outlet temperature (312 to 230 C over 20 min) is slower than the model (about 208 C at 3 min, 176 C by 10 min). The model has no tube metal heat store beyond a 20 s lag |
 | F-5 | Speed: 0.81 ms per 1 s step for 29 states, dense Jacobian |
+
+## Phase 3 decisions and findings (2026-12-11)
+
+| ID | Decision or finding |
+|---|---|
+| D-15 | Well pair is a transparent lumped model, not a reservoir model (plan 3.4). Lags from INP_Response_Paths (theta 300 s, tau 900 s subcool; 120 / 600 s field temperatures). Delay 50 s and lags 600 / 450 s chosen so the fitted small-signal response is theta 316 s, tau 870 s (REVIEW: chosen to the workbook's own pattern, as the plan allows) |
+| D-16 | SCN-102 initiating event: steam short circuit growing to 35 % of injected steam over 40 min (assumed, REVIEW). Smallest tested size that trips SIF-1384; at 10 to 20 % the TDIC cascade rides the event out; 30 % peaks at 224 C against 225 C |
+| D-17 | Wellbore heat retention exp(-UA/C), C includes latent heat credited over 10 K (assumed, REVIEW). At 20 K the trip is not reached even with a 50 % short circuit. The HH trip depends on this poorly known two-phase wellbore behaviour |
+| D-18 | Short-circuit channel seals when injection is cut (tau 20 min) and heals slowly otherwise (tau 2 h), both assumed. Without healing the speed never returns to 47 Hz |
+| F-7 | SCN-102: 4 of 5 expected alarms occur (TDIC-1364 L at 10 min, II-1374 L at 12 min, TT-1394 HH and SIC-1374 L at 32 min). TI-1354 H (250 C) is missed: peak 238 C, 3.8 % of scale, outside the 2 % tolerance. Steady-state physics gives only about 245 C and the SIF trips the ESP before the winding heats up. The workbook's normal winding temperature (227 C) is only 2 C above the fluid, which looks like a placeholder. Not changed; owner to decide whether TI-1354 normal and alarm limits should be revised |
+| F-8 | A hand check (C-304) exposed a bug in my own test harness (channel healing was active while measuring the breakthrough threshold). Fixed. The hand-check sheet is doing its job |

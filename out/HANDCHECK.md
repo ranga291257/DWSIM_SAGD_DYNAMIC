@@ -1,6 +1,6 @@
 # Hand checks
 
-Generated 2026-12-11 05:41. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
+Generated 2026-12-11 05:48. Simulation outputs are in `HANDCHECK.xlsx` sheet INPUT; the hand calculation is a live formula in sheet HAND (arithmetic and remembered steam-table values only). Tolerance: tight +-10 %, normal +-25 %, order a factor 2.
 
 | Stage | Check | What | Hand | Simulation | Unit | Sim/hand | Verdict |
 |---|---|---|---|---|---|---|---|
@@ -22,5 +22,17 @@ Generated 2026-12-11 05:41. Simulation outputs are in `HANDCHECK.xlsx` sheet INP
 |  |  | *OTSG-3 steam (20 % of supply) fades over about 40 s, so about half the loss over the first 60 s: 0.5 x 0.2 x w x t / (V rho/P)*: `0.5*0.2*{w_pad}*60/({V_hdr}*{rho_hdr}/{P_hdr})/1000` |  |  |  |  |  |
 | P2 | C-205 | LP steam from the blowdown flash drum | 52.61 | 53.04 | t/h | 1.01 | OK |
 |  |  | *total blowdown x flash fraction 0.313 (check C-104) x 3.6*: `{w_blow_total}*0.313*3.6` |  |  |  |  |  |
+| P3 | C-301 | Liquid mass flow of pair WP-1304 | 3.779 | 3.779 | kg/s | 1.00 | OK |
+|  |  | *bitumen m3/d x (1000 + water/bitumen 0.74/0.26 x 850) kg/m3 / 86400 s*: `95.5*(1000+0.74/0.26*850)/86400` |  |  |  |  |  |
+| P3 | C-302 | Latent heat of steam at 3.26 MPa | 1727 | 1773 | kJ/kg | 1.03 | OK |
+|  |  | *Watson scaling from 2257 kJ/kg at 100 C, Tsat 238.4 C = 511.6 K*: `2257*((1-511.6/647.1)/(1-373.15/647.1))^0.38` |  |  |  |  |  |
+| P3 | C-303 | Steam the design subcool can condense (breakthrough threshold) | 0.113 | 0.113 | kg/s | 1.00 | OK |
+|  |  | *heat to warm the liquid by the subcool / latent heat; about 3.5 % of the injected steam*: `{m_liq}*{cp_mix}*13.5/{hfg}` |  |  |  |  |  |
+| P3 | C-304 | Short-circuit fraction of injected steam at which subcool is lost | 0.03457 | 0.0345 | - | 1.00 | OK |
+|  |  | *capacity (C-303) / injected steam*: `{m_liq}*{cp_mix}*13.5/{hfg}/{w_inj}` |  |  |  |  |  |
+| P3 | C-305 | Subcool gain to ESP speed | 1.278 | 1.45 | C/Hz | 1.13 | OK |
+|  |  | *workbook SCN-102 recovery: 9 Hz speed cut returns subcool from 2 to 13.5 C (a stated pair of numbers)*: `11.5/9` |  |  |  |  |  |
+| P3 | C-306 | Time to the first low-subcool alarm (subcool < 5 C) | 15.32 | 10.32 | min | 0.67 | OK |
+|  |  | *ramp until the steam short circuit eats 8.5 of the 13.5 C (fraction of ramp), plus about 70 % of the delay and two lags*: `{ramp_min}*(8.5*{m_liq}*{cp_mix}/{hfg}/{w_inj}/{f_max})+(50+450+600)/60*0.7` |  |  |  |  |  |
 
-**9 OK, 0 CHECK, 0 FAIL** of 9
+**15 OK, 0 CHECK, 0 FAIL** of 15
