@@ -3,7 +3,7 @@
 Dynamic (pressure-flow) simulator for the fictional Blue Star SAGD facility. Sister project of
 `D:\poc\dwsim_dynamic`, which proved the method on a gas well pad.
 
-**Status (2026-12-10): planning only.** No model has been built. The plan waits for the
+**Status (2026-12-10): plan revision 1; Phase 0 done; Phase 1 (steam properties) started.** The plan waits for the
 owner's answers to the questions in its section 9.
 
 ## Read in this order
@@ -17,7 +17,7 @@ owner's answers to the questions in its section 9.
 
 | Path | What |
 |---|---|
-| `SAGD_DYNAMIC_PLAN.md` | Plan, revision 0 |
+| `SAGD_DYNAMIC_PLAN.md` | Plan, revision 1 |
 | `docs/WORKBOOK_ANALYSIS.md` | Workbook analysis |
 | `docs/analysis/` | Generated survey tables and `summary.json` |
 | `register/SAGD_DYN_Master.xlsx` | The project's working master workbook. `INP_Dyn_` sheets are added here. Starts identical to the source copy. |

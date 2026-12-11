@@ -1,8 +1,11 @@
 # Dynamic simulator for the Blue Star SAGD facility: plan
 
-Revision 0, 2026-12-10. Audience: the project owner, and Claude Code working in this folder.
+Revision 1, 2026-12-10. Audience: the project owner, and Claude Code working in this folder.
 
-Status: **a proposed design. Nothing here has been built or tested.** Items marked VERIFIED
+Revision 1 changes: Phase 0 done (section 6); five fixes from review (sections 3.3, 3.5, 5, 6
+Phases 1 and 2, 7); the project now owns copies of the workbook and flowsheets (section 8).
+
+Status: **a proposed design. Phase 0 is done and checked; nothing else has been built.** Items marked VERIFIED
 were checked against the named file. Items marked ESTIMATE are engineering judgement. Items
 marked PROPOSED wait for the owner's answer (section 9).
 
@@ -70,8 +73,11 @@ density are outputs.
 - Properties come from IAPWS-IF97 (VERIFIED: the `iapws` package, version 1.5.5, is installed).
 - The solver needs smooth derivatives. PROPOSED: build CasADi functions for density(P, h) and
   temperature(P, h) from IF97, with the liquid, two-phase and vapour regions blended over a
-  narrow band at the saturation lines. Check them against `iapws` at 10,000 random points
-  before use.
+  narrow band at the saturation lines. Range: 100 kPa to 13 MPa absolute and up to 400 °C.
+  The plant stays far below the critical point (22.06 MPa), so IF97 region 3 is out of scope.
+  Test points are not only random: at least half lie within the blending band of both
+  saturation lines, and derivatives are checked against `iapws` by finite difference, not only
+  values.
 - The earlier V-5701 work found that DWSIM's Steam Tables package broke the vessel energy
   balance and CoolProp had to be used (VERIFIED: `D:\poc\dwsim_dynamic\v5701_basis.py`).
   Computing properties ourselves avoids that issue.
@@ -106,7 +112,9 @@ Whole plant, with one pad in detail: about 250 states (ESTIMATE). The gas model 
 states and runs at 7 to 15 ms per one-second step (VERIFIED: counted from the model, and
 `out/test_report.md` in the gas project). Cost grows at least in proportion to state count,
 so expect 50 to 150 ms per step for the whole plant (ESTIMATE), which is 7 to 20 times faster
-than real time at one-second steps.
+than real time at one-second steps. This holds only if the Jacobian is solved as a sparse
+matrix, and IF97 expressions cost more than a neural network. **Measure it at the end of
+Phase 2** on the steam section, not at Phase 6, and revise this estimate then.
 
 ### 3.4 New unit models
 
@@ -127,7 +135,13 @@ Implicit Euler is stable at large steps, so the step is chosen by what must be r
 by stability.
 
 - Event capsules (hours): 1 s steps.
-- Normal operation between events: 30 to 60 s steps. A 120-day historian at 30 s is 345,600
+- Controllers run once per step, outside the equation set. A loop whose time constant is
+  under about five steps cannot be sampled that way (the header pressure loop has tau 120 s,
+  so 30 s steps are too coarse for it). Rule: the steam section always runs at 1 to 2 s steps.
+  At coarse steps (normal operation in the slow sections) a loop faster than five steps is
+  treated as holding its set-point, and the slow section sees that set-point. Which loops are
+  affected is listed from `INP_Instruments` and `INP_Inventory` at the start of each phase.
+- Normal operation between events: 30 to 60 s steps, in sections without fast loops. A 120-day historian at 30 s is 345,600
   steps, about 5 to 15 hours at the speed estimated above (ESTIMATE). PROPOSED: keep the 5 s
   historian grid by interpolating, and add sensor noise after the solve as today.
 
@@ -174,6 +188,18 @@ actions are applied. The alarms must then follow from the physics.
 A scenario passes when every expected alarm occurs, no unexpected alarm of equal or higher
 priority occurs, and the run ends at baseline (the source project's gate H5).
 
+Two rules keep this from becoming circular, because estimates are many and could be tuned
+until the alarms appear:
+
+1. **Freeze before testing.** Every `INP_Dyn_` estimate for a section is fixed and committed
+   before that section's scenario runs. A later change is logged in `out/decision_log.md` with
+   the reason and the before and after alarm times. Estimates are tuned only against hold, step
+   and conservation tests, never against a scenario's alarm list.
+2. **When physics disagrees with the workbook,** report it; do not fix it by tuning. An extra
+   alarm that the physics produces (for example BFW tank level moving after an OTSG trip) is
+   recorded as a finding, and the owner decides whether the workbook's alarm list is wrong. The
+   expected alarm lists came from scripted steps, so they are evidence, not ground truth.
+
 General tests, as in the gas project:
 
 | Test | Passes when |
@@ -190,25 +216,33 @@ General tests, as in the gas project:
 
 Each phase ends at a gate. Do not start a phase until the gate before it passes.
 
-### Phase 0: set-up and baseline (short)
+### Phase 0: set-up and baseline: DONE 2026-12-10 (commits 9245547, 465af95)
 
-- Confirm DWSIM 10.3 opens the three base flowsheets from the source project, read-only.
-- Reproduce the steady state: read `output/sim_base.json` and confirm it matches
-  `OUT_Sim_Streams`.
-- Copy the reusable solver code from the gas project (`pf/solver.py`, `pf/surrogate.py`,
-  `pf/tests.py` patterns) into `pf/` here. Keep the two projects independent.
-- Gate: baseline report written; workbook survey reruns clean.
+- DWSIM 10.3 opens all three flowsheets (62, 115 and 29 objects). VERIFIED.
+- `sim_base.json` matches `OUT_Sim_Streams` on temperature and pressure for 126 of 126
+  streams. VERIFIED. Flows and enthalpies were not compared; do that at the start of Phase 1.
+- The gas solver is kept in `pf/_gas_reference/` as a structural template. It could not be
+  copied as code: it imports gas-project modules and is built on temperature states.
+- Report: `out/PHASE0_BASELINE.md`. Rerun: `python tools/phase0_baseline.py`.
 
 ### Phase 1: steam properties
 
-- Build and check the P-h property functions (section 3.1).
-- Gate: property test passes; a single flash drum (V-5701) holds steady and matches the
-  earlier V-5701 results.
+- Compare flows and enthalpies of `sim_base.json` with `OUT_Sim_Streams` (left over from
+  Phase 0), and check IF97 against the STEAM flowsheet's own stream enthalpies.
+- Build and check the P-h property functions (section 3.1), in `models/steam_props.py`.
+- Gate: property test passes (values, derivatives and the saturation bands); a single flash
+  drum (V-5701) holds steady and matches the earlier V-5701 results.
 
 ### Phase 2: steam section, and SCN-101
 
-- Five OTSGs modelled separately, HP separators, main header, six steam lines to fixed-pressure
-  pad boundaries, blowdown flash drum, LP steam, HP BFW pumps from a fixed-level BFW tank.
+- Five OTSGs modelled separately, HP separators, main header, six steam lines, blowdown flash
+  drum, LP steam, HP BFW pumps from a fixed-level BFW tank.
+- The pad end of each steam line is **not** a fixed-pressure boundary. Real injectors sit on
+  flow control and keep drawing steam when the header falls, which deepens the pressure drop in
+  SCN-101. Each pad is a flow-controlled draw (the injection flow loops) from a downstream
+  pressure that is fixed, so the header sees the demand the plant would see.
+- At the end of the phase, measure step time and scaling with state count (section 3.3) and
+  revise the speed estimate.
 - `INP_Dyn_` sheets for this section.
 - Firing master, pass flow, quality, level and pressure controllers; burner management trips.
 - Gate: hold, conservation, step and level tests pass; SCN-101 passes.
@@ -267,7 +301,9 @@ dependence on the well model.
 | Well-pair model has no data behind it | Subcool dynamics are the core of SAGD operation | Keep it lumped and transparent; tune only to the workbook pattern; state plainly that it is not a reservoir model |
 | Two-phase water is numerically stiff | Flashing and condensing change density sharply | P-h states, smooth blending at saturation, the gas project's step-rejection logic |
 | Emulsion separation is empirical | No first-principles model exists at this fidelity | Anchor to the workbook rules at design; label sensitivities as estimates |
-| Model size slows the solver | 250 states against 38 | Sparse Jacobian, sectioned build, larger steps outside events |
+| Model size slows the solver | 250 states against 38 | Sparse Jacobian, sectioned build, larger steps outside events; measure at the end of Phase 2 |
+| Scenario alarms reached by tuning | Hundreds of estimates; expected alarm lists came from scripted steps | Freeze estimates before each scenario; log any change; report disagreements instead of tuning them away (section 5) |
+| Coarse steps distort fast loops | Controllers run once per step | Steam section at 1 to 2 s; faster loops held at set-point at coarse steps (section 3.5) |
 | Lumped steady state against detailed dynamics | Trains and OTSGs are lumped in DWSIM | Split the lumped results evenly at initialisation; check the sum against the lumped stream |
 | Two projects drift apart | The workbook keeps changing in the source project | Survey script reports the workbook revision and hash at every run; refresh the copy deliberately |
 
@@ -278,7 +314,9 @@ dependence on the well model.
       README.md                     what this is, status, rules
       docs\WORKBOOK_ANALYSIS.md     analysis of the workbook
       docs\analysis\                survey tables (generated)
-      register\                     working copy of the workbook
+      register\SAGD_DYN_Master.xlsx working master workbook (INP_Dyn_ sheets go here)
+      register\BS_SAGD_..._source_copy.xlsx   untouched snapshot, for diffs only
+      cases\flowsheets\             SAGD_DYN_{FIELD,CPF,STEAM}_SS.dwxml and sim_base copy
       tools\workbook_survey.py      regenerates the survey
       pf\                           solver, models, tests (from Phase 0)
       cases\                        section definitions and estimate inputs
