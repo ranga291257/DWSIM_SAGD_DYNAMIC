@@ -16,7 +16,6 @@ import math
 from collections import deque
 from pathlib import Path
 
-import numpy as np
 from pf import master
 
 ROOT = Path(__file__).resolve().parent.parent

@@ -2,7 +2,6 @@
 with no upset alarm; SCN-101 to SCN-104 on the coupled plant. Writes out/phase6_*.csv and out/test_phase6.md.
 Usage: python pf/run_phase6.py [--days N] [--serial]   (the six independent runs go to a process pool unless --serial)
 """
-import math
 import os
 import sys
 import time
@@ -237,7 +236,6 @@ if __name__ == "__main__":
 
 
 def handcheck_deposits(h):
-    import os
     f = ROOT / "out" / "phase6_scn000.csv"
     if f.exists():
         d0 = pd.read_csv(f)

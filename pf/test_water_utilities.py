@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from pf.water_utilities import Glycol, WacBed, PARAMS  # noqa: E402
+from pf.water_utilities import Glycol, PARAMS  # noqa: E402
 import pf.run_scn105_106 as sc  # noqa: E402
 lines = ["# Water and utilities tests", ""]; ok_all = True
 def report(name, ok, detail):

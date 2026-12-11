@@ -9,7 +9,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from pf.steam_section import ATM, IB, IF, IH, IL, N_OTSG, N_PAD, NS, PARAMS, XN, Model, P  # noqa: E402
+from pf.steam_section import IF, IH, IL, N_OTSG, N_PAD, NS, PARAMS, XN, Model, P  # noqa: E402
 from pf.steam_sim import SteamSim  # noqa: E402
 
 lines = ["# Steam section tests", ""]

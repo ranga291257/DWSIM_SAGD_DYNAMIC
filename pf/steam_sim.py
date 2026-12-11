@@ -7,7 +7,7 @@ Only an initiating event and operator actions are applied from outside (events l
 """
 import numpy as np
 
-from pf.steam_section import ATM, N_OTSG, N_PAD, NS, NU, IF, IH, P, Model
+from pf.steam_section import ATM, N_OTSG, N_PAD, NU, P, Model
 
 RUN, TRIP, PURGE, FIRING = "RUNNING", "TRIPPED", "PURGE", "FIRING"
 
@@ -88,7 +88,7 @@ class SteamSim:
     def step(self, dt=1.0):
         import time as _t
         t0 = _t.perf_counter()
-        m, mm, d, p = self.m, self.meas, self.m.d, P
+        m, mm, p = self.m, self.meas, P
         kv = 1.0 - np.exp(-dt / p["tau_valve"])
         # operator ramps
         if self.pad_factor != self.pad_target:

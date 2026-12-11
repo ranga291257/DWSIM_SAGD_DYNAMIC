@@ -6,7 +6,6 @@ INP_Alarm_Rules (workbook copy in register/). Limits are read, never typed here.
 """
 from pathlib import Path
 
-import numpy as np
 from pf import master
 
 ROOT = Path(__file__).resolve().parent.parent

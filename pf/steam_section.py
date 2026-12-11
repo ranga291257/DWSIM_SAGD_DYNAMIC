@@ -5,7 +5,8 @@ Unknowns (scaled), per OTSG i:   tube node P_t, h_t | firing heat Q | HP separat
 Implicit Euler with Newton; CasADi supplies the Jacobian. Controllers and trips live in steam_sim.py.
 
 Every number that is not a workbook value or a DWSIM result is registered through `param()` with a unit,
-a basis and a confidence (stated | derived | assumed). `PARAMS` is written to cases/INP_Dyn_Steam.csv.
+a basis and a confidence (stated | derived | assumed). `PARAMS` is written to the master workbook
+(sheet INP_Dyn_Steam) by tools/update_master.py; `write_params_csv()` writes a CSV copy on request.
 Pressures are Pa absolute inside the model, kPag at the interface.
 """
 import json
@@ -34,7 +35,7 @@ def _build_params():
     base = json.load(open(ROOT / "cases" / "flowsheets" / "SAGD_DYN_sim_base.json"))
     # ---- stated or derived from the workbook / DWSIM steady state (OUT_Sim_Streams, sim_base.json) ----
     P_s = param("P_sep_design", 10000e3 + ATM, "Pa abs", "PI-5337 normal 10000 kPag; stream S14", "stated")
-    P_h = param("P_hdr_design", 9500e3 + ATM, "Pa abs", "PIC-5601 normal 9500 kPag; stream S15", "stated")
+    param("P_hdr_design", 9500e3 + ATM, "Pa abs", "PIC-5601 normal 9500 kPag; stream S15", "stated")
     param("P_bfw", 12500e3 + ATM, "Pa abs", "stream S13 12500 kPag; BFW header held fixed (pump droop ignored)", "assumed")
     param("h_bfw", 747.68e3, "J/kg", "OUT_Sim_Streams S13", "stated")
     param("h_tube", 2435.11e3, "J/kg", "OUT_Sim_Streams S14 (78 % quality, sat. 10.1 MPa)", "stated")
@@ -294,7 +295,7 @@ class Model:
 
         x = ca.vertcat(*[z[k] * float(xn[k]) for k in range(NS)])
         xo = ca.vertcat(*[zo[k] * float(xn[k]) for k in range(NS)])
-        V_t, V_s, V_f, V_h = p["V_tube"], p["V_sep"], p["V_fd"], p["V_hdr_node"]
+        V_s, V_f, V_h = p["V_sep"], p["V_fd"], p["V_hdr_node"]
         V_L = p["V_line"]
 
         def sep_acc(Ps, Ml, V):

@@ -11,7 +11,7 @@ from iapws import IAPWS97
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from models.steam_props import BAND_KJ, make_function, tsat_P, region1, region2  # noqa: E402
+from models.steam_props import BAND_KJ, make_function, tsat_P  # noqa: E402
 
 f = make_function()
 rng = np.random.default_rng(7)

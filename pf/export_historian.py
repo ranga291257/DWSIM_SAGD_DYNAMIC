@@ -8,7 +8,7 @@ Usage: python pf/export_historian.py [--t0 ISO]
 """
 import re
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pandas as pd

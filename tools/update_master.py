@@ -337,7 +337,6 @@ def main():
 
         dc = hdr.index("Dyn change") + 1
 
-        cols = {k: hdr.index(k) + 1 for k in c["match"]}
 
         def find(sheet_ws, h):
 

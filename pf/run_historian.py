@@ -13,13 +13,11 @@ Output: out/work/hist_raw/<YYYY-MM-DD>.parquet (every recorded column every 5 s,
 Usage: python pf/run_historian.py [--days N] [--trial]      (--trial: 2 days with the eight placements 5 h apart)
 """
 import json
-import math
 import sys
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent

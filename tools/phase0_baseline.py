@@ -30,7 +30,7 @@ def compare_streams():
     base = json.load(open(FS / "SAGD_DYN_sim_base.json"))
     wb = openpyxl.load_workbook(WB, read_only=True, data_only=True)
     rows = list(wb["OUT_Sim_Streams"].iter_rows(values_only=True))
-    hdr, rows = rows[0], rows[1:]
+    rows = rows[1:]
     table = {(r[0], r[1]): r for r in rows}
     res = {"matched": 0, "missing_in_workbook": [], "mismatch": [], "workbook_only": 0}
     seen = set()

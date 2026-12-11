@@ -16,7 +16,6 @@ Method
   saturation enthalpy, so density and temperature have continuous first and second derivatives.
 """
 import casadi as ca
-import numpy as np
 from iapws import _iapws97Constants as Const
 
 R = 0.461526            # kJ/(kg K), IF97

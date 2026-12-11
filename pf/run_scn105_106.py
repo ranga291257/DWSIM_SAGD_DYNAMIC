@@ -20,7 +20,7 @@ EXP106 = ["TIC-6503 L", "FI-6505 L", "TIC-2402 H", "TIC-3102 H", "TI-2606 H", "T
 def run105(t_end=4 * 3600):
     C, D = WacBed(x0=0.80), WacBed(x0=0.0)
     D.in_service = False
-    rows, t_a, over, act, regen_t0 = [], None, 0, set(), None
+    rows, t_a, over, act = [], None, 0, set()
     t = 0.0
     foul_rate = (1 - FOUL_END) / (FOUL_MIN * 60)
     while t < t_end:

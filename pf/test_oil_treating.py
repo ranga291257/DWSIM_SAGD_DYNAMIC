@@ -26,7 +26,7 @@ def tol_miss(df, got, miss, inst_tags):
     for k in miss:
         tag, kind = k.split()
         col = sc.SIGNALS[tag]
-        lim = float(A.inst[tag][kind]); rng = None
+        lim = float(A.inst[tag][kind])
         out[k] = (df[col].max() if kind in ("H", "HH") else df[col].min(), lim)
     return out
 

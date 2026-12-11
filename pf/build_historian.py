@@ -265,7 +265,6 @@ def fmt_time(start, i):
 
 def write_day(job):
     day_name, scripted_path, comp, start, i0, out_dir, pts_vals = job
-    keep_tags = None
     with gzip.open(scripted_path, "rt", encoding="utf-8", newline="") as f:
         head = f.readline()
         lines = f.read().splitlines()
@@ -309,7 +308,6 @@ def main(raw=RAW, scripted=SCRIPTED):
     pts = pd.read_csv(scripted / "points.csv", dtype=str, keep_default_na=False)
     pts["pid"] = range(len(pts))
     pid_of = dict(zip(pts["Source tag"], pts["pid"]))
-    loop_of = {t: t[3:].rsplit(".", 1)[0] for t in pts["Source tag"]}
     st = dict(rs)
     jobs = []
     for k, (loop, (expr, mode)) in enumerate(MAP.items()):
