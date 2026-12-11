@@ -1,0 +1,32 @@
+# Decision log and findings
+
+Written by Claude during an unattended session on 2026-12-10, at the owner's instruction to "take your
+own decisions". Each decision is reversible; the owner should review the ones marked REVIEW.
+
+## Decisions
+
+| ID | Decision | Why | Review |
+|---|---|---|---|
+| D-1 | Keep project-owned copies of the workbook (`register/SAGD_DYN_Master.xlsx`) and DWSIM flowsheets (`cases/flowsheets/`), plus an untouched snapshot for diffs | Owner said to rename and keep them | |
+| D-2 | `INP_Dyn_` data written to `cases/INP_Dyn_Steam.csv`, not into the master workbook | openpyxl rewriting a 67-sheet workbook risks losing formatting; a reviewed merge is safer | REVIEW |
+| D-3 | IF97 properties built by unrolled Newton on the forward equations (4 steps), not the backward equations | Needs no extra coefficient tables; tested to 1e-13 outside the blend bands | |
+| D-4 | Blend band +-0.5 kJ/kg at each saturation line (was 2) | Density changes about 2 % over 2 kJ/kg just inside the dome at 10 MPa; 0.5 keeps the in-band error under 1 % | |
+| D-5 | Steam section runs at 1 s steps always | Header pressure loop tau is 120 s; coarser steps would distort sampled controllers (plan 3.5) | |
+| D-6 | OTSG tube is flow-through with a first-order enthalpy lag (design hold-up 1.8 t), not a closed mixed node | A mixed closed node drew 90 kg/s back out of the separator on quench, then a free-pressure version collapsed to 1.8 MPa. Cost: tube hold-up change (up to 22 t during a quench) is outside the mass balance. It is output as `M_tube*_kg` | REVIEW |
+| D-7 | Separator steam outlet has no check valve; steam can flow back from the header into a tripped OTSG | The workbook has PI-5337 following the header (step 186) and the level SIF only trips fuel. Every other resistance is one-way | REVIEW |
+| D-8 | Separator overflow to the flash drum above 100 % level (20 s lag) and level-valve cut-off when empty | Without them the separator flooded past its own volume or went to negative mass. Neither is in the workbook | REVIEW |
+| D-9 | Level valve LV-5x41 sized to pass the full BFW flow when open (22 % open at design) | Workbook note on LIC-5141 etc. | |
+| D-10 | BFW header held at a fixed 12,500 kPag; pad back pressure fixed at 8,500 kPag | No pump curve or injection-side data | REVIEW |
+| D-11 | Header and steam-line volume 636 m3 from 6 pipelines x 1.5 km x NPS 12 | Plan 3.4 says geometry is an estimate; derived from the stated geometry, not tuned to any alarm time | REVIEW (needs owner's typical values, plan question 5) |
+| D-12 | Controllers tuned on hold and step tests only. One change: quality trim gain 0.4 to 0.004 (units error: loop gain was 52, now 0.5) | Plan section 5 rule 1 | |
+| D-13 | `BFW max = 1.10 x design` | 4 x 1.10 / 5 = 88 %, the operator pad cut in SCN-101 | |
+
+## Findings (physics disagrees with, or goes beyond, the workbook)
+
+| ID | Finding |
+|---|---|
+| F-1 | SCN-101: all 8 expected alarms occur, in order: BS-5388 LL and AIC-5332 H (5 s), FIC-5321 L (10 s), AIC-5320 L (20 s), PI-5337 L (55 s), LIC-5341 H (120 s), PIC-5601 L (160 s), LIC-5702 H (365 s). Run ends at baseline. Header pressure minimum 8755 kPag (workbook script: 8800) |
+| F-2 | SCN-101 is **not a clean pass**: 7 extra alarms occur. PI-5137, 5237, 5437, 5537 L at 220 s (the other four OTSG outlets fall with the header, as they share it); PIC-5601 H at 7715 s (3.7 kPa over 9900 on recovery); LIC-5341 L (30.0 %) and LIC-5702 L (24.9 %) at relight, both borderline. The first four look physical and the workbook list probably should include them. The last three are controller tuning and need a step-test tuning pass |
+| F-3 | After the trip the cold cooling water condenses about 12 kg/s of header steam in the tripped separator. With the level valve at full open the separator reaches 100 % level and the overflow relief carries about 1.7 kg/s for the rest of the 90-minute outage. In the plant this is a flood risk the workbook does not mention |
+| F-4 | The workbook's scripted OTSG-3 outlet temperature (312 to 230 C over 20 min) is slower than the model (about 208 C at 3 min, 176 C by 10 min). The model has no tube metal heat store beyond a 20 s lag |
+| F-5 | Speed: 0.81 ms per 1 s step for 29 states, dense Jacobian |

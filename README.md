@@ -3,7 +3,7 @@
 Dynamic (pressure-flow) simulator for the fictional Blue Star SAGD facility. Sister project of
 `D:\poc\dwsim_dynamic`, which proved the method on a gas well pad.
 
-**Status (2026-12-10): plan revision 1; Phase 0 done; Phase 1 (steam properties) started.** The plan waits for the
+**Status (2026-12-10): plan revision 2. Phases 0 and 1 done; Phase 2 (steam section, SCN-101) built and mostly passing (7 extra alarms to review). Phases 3 to 6 not started.** The plan waits for the
 owner's answers to the questions in its section 9.
 
 ## Read in this order
@@ -25,7 +25,10 @@ owner's answers to the questions in its section 9.
 | `register/BS_SAGD_Assets_Rev2_source_copy.xlsx` | Untouched snapshot, kept only to diff against the master. |
 | (snapshot detail) | Read-only copy of the source workbook, Rev2.4, taken 2026-12-10 (source commit `26f5c34`, SHA-256 starts `2336503e81ca8ccd`) |
 | `tools/workbook_survey.py` | Regenerates the survey: `python tools/workbook_survey.py` |
-| `out/` | Run outputs (empty) |
+| `models/steam_props.py` | IF97 pressure-enthalpy properties for CasADi |
+| `pf/` | Steam section model, simulation, alarms, tests (`pf/_gas_reference/` is for reference only) |
+| `out/decision_log.md` | Decisions taken and findings, to review |
+| `out/` | Test reports, SCN-101 series and historian export |
 
 ## Rules
 

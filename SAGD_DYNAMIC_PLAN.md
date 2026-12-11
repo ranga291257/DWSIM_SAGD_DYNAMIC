@@ -1,8 +1,10 @@
 # Dynamic simulator for the Blue Star SAGD facility: plan
 
-Revision 1, 2026-12-10. Audience: the project owner, and Claude Code working in this folder.
+Revision 2, 2026-12-10 (end of an unattended session). Audience: the project owner, and Claude Code working in this folder.
 
-Revision 1 changes: Phase 0 done (section 6); five fixes from review (sections 3.3, 3.5, 5, 6
+Revision 2 changes: Phases 1 and 2 built and tested; SCN-101 runs (8 of 8 expected alarms, 7 extra);
+speed measured; the OTSG tube model changed to flow-through (decision log D-6). Phases 3 to 6 are NOT
+started. See `out/decision_log.md`. Revision 1 changes: Phase 0 done (section 6); five fixes from review (sections 3.3, 3.5, 5, 6
 Phases 1 and 2, 7); the project now owns copies of the workbook and flowsheets (section 8).
 
 Status: **a proposed design. Phase 0 is done and checked; nothing else has been built.** Items marked VERIFIED
@@ -113,8 +115,10 @@ states and runs at 7 to 15 ms per one-second step (VERIFIED: counted from the mo
 `out/test_report.md` in the gas project). Cost grows at least in proportion to state count,
 so expect 50 to 150 ms per step for the whole plant (ESTIMATE), which is 7 to 20 times faster
 than real time at one-second steps. This holds only if the Jacobian is solved as a sparse
-matrix, and IF97 expressions cost more than a neural network. **Measure it at the end of
-Phase 2** on the steam section, not at Phase 6, and revise this estimate then.
+matrix, and IF97 expressions cost more than a neural network. **Measured at the end of
+Phase 2: 0.81 ms per one-second step for 29 states** (dense Jacobian, Python controllers included).
+Dense linear algebra grows as the cube of the state count, so 250 states should cost about 10 to 30
+ms per step (ESTIMATE, not yet measured); the 50 to 150 ms above was too high.
 
 ### 3.4 New unit models
 
@@ -225,7 +229,15 @@ Each phase ends at a gate. Do not start a phase until the gate before it passes.
   copied as code: it imports gas-project modules and is built on temperature states.
 - Report: `out/PHASE0_BASELINE.md`. Rerun: `python tools/phase0_baseline.py`.
 
-### Phase 1: steam properties
+### Phase 1: steam properties: DONE 2026-12-10 (`models/steam_props.py`, `pf/test_steam_props.py`, `out/test_steam_props.md`)
+
+Result: density to 1e-13 and temperature to 1e-4 K outside the +-0.5 kJ/kg blend bands; inside them
+density is within 0.8 %; derivatives within 2.6e-4 of `iapws`; 32 microseconds per call. Flowsheet
+streams S13 to S17 reproduce to 0.1 kJ/kg in enthalpy and to the stated quality (78.0, 99.3, 31.6 %).
+The V-5701 comparison with the earlier gas-project drum was not done; the blowdown drum is modelled
+inside the steam section instead and checked against the flowsheet's S16 to S17 flows.
+
+(Original plan text for Phase 1 follows.)
 
 - Compare flows and enthalpies of `sim_base.json` with `OUT_Sim_Streams` (left over from
   Phase 0), and check IF97 against the STEAM flowsheet's own stream enthalpies.
@@ -233,7 +245,15 @@ Each phase ends at a gate. Do not start a phase until the gate before it passes.
 - Gate: property test passes (values, derivatives and the saturation bands); a single flash
   drum (V-5701) holds steady and matches the earlier V-5701 results.
 
-### Phase 2: steam section, and SCN-101
+### Phase 2: steam section, and SCN-101: BUILT, gate PARTLY MET (`pf/steam_section.py`, `steam_sim.py`, `alarms.py`, `run_scn101.py`, `test_steam_section.py`)
+
+Met: design state steady and equal to the DWSIM streams; hold 2 h (header drift 1 kPa); mass
+conservation 5e-13 over a trip run; line-pack step within 9 % of hand calculation; 35 parameters, none
+without unit, basis and confidence. Not met: SCN-101 has 7 extra alarms (decision log F-2), so it is not
+a clean pass. 20 of 35 parameters are assumed. Open items: controller step-test tuning, the mass
+balance excludes tube hold-up (D-6), and the owner's typical values (question 5) are still needed.
+
+(Original plan text for Phase 2 follows.)
 
 - Five OTSGs modelled separately, HP separators, main header, six steam lines, blowdown flash
   drum, LP steam, HP BFW pumps from a fixed-level BFW tank.
