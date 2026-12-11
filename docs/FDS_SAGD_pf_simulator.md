@@ -536,10 +536,10 @@ At 0.63 ms per step the coupled plant runs about 1,600 times faster than real ti
 | Format (delivery reader): header, ISO time with -07:00, sorted, 7 fields; STAMP content hash; every point has values (1,789 of 1,789); design value equals workbook normal within 2 % of span (126 direct, 7 by ratio or offset) | PASS |
 | H3 no computed-loop alarm outside a placement window; H6 archive within 0.25 % + 5 noise sd of truth; H7 levels within 0 to 100 % | PASS |
 | H1 and H2 for SCN-103 (two placements), SCN-102 and SCN-106 | FAIL (known: F-10, F-7, F-13), 7 checks |
-| H4 SCN-103 copies PL-003 and PL-007 give the same alarm times within 1 min | **FAIL, not explained** (AI-2207A H differs by 3.9 min; five alarms occur in one copy only) |
-| H5 every computed loop ends its placement within 1 % of span of its value before the window | **FAIL, not explained** (for example EI-2306B 40 % of span after SCN-102, FIC-4102 7.7 % after SCN-103) |
+| H4 SCN-103 copies PL-003 and PL-007 give the same alarm times within 1 min | **FAIL, not explained** (full run: both copies raise the same 2 alarms; AI-2207A H and AI-2308A H differ by 1.67 min) |
+| H5 every computed loop ends its placement within 1 % of span of its value before the window | **FAIL, not explained** (full run: 16 of 8 × 133 loop-placements outside; worst FIC-4102 5.9 % of span after SCN-102, 5.6 % after SCN-104) |
 
-The 120-day run has not completed (stopped at day 73 of 120; no resume), so there is no full-length result yet.
+Results above are from the full 120-day run of 11 Dec 2026 (67.7 min wall, resumable since audit step 4): 120 day files, 2,581,791 archived rows, 897 events, historian hash 54b3210629b5aad1. The scripted-against-computed report is `out/COMPARISON.md` with figures in `out/comparison/`.
 
 ## 10. Limitations and known issues
 
@@ -563,7 +563,7 @@ The 120-day run has not completed (stopped at day 73 of 120; no resume), so ther
 1. Owner's typical values: CPF-to-pad distance, FWKO and treater dimensions, FWKO interface instrument and water valve capacity, glycol cooler flow split (plan question 5).
 2. TI-1354 normal and alarm limits (L7).
 3. Data ownership before any result leaves this machine (plan question 7). No git remote yet.
-4. Phase 7: finish the full run, triage H4 and H5, generate the comparison (section 12.1).
+4. Phase 7: triage H4 and H5 (section 12.1); the full run and the comparison are done.
 5. Cleanup in the order of `docs/QA_AUDIT_2026-12-11.md` section 3.
 
 ---
@@ -580,7 +580,7 @@ flowchart LR
     classDef later fill:#eeeeee,stroke:#777777,stroke-dasharray: 4 3,color:#000
     P0["Phase 0<br/>baseline"]:::done --> P1["Phase 1<br/>steam properties"]:::done --> P2["Phase 2<br/>steam section<br/>SCN-101"]:::done --> P3["Phase 3<br/>well pair<br/>SCN-102"]:::done --> P4["Phase 4<br/>oil treating<br/>SCN-103, 104"]:::done --> P5["Phase 5<br/>water, utilities<br/>SCN-105, 106"]:::done --> P6["Phase 6<br/>coupled plant"]:::done
     P6 --> P7["Phase 7<br/>historian, comparison,<br/>change list"]:::wip
-    P7 --> N1["Finish the 120-day run<br/>(needs resume)"]:::next
+    P7 --> N1["120-day run<br/>(done 11 Dec)"]:::done
     N1 --> N2["Triage gate failures H4, H5"]:::next
     N2 --> N3["Comparison report,<br/>delivery acceptance"]:::next
     P6 --> N4["Cleanup in audit order<br/>(QA_AUDIT section 3)"]:::next
@@ -595,10 +595,10 @@ flowchart LR
 
 | Item | State | What is left |
 |---|---|---|
-| Run the whole plant for 120 days with the eight scenario placements (`pf/run_historian.py`) | Built. A 2-day trial passes the format checks. The full run stopped at day 73 of 120 and cannot resume | Make the run resumable (audit R2), then run it (about 70 min) |
-| Build the historian in the source form (`pf/build_historian.py`) | Built; 133 computed loops, 251 computed points, the other points copied from the scripted base so the total stays 1,789 | Rebuild from the full run |
-| Gate (`pf/test_phase7.py`, H1 to H7, format, Q1) | On the trial: format, hash, Q1, H3, H6, H7 pass; 7 checks fail on known findings F-7, F-10, F-13; **H4 and H5 fail and are not explained** | Triage (audit V3); either lengthen the placement windows or find carried state between placements |
-| Scripted against computed (`pf/compare_scripted.py`) | Built; `out/COMPARISON.md` not yet generated | Run after the full historian |
+| Run the whole plant for 120 days with the eight scenario placements (`pf/run_historian.py`) | Done: full 120-day run on 11 Dec 2026, 67.7 min wall; resumable with `--resume` (audit step 4) | None |
+| Build the historian in the source form (`pf/build_historian.py`) | Built; 133 computed loops, 251 computed points, the other points copied from the scripted base so the total stays 1,789 | Done from the full run (33 s) |
+| Gate (`pf/test_phase7.py`, H1 to H7, format, Q1) | On the full run: format, hash, Q1, H3, H6, H7 pass; 7 checks fail on known findings F-7, F-10, F-13; **H4 and H5 fail and are not explained** | Triage (audit V3); either lengthen the placement windows or find carried state between placements |
+| Scripted against computed (`pf/compare_scripted.py`) | Done: `out/COMPARISON.md`, 6 scenarios, figures in `out/comparison/` | Owner review |
 | Change list for the source workbook (`tools/change_list.py`) | Built: `out/SOURCE_CHANGE_LIST.md` and `.xlsx`, 77 changes in 15 groups | Owner review |
 | OPC UA | Not built, optional in the plan | Decision by the owner |
 | Gate of the plan: the source project's delivery and question checks accept the historian | Re-implemented here (this project may not write in the source). Not yet passing in full | Closes with the three items above |
