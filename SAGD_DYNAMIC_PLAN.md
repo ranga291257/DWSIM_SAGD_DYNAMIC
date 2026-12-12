@@ -93,6 +93,10 @@ density are outputs.
 
 ### 3.2 Emulsion surrogate
 
+**Status (11 Dec 2026): not built.** Oil treating uses settling rules anchored on the workbook instead (FDS L9).
+The surrogate stays a later item (FDS 12.4). The steam side never needed one (IAPWS-IF97, section 3.1).
+The sensitivity study of `pf/sensitivity.py` is a different thing: it ranks assumed inputs and builds no model (FDS 8.5).
+
 The emulsion side keeps the proven method: design-of-experiment DWSIM flashes with
 Peng-Robinson and immiscible water, then a neural network with CasADi export.
 

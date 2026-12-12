@@ -504,6 +504,28 @@ At 0.63 ms per step the coupled plant runs about 1,600 times faster than real ti
 
 `python tools/regenerate_all.py` rebuilds every git-ignored output (`out/*.csv`, `build/`) and reruns every gate, scenario and hand check. Exit code 0 only if every step returns 0. The well pair, oil treating, water and utilities, Phase 6 and Phase 7 gates share `pf/gates.py`: a gate returns 0 when it passes, or when every failure is listed in `pf/known_findings.py` (the one copy of decision log F-7, F-10, F-13, keyed by scenario and alarm); the report then ends `**PASS with known findings**` and shows each one as `FAIL (known)`. Any other failure returns 1, and so does a listed finding that no longer occurs, so the list cannot go stale. The steam properties and steam section gates have no known findings and set their own exit codes. `python pf/known_findings.py` checks that every listed id is in the decision log (a rebuild step). Reports in `out/` (gate reports, hand checks, change list, comparison) are rebuilt but not tracked by git, since every rebuild changes their timings; `python tools/regenerate_all.py --snapshot TAG` copies them to `evidence/TAG/`, which is committed as the evidence of a phase or audit step. Machine paths are in `pf/config.py` (environment overrides), versions in `requirements.txt` and `docs/ENVIRONMENT.md`; `python tools/clean.py` lists regenerable files (dry run by default). `python -m pytest` runs the alarm unit tests (`tests/test_alarms.py`: limit, deadband, on- and off-delay, flame) and every gate script (`tests/test_gates.py`, a gate passes when its script exits 0). The code is an installed package (`pyproject.toml`, `pip install -e .`), so no script changes `sys.path`; `python pf/<script>.py` and `python -m pf.<script>` both work.
 
+### 8.5 Surrogate models and the sensitivity study
+
+Two different uses of many-run studies; only the second is in this project.
+
+| Part | Surrogate (design of experiment, then a neural network)? | Why |
+|---|---|---|
+| Steam and water | No, not needed | IAPWS-IF97 is exact and compiled to C (D-51); there is no slow flash to replace. This is the difference from `D:\poc\dwsim_dynamic`, whose gas properties came from DWSIM flashes |
+| Oil-water emulsion | Planned (plan 3.2), not built | Oil treating uses settling rules anchored on the workbook (L9). A surrogate would come in only if the emulsion properties need DWSIM flashes; later item (12.4) |
+| Sensitivity study (`pf/sensitivity.py`) | Not a surrogate | Every case runs the real model. It ranks which assumed inputs change the scenario results |
+
+Sensitivity study (11 Dec 2026; `out/SENSITIVITY.md`, figures `out/sensitivity_scn10x.png`). Morris elementary effects: 14
+parameters rated HIGH in the assumptions register, 10 trajectories, 170 runs of the scenario section models, 7 min on 8
+cores. Parameters are changed through `pf/params.py` OVERRIDES (empty in every normal run). Findings:
+
+- SCN-101: header pressure low point is set by `bfw_max` (OTSG turn-up) and `line_length`; the PIC-5601 L alarm time by
+  `line_length`. `tau_ovf` and `empty_margin` have no effect on these outputs.
+- SCN-102: TI-1354 H is never raised in 30 runs (peak 238.5 to 240 C against 250 C), so F-7 holds over the plausible
+  ranges. `dT_ref` alone decides whether the SIF trips (TT-1394 HH in 13 of 30 runs).
+- SCN-103: LIC-2202A H is raised in 29 of 90 runs, driven by `rag_formation`, `rag_decay` and the interface drain
+  cut-off (`interface_water_min`), so F-10 depends on assumptions the owner can check (valve capacity, probe type,
+  rag behaviour). The water cut (AI-2207A) is set by `fines_effect`, then `demulsifier_effect`.
+
 ## 9. Verification status (rebuild of 11 Dec 2026, compiled, parallel)
 
 **Gate tests**

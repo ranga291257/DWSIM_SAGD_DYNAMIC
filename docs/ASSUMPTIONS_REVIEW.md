@@ -69,6 +69,23 @@ The 12 stated values (water balance flows, tank hold-ups and level-controller la
 - Lumped well pair with transport delay and two lags fitted to the workbook's response pattern (D-15).
 - Process outlet temperatures in the glycol loop carried as deviations from the workbook's normals (D-25).
 
+## Sensitivity study results (11 Dec 2026)
+
+Which of the HIGH assumptions actually change the scenario results (`pf/sensitivity.py`, `out/SENSITIVITY.md`; Morris,
+170 runs). Ask the owner for these first:
+
+| Rank | Parameter | Decides | Data to ask for |
+|---|---|---|---|
+| 1 | bfw_max | SCN-101 header pressure low point (largest effect, about 3,300 kPa over 1.05 to 1.15) | Real OTSG maximum firing |
+| 2 | line_length | SCN-101 header low point and PIC-5601 L time (4.8 min over 2 to 10 km) | CPF-to-pad distance |
+| 3 | rag_formation, rag_decay, interface_water_min | Whether LIC-2202A H occurs in SCN-103 (29 of 90 runs; F-10) | Rag layer behaviour, FWKO water valve capacity, interface probe type |
+| 4 | fines_effect, demulsifier_effect | SCN-103 water cut peak (AI-2207A) | Demulsifier bottle tests |
+| 5 | dT_ref | Whether the SCN-102 SIF trips (13 of 30 runs) | Wellhead temperature behaviour with live steam |
+| low | steam_cooling_eff, fwko_residence, treater_residence, tau_ovf | Small effects on the outputs studied | |
+| none | empty_margin | No effect on the SCN-101 outputs | |
+
+F-7 (TI-1354 H missed) holds over every run: the winding peak stays 238.5 to 240 C against 250 C.
+
 ## Result summary the assumptions feed
 
 | Scenario | Expected alarms | Missed | Cause of the miss |

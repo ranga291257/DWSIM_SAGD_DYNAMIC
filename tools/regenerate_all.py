@@ -49,7 +49,8 @@ HISTORIAN = [                                  # Phase 7, with --historian: abou
     [("Phase 7 gate", ["pf/test_phase7.py"]), ("scripted against computed", ["pf/compare_scripted.py"])],
 ]
 REPORTS = ["out/HANDCHECK.md", "out/HANDCHECK.xlsx", "out/SOURCE_CHANGE_LIST.md", "out/SOURCE_CHANGE_LIST.xlsx",
-           "out/COMPARISON.md", "out/ic_normal.md", "out/comparison/*.png", "out/test_*.md"]
+           "out/COMPARISON.md", "out/ic_normal.md", "out/comparison/*.png", "out/test_*.md",
+           "out/SENSITIVITY.md", "out/sensitivity_*.png"]
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
 
 

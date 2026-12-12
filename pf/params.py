@@ -6,9 +6,13 @@
 
 param(name, value, unit, basis, confidence) records the value with its unit, basis and confidence (stated, derived or
 assumed; anything else raises) and returns the value. A Registry is a dict of name -> {value, unit, basis, confidence}.
+
+OVERRIDES (name -> value) replaces a parameter's value for a study (pf/sensitivity.py). It is empty in every normal
+run; set it in a fresh process before the model modules are imported (steam_section reads its parameters at import).
 """
 
 CONFIDENCE = ("stated", "derived", "assumed")
+OVERRIDES = {}
 
 
 class Registry(dict):
@@ -19,5 +23,7 @@ class Registry(dict):
     def param(self, name, value, unit, basis, conf):
         if conf not in CONFIDENCE:
             raise ValueError(f"{self.owner}.{name}: confidence {conf!r} is not one of {CONFIDENCE}")
+        if name in OVERRIDES:
+            value = OVERRIDES[name]
         self[name] = {"value": value, "unit": unit, "basis": basis, "confidence": conf}
         return value
