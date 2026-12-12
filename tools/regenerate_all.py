@@ -50,7 +50,7 @@ HISTORIAN = [                                  # Phase 7, with --historian: abou
 ]
 REPORTS = ["out/HANDCHECK.md", "out/HANDCHECK.xlsx", "out/SOURCE_CHANGE_LIST.md", "out/SOURCE_CHANGE_LIST.xlsx",
            "out/COMPARISON.md", "out/ic_normal.md", "out/comparison/*.png", "out/test_*.md",
-           "out/SENSITIVITY.md", "out/sensitivity_*.png"]
+           "out/SENSITIVITY.md", "out/sensitivity_*.png", "out/THETA_TAU.md"]
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
 
 

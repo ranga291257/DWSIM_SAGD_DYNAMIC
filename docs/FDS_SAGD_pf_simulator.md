@@ -526,6 +526,16 @@ cores. Parameters are changed through `pf/params.py` OVERRIDES (empty in every n
   cut-off (`interface_water_min`), so F-10 depends on assumptions the owner can check (valve capacity, probe type,
   rag behaviour). The water cut (AI-2207A) is set by `fines_effect`, then `demulsifier_effect`.
 
+### 8.6 Dead time and time constant for BS_SAGD_WIN11
+
+`pf/theta_tau.py` fits the shape BS_SAGD_WIN11 uses for every scenario effect (ramp of the event, dead time theta,
+first-order lag tau; `INP_Response_Paths`, read only) to event-only runs of the coupled plant: the initiating event of
+SCN-101 to 104 and nothing else, 8 h from the design steady state. 70 tag responses move at least 1 % of span: 38 fit the
+first-order shape within 10 % (37 tags proposed, change list P-6), 20 have a shape the table cannot draw (two time scales
+on the pad headers and flows, TDIC-1364), 12 are still moving after 8 h. Most workbook tau are 2 to 400 times shorter than
+the model (PIC-5601: 120 s against 922 s; hand check: 63 % of the fall at 1,105 s). The fitted values inherit the model's
+assumptions (8.5: `line_length` and `bfw_max` set the header). Report `out/THETA_TAU.md`.
+
 ## 9. Verification status (rebuild of 11 Dec 2026, compiled, parallel)
 
 **Gate tests**

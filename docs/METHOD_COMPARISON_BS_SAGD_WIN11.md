@@ -74,7 +74,7 @@ speed, coverage and ease of use; this project wins on whether the data is physic
 1. **Hybrid historian (built).** Phase 7 already takes the 251 computed points from this project and the other
    points from BS_SAGD_WIN11, in BS_SAGD_WIN11's delivery format (`pf/build_historian.py`), and compares the two
    (`pf/compare_scripted.py`, `out/COMPARISON.md`).
-2. **Calibrate the θ / τ table from the model (proposed, not started).** Step each scenario's initiating event in
+2. **Calibrate the θ / τ table from the model (done 11 Dec 2026: `pf/theta_tau.py`, `out/THETA_TAU.md`, change list P-6).** Step each scenario's initiating event in
    this model and fit a dead time and first-order lag to each computed tag. The result is a θ / τ per tag *and per
    cause*, set beside the 18 rows of `INP_Response_Paths`. BS_SAGD_WIN11 keeps its 2-minute build and gains timing
    with a physical basis. Where one first-order lag fits poorly (inverse response, oscillation), the fit residual

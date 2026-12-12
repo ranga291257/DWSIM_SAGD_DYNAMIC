@@ -30,6 +30,8 @@ PROPOSALS = [
      "F-10: the interface controller drains free water and holds the level; the alarm needs probe type and water valve capacity"),
     ("P-5", "INP_Scenarios", "SCN-106 causal sequence", "review the freeze chain",
      "F-13: a flowing glycol bank cannot freeze at -42 C; the chain needs a low-flow bundle (cooler flow split)"),
+    ("P-6", "INP_Response_Paths", "theta and tau per tag", "add the 37 tag rows of out/THETA_TAU.md (fitted on the dynamic model) above the type defaults",
+     "D-55: event-only runs of the coupled model; most workbook tau are 2 to 400 times shorter than the model (header PIC-5601 120 s against 922 s)"),
 ]
 
 

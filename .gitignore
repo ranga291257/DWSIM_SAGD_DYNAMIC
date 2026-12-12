@@ -23,3 +23,5 @@ out/comparison/
 out/test_*.md
 out/SENSITIVITY.md
 out/sensitivity_*.png
+out/THETA_TAU.md
+out/theta_tau.csv
