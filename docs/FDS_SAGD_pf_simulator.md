@@ -75,7 +75,50 @@ Section 12 lists what is ahead.
 | — | `tools/update_master.py` | Writes the dynamic data and the change log into R1 | R1 |
 | — | `tools/regenerate_all.py` | Rebuilds every output and reruns every check (section 8.4) | all of `out/` |
 
-**DWSIM's role.** DWSIM 10.3 supplies the steady state that every section starts from (R3) and is the reference for the design-state tests. The time loop never calls DWSIM. Steam properties are computed directly from IF97 (no surrogate error); DWSIM's own dynamic mode is not used.
+**DWSIM's role.** DWSIM 10.3 supplies the steady state that every section starts from (R3) and is the reference for the design-state tests. The time loop never calls DWSIM. Steam properties are computed directly from IF97 (no surrogate error); DWSIM's own dynamic mode is not used. Section 3.0 shows the handover.
+
+### 3.0 How DWSIM and pf work together
+
+The dynamics are the `pf` model. DWSIM sets the starting point; it does not take part in the time loop. The handover has four steps.
+
+**Step 1: DWSIM gives the design point (offline, once).** Three DWSIM 10.3 steady-state flowsheets (FIELD, CPF, STEAM, `cases/flowsheets/SAGD_DYN_*_SS.dwxml`) were solved in DWSIM. Their results were exported to `SAGD_DYN_sim_base.json`, and that file is the design point the code reads. At run time `pf` reads the JSON, not DWSIM. `pf/dwsim_boot.py` opens DWSIM only in `tools/phase0_baseline.py`, which checks that the flowsheets still open and that the JSON matches the source project.
+
+**Step 2: each section starts from its design state (`pf/steam_section.py`, `pf/oil_treating.py`, `pf/well_pair.py`, `pf/water_utilities.py`).** Each section builds its own state at the design point. The steam section reads its design values from the JSON. The field, oil treating and water sections take theirs from the workbook and their registered parameters. Every number that is not a workbook value or a DWSIM result is registered with a unit, a basis and a confidence (`pf/params.py`).
+
+**Step 3: sections are joined by ratios (`pf/plant.py`, D-46).** A flow that crosses a battery limit (for example pad steam, produced water, BFW) is passed as a ratio to its design value. Because every section starts at its design state and the ratios are 1.0 at design, the coupled plant starts exactly steady.
+
+**Step 4: settle to a stored normal steady state (`pf/ic_normal.py`, D-53).** The coupled plant runs 24 h at design conditions with no drift and design ambient, and the result is stored in `out/work/ic_normal.pkl`. It is within 0.35 % of the DWSIM design point (makeup, LP flash and blowdown move most). A 6 h hold must keep every recorded signal flat. Each scenario loads this state 2 h before its initiating event, so no scenario inherits another's state.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant DW as DWSIM 10.3 (offline)
+    participant JS as sim_base.json and workbook
+    participant SEC as pf sections (steam, field, oil treating, water, glycol)
+    participant CP as CoupledPlant (pf/plant.py)
+    participant IC as IC-NORMAL (pf/ic_normal.py)
+    participant RUN as Scenario run (pf/run_historian.py)
+    participant HI as Historian (out/historian)
+    DW->>JS: steady-state results exported (design point)
+    JS->>SEC: design state of each section, with parameters registered
+    SEC->>CP: sections joined by ratios to design (D-46)
+    CP->>IC: settle 24 h at design, hold 6 h, store state (D-53)
+    IC->>RUN: load stored state 2 h before the initiating event
+    loop every dt = 1 s, no DWSIM call
+        RUN->>CP: step (controllers, trips, operator actions, alarms)
+        CP->>HI: recorded signals
+    end
+```
+
+What DWSIM does and does not do in this pipeline:
+
+| Role | DWSIM 10.3 | pf |
+|---|---|---|
+| Steady-state design point | Yes (offline, flowsheets, exported to JSON) | Reads the JSON |
+| Dynamic integration | No (DWSIM dynamic mode is not used) | Yes: implicit Euler with Newton, CasADi Jacobian |
+| Steam and water properties | Not used at run time | IAPWS-IF97, compiled (D-51) |
+| Alarms, controllers, trips, operator actions | No | Yes |
+| Check of the design point | `tools/phase0_baseline.py` opens the flowsheets | Gates compare with the design point |
 
 ### 3.1 System context
 
@@ -668,4 +711,5 @@ The audit `docs/QA_AUDIT_2026-12-11.md` lists the findings and the order of work
 | Rev | Date | Change |
 |---|---|---|
 | A | 11 Dec 2026 | As built, end of Phase 6 |
+| C | 11 Dec 2026 | Added section 3.0 (how DWSIM and pf work together, with sequence diagram); corrected the DWSIM paragraph in section 3 to say the run reads the exported JSON, not the DWSIM engine |
 | B | 11 Dec 2026 | Added sections 3.1 to 3.8 (diagrams), Phase 7 status, section 12 (what is ahead). Corrected the step order in 8.2 (the steam section runs last) and the statement on gate exit codes in 8.4. Added limitations L11 and L12 |
