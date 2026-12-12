@@ -10,7 +10,6 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 from pf.alarms import Alarms  # noqa: E402
 from pf.plant import CoupledPlant, scn000_ambient  # noqa: E402
 import pf.run_scn101 as s101  # noqa: E402

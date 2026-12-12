@@ -10,16 +10,12 @@ ratios to the DWSIM design point, so the coupled plant starts exactly steady (pl
 Units: water loop in m3/d of cold water equivalent (1000 kg/m3, as OUT_Water_Balance). All coupling numbers are parameters.
 """
 import math
-import sys
 from collections import deque
-from pathlib import Path
 
 import numpy as np
 from pf import master
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 from pf.oil_treating import Plant as OilPlant  # noqa: E402
 from pf.control import PI  # noqa: E402  (shared, audit D2)
 from pf.params import Registry  # noqa: E402

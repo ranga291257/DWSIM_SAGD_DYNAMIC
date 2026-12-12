@@ -4,7 +4,6 @@ import sys
 from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 from pf.well_pair import WellPair, PARAMS  # noqa: E402
 import pf.run_scn102 as sc  # noqa: E402
 from pf import master  # noqa: E402

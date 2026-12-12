@@ -3,10 +3,12 @@
 Dynamic (pressure-flow) simulator for the fictional Blue Star SAGD facility. Sister project of
 `D:\poc\dwsim_dynamic`, which proved the method on a gas well pad.
 
-**Status (2026-12-11): Phases 0 to 6 built and tested (tag `phase6`); SCN-101 to SCN-105 mostly reproduced, SCN-106 parked. Phase 7 (outputs) is next.**
+**Status (2026-12-11): Phases 0 to 7 built; Phase 7 gate passes with known findings (F-7, F-10, F-13, F-18, F-19). QA audit steps 0 to 9 done (`docs/QA_AUDIT_2026-12-11.md`).**
 The as-built design is in `docs/FDS_SAGD_pf_simulator.md`. The steam equations are compiled to C on first run
 (gcc from MSYS2; falls back to the CasADi interpreter, same results) and independent runs go in parallel:
-`python tools/regenerate_all.py` rebuilds everything in about 2 minutes.
+`python tools/regenerate_all.py` rebuilds everything in about 2 minutes, then `python -m pytest` answers "is it green?" (unit tests and every gate).
+
+Setup once: `python -m pip install -r requirements.txt pytest setuptools`, then `python -m pip install -e . --no-build-isolation` (makes `pf`, `models` and `tools` importable from any folder; `docs/ENVIRONMENT.md`).
 
 ## Read in this order
 

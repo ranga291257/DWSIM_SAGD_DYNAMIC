@@ -13,7 +13,6 @@ from pathlib import Path
 import openpyxl
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 from pf import config  # noqa: E402
 
 SRC = config.SOURCE_PROJECT
@@ -55,7 +54,6 @@ def compare_streams():
 
 
 def open_flowsheets():
-    sys.path.insert(0, str(ROOT))   # local pf/dwsim_boot.py; works on copies so the source is never touched
     from pf.dwsim_boot import open_flowsheet  # noqa
     work = OUT / "work"
     work.mkdir(exist_ok=True)

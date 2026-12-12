@@ -126,8 +126,6 @@ PARAM_HEADER = ["Parameter", "Value", "Unit", "Basis", "Confidence", "Dyn change
 
 def collect_params(modname):
     """A module's PARAMS, after building the objects whose constructors fill it."""
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
     mod = importlib.import_module(modname)
     if modname.endswith("well_pair"):
         mod.WellPair()

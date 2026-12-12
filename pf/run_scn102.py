@@ -2,14 +2,12 @@
 F_MAX of injected steam over RAMP_MIN) and the operator actions of INP_Scenario_Steps are applied. Operator
 actions are anchored on the first TDIC-1364 L alarm, as in the workbook (T0 rule: first alarm).
 """
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 from pf.alarms import Alarms  # noqa: E402
 from pf.well_pair import WellPair  # noqa: E402
 

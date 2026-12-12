@@ -1,12 +1,10 @@
 """SCN-103 (FWKO A interface upset, tight emulsion) and SCN-104 (treater B grid trip, dilbit off-spec on BS&W).
 Only initiating events and the operator actions of INP_Scenario_Steps are applied; alarms must follow.
 """
-import sys
 from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 from pf.alarms import Alarms  # noqa: E402
 from pf.oil_treating import Plant  # noqa: E402
 

@@ -22,7 +22,13 @@ All in `pf/config.py`. Set the environment variable to move one; the default is 
 | `SAGD_CC` | gcc on PATH | C compiler |
 | `SAGD_MSYS2_GCC` | `C:/msys64/mingw64/bin/gcc.exe` | Fallback C compiler |
 
+## Install
+
+    python -m pip install -r requirements.txt
+    python -m pip install -e . --no-build-isolation      # pf, models, tools importable from any folder (pyproject.toml)
+
 ## Check a rebuild
 
     python tools/regenerate_all.py
     sha256sum -c out/golden.sha256        # all 12 must say OK
+    python -m pytest                      # unit tests (tests/test_alarms.py) and every gate (tests/test_gates.py)

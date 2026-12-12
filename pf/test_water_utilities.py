@@ -2,7 +2,6 @@
 import sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 from pf.water_utilities import Glycol, PARAMS  # noqa: E402
 import pf.run_scn105_106 as sc  # noqa: E402
 from pf import known_findings as kf  # noqa: E402

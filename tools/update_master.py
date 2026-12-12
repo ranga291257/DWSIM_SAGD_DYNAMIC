@@ -26,7 +26,6 @@ Usage: python tools/update_master.py
 
 import shutil
 
-import sys
 
 from datetime import date
 
@@ -42,7 +41,6 @@ from openpyxl.styles import Font, PatternFill
 
 ROOT = Path(__file__).resolve().parent.parent
 
-sys.path.insert(0, str(ROOT))
 
 from pf import master  # noqa: E402
 

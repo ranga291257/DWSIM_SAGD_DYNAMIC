@@ -5,7 +5,6 @@ Hand-method rules: use only round constants and steam-table values a plant engin
 a nomogram (Watson latent heat, ideal gas with a Z factor, cp ~ 4.5 kJ/kg/K for hot water, hfg ~ 2000 kJ/kg at
 1 MPa); two or three figures; no iteration. The simulation need only agree to order of magnitude.
 """
-import sys
 from pathlib import Path
 
 import casadi as ca
@@ -13,7 +12,6 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 from tools.handcheck import HandSheet  # noqa: E402
 from models.steam_props import sat_props  # noqa: E402
 
@@ -40,7 +38,6 @@ h.check("P1", "C-104", "Flash fraction of 10.1 MPa saturated liquid to 1.1 MPa",
         "tight", "(hf(10 MPa) 1408 - hf(1.1 MPa) 781) / hfg(1.1 MPa) 2000, all remembered steam-table values")
 
 # ---------------------------------------------------------------- Stage P2: steam section
-sys.path.insert(0, str(ROOT))
 from pf.steam_section import Model, P as PRM  # noqa: E402
 
 m = Model()

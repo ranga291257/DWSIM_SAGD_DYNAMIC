@@ -19,7 +19,6 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 from pf import master  # noqa: E402
 from pf import known_findings as kf  # noqa: E402
 from pf.gates import Gate  # noqa: E402

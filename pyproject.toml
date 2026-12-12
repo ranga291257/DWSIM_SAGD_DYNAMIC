@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sagd-pf-dynamic"
+version = "0.7.0"
+description = "Blue Star SAGD pressure-flow dynamic simulator (proof of concept)"
+requires-python = ">=3.14"
+
+[tool.setuptools]
+packages = ["pf", "models", "tools"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]            # pf/test_*.py are gate scripts, run through tests/test_gates.py
+addopts = "-q"

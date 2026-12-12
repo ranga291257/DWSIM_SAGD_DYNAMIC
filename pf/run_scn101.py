@@ -1,8 +1,6 @@
 """SCN-101: OTSG-3 flame failure. Applies only the initiating event and the operator actions of INP_Scenario_Steps."""
-import sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 from pf.steam_sim import SteamSim
 
 EVENTS = [

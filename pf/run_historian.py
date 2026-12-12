@@ -34,7 +34,6 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 from pf import master  # noqa: E402
 from pf.plant import CoupledPlant, scn000_ambient  # noqa: E402
 from pf.water_utilities import WacBed  # noqa: E402

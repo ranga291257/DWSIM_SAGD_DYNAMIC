@@ -1,10 +1,8 @@
 """SCN-105 (WAC C hardness breakthrough) and SCN-106 (glycol air cooler freeze). Only initiating events and the
 operator actions of INP_Scenario_Steps are applied; alarms must follow from the models."""
-import sys
 from pathlib import Path
 import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 from pf.alarms import Alarms  # noqa: E402
 from pf.water_utilities import Glycol, WacBed  # noqa: E402
 

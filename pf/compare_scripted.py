@@ -20,7 +20,6 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 from pf import master  # noqa: E402
 from pf.build_historian import MAP, SCRIPTED  # noqa: E402
 
