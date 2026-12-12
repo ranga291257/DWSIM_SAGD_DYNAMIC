@@ -103,7 +103,7 @@ def main():
         sid, pid = q["sid"], q["pid"]
         exp = [s.strip() for s in str(scen[sid][9]).split(";") if s.strip() and s.strip() != "None"]
         w = on[(on["t"] >= ws) & (on["t"] <= we)].sort_values("t")
-        got = dict(zip(w["key"][::-1], w["t"][::-1]))                     # first occurrence of each
+        got = dict(zip(w["key"][::-1], w["t"][::-1], strict=True))                     # first occurrence of each
         first_times[pid] = {k: (t - T0) / 60 for k, t in got.items()}
         anchor = scen[sid][5]
         first = w.iloc[0]["key"] if len(w) else None
@@ -122,7 +122,7 @@ def main():
         inside |= (on["t"].to_numpy() >= ws) & (on["t"].to_numpy() <= we)
     outside = on[~inside]
     report("H3 no alarm of a computed loop outside the placement windows", outside.empty,
-           f"{len(on)} alarm ON events of computed loops, {len(outside)} outside" + (f": {list(zip(outside['Time'], outside['key']))[:8]}" if len(outside) else ""))
+           f"{len(on)} alarm ON events of computed loops, {len(outside)} outside" + (f": {list(zip(outside['Time'], outside['key'], strict=True))[:8]}" if len(outside) else ""))
     tr = np.load(ROOT / "out" / "work" / "hist_truth.npz")
     by_sid = defaultdict(list)
     for q, *_ in wins:

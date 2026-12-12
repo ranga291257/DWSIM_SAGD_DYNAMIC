@@ -55,7 +55,7 @@ def run(t_end=10 * 3600, f_max=F_MAX, ramp_min=RAMP_MIN, tune=None, trigger=None
 def check(df):
     ev = Alarms().evaluate(df, SIGNALS)
     got = {}
-    for t, tag, kind, lim, val, prio in ev:
+    for t, tag, kind, lim, val, _prio in ev:
         got.setdefault(f"{tag} {kind}", (t, val, lim))
     return ev, got
 
@@ -86,8 +86,6 @@ def handcheck_deposits(h):
     h.check("P3", "C-305", "Subcool gain to ESP speed", "11.5/9", "gain_sim", 1.45, "C/Hz", "normal",
             "workbook SCN-102 recovery: 9 Hz speed cut returns subcool from 2 to 13.5 C (a stated pair of numbers)")
     ev, got = check(df)
-    for tag, key in (("TDIC-1364 L", "t_first_alarm"),):
-        pass
     if t_a:
         h.deposit("P3", "t_alarm_min", t_a / 60.0, "min", "first TDIC-1364 L alarm in the SCN-102 run")
         h.deposit("P3", "ramp_min", RAMP_MIN, "min", "short-circuit growth time (event definition)")

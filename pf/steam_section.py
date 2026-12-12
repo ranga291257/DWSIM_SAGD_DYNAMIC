@@ -256,7 +256,7 @@ class Model:
         self.d["rho_L"] = rho_L
         P_pad0 = float(self.pad_pressure(P_L0))
         self.d["P_pad0"] = P_pad0
-        self.K["pad"] = [w / (u0 * float(sqrt_s(rL * (P_pad0 - p["P_inj"])))) for w, rL in zip(self.pad_w0, rho_L)]
+        self.K["pad"] = [w / (u0 * float(sqrt_s(rL * (P_pad0 - p["P_inj"])))) for w, rL in zip(self.pad_w0, rho_L, strict=True)]
         self.d["w_lp_total"] = w_lp
 
     @staticmethod
@@ -469,7 +469,7 @@ class Model:
         return z, maxit, n0
 
     def measure(self, z, u):
-        return dict(zip(self.out_names, np.array(self.out_fn(z, u)).ravel()))
+        return dict(zip(self.out_names, np.array(self.out_fn(z, u)).ravel(), strict=True))
 
     def z_of(self, x):
         return x / XN

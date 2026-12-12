@@ -99,7 +99,7 @@ class HandSheet:
             for cell in sh[1]:
                 cell.font = Font(bold=True)
                 cell.fill = PatternFill("solid", fgColor="DDDDDD")
-            for col, w in zip("ABCDEFGHIJK", (7, 14, 38, 44, 60, 14, 14, 10, 10, 10, 30)):
+            for col, w in zip("ABCDEFGHIJK", (7, 14, 38, 44, 60, 14, 14, 10, 10, 10, 30), strict=True):
                 sh.column_dimensions[col].width = w
         wb.save(xlsx)
         lines += ["", f"**{n_ok} OK, {n_chk} CHECK, {n_fail} FAIL** of {len(self.checks)}"]

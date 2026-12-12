@@ -307,10 +307,10 @@ def main(raw=RAW, scripted=SCRIPTED):
     days = [f.stem for f in files]
     pts = pd.read_csv(scripted / "points.csv", dtype=str, keep_default_na=False)
     pts["pid"] = range(len(pts))
-    pid_of = dict(zip(pts["Source tag"], pts["pid"]))
+    pid_of = dict(zip(pts["Source tag"], pts["pid"], strict=True))
     st = dict(rs)
     jobs = []
-    for k, (loop, (expr, mode)) in enumerate(MAP.items()):
+    for k, (loop, (_expr, _mode)) in enumerate(MAP.items()):
         pv = f"BS.{loop}.PV"
         if pv not in pid_of:
             continue
@@ -324,7 +324,7 @@ def main(raw=RAW, scripted=SCRIPTED):
         jobs.append((loop, pids, spec))
     computed_tags = {f"BS.{j[0]}.{pt}" for j in jobs for pt in ("PV", "SP", "OP") if f"BS.{j[0]}.{pt}" in pid_of}
     g = dict(st=st, files=[str(f) for f in files], computed_tags=computed_tags, pid_of=pid_of,
-             src_tag=dict(zip(pts["pid"], pts["Source tag"])))
+             src_tag=dict(zip(pts["pid"], pts["Source tag"], strict=True)))
     workers = max(1, (os.cpu_count() or 2) // 2)
     with ProcessPoolExecutor(max_workers=workers, initializer=init_worker, initargs=(g,)) as ex:
         res = list(ex.map(build_loop, jobs))
@@ -333,11 +333,11 @@ def main(raw=RAW, scripted=SCRIPTED):
     # ---- archive rows by day
     n_day = int(86400 / DT)
     comp_by_day = {d: [] for d in range(len(days))}
-    for loop, rows, ev, chk, _ in res:
+    for loop, rows, ev, _chk, _ in res:
         for pid, idx, val, q in rows:
-            for i, v, qq in zip(idx, val, q):
+            for i, v, qq in zip(idx, val, q, strict=True):
                 comp_by_day.setdefault(int(i // n_day), []).append((pid, int(i), float(v), int(qq)))
-    pts_vals = {int(p): (a, u, s) for p, a, u, s in zip(pts["pid"], pts["Asset"], pts["Unit"], pts["Signal"])}
+    pts_vals = {int(p): (a, u, s) for p, a, u, s in zip(pts["pid"], pts["Asset"], pts["Unit"], pts["Signal"], strict=True)}
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "historian").mkdir(parents=True)
@@ -350,7 +350,7 @@ def main(raw=RAW, scripted=SCRIPTED):
 
     # ---- events: computed alarms + model events + scripted events not replaced
     ev_rows = []
-    for loop, rows, ev, chk, _ in res:
+    for loop, rows, ev, _chk, _ in res:
         r = pts.loc[pid_of[f"BS.{loop}.PV"]]
         for i, d, typ, lim, s in ev:
             ev_rows.append((i * DT + d, r["Asset"], "ALARM", s, f"{loop} {typ} ({lim:g} {r['Unit']})"))
@@ -389,7 +389,7 @@ def main(raw=RAW, scripted=SCRIPTED):
     # ---- answer key with the model's observed alarms in each window
     obs = []
     on = [(t, src) for t, a, et, sa, src in allev if et == "ALARM" and sa == "ON"]
-    for (ws, we, sid), (_, r) in zip(win, pl.iterrows()):
+    for (ws, we, sid), (_, r) in zip(win, pl.iterrows(), strict=True):
         T0 = (datetime.fromisoformat(r["T0"][:19]) - start).total_seconds()
         got = [f"{re.match(r'^(\S+ \S+)', s).group(1)} T{(t - T0) / 60:+.1f}" for t, s in on if ws <= t <= we]
         obs.append("; ".join(got))

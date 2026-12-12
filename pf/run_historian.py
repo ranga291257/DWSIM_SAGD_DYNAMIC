@@ -237,7 +237,7 @@ def main(days=None, trial=False, resume=False):
     days = days or (2 if trial else int(rs["days"]))
     ld = leads(scen, win)
     pls = []
-    for k, (pid, sid, t0, copy, *_r) in enumerate(sorted((r for r in sched if r[1] != "SCN-000"), key=lambda r: str(r[2]))):
+    for k, (pid, sid, t0, _copy, *_r) in enumerate(sorted((r for r in sched if r[1] != "SCN-000"), key=lambda r: str(r[2]))):
         T0 = (start + timedelta(hours=3 + 5 * k)) if trial else datetime.fromisoformat(str(t0))
         lead = ld[sid]["lead_s"]
         t_start = (T0 - start).total_seconds() - (lead if lead is not None else -ld[sid]["first_step_min"] * 60)

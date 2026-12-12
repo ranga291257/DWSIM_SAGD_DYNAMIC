@@ -35,7 +35,7 @@ _SAT = (0, 0.11670521452767E+04, -0.72421316703206E+06, -0.17073846940092E+02,
 def _psum(coef, pe, te, x, y):
     """sum_k coef_k * x**pe_k * y**te_k, written term by term so CasADi keeps the graph small."""
     s = 0
-    for c, i, j in zip(coef, pe, te):
+    for c, i, j in zip(coef, pe, te, strict=True):
         s = s + float(c) * x ** int(i) * y ** int(j)
     return s
 
@@ -55,9 +55,9 @@ def region1(T, P):
     """Returns v (m3/kg), h (kJ/kg), cp (kJ/kg/K); T in K, P in MPa."""
     tr, pr = 1386.0 / T, P / 16.53
     a, b = 7.1 - pr, tr - 1.222
-    gp = -sum(float(c) * i * a ** (int(i) - 1) * b ** int(j) for c, i, j in zip(_n1, _I1, _J1) if i != 0)
-    gt = sum(float(c) * j * a ** int(i) * b ** (int(j) - 1) for c, i, j in zip(_n1, _I1, _J1) if j != 0)
-    gtt = sum(float(c) * j * (j - 1) * a ** int(i) * b ** (int(j) - 2) for c, i, j in zip(_n1, _I1, _J1) if j > 1 or j < 0)
+    gp = -sum(float(c) * i * a ** (int(i) - 1) * b ** int(j) for c, i, j in zip(_n1, _I1, _J1, strict=True) if i != 0)
+    gt = sum(float(c) * j * a ** int(i) * b ** (int(j) - 1) for c, i, j in zip(_n1, _I1, _J1, strict=True) if j != 0)
+    gtt = sum(float(c) * j * (j - 1) * a ** int(i) * b ** (int(j) - 2) for c, i, j in zip(_n1, _I1, _J1, strict=True) if j > 1 or j < 0)
     return pr * gp * R * T / P / 1000, tr * gt * R * T, -R * tr ** 2 * gtt
 
 
@@ -66,11 +66,11 @@ def region2(T, P):
     tr = 540.0 / T
     c = tr - 0.5
     gop = 1.0 / P
-    got = sum(float(n) * j * tr ** (int(j) - 1) for n, j in zip(_no, _Jo) if j != 0)
-    gott = sum(float(n) * j * (j - 1) * tr ** (int(j) - 2) for n, j in zip(_no, _Jo) if j != 0 and j != 1)
-    grp = sum(float(n) * i * P ** (int(i) - 1) * c ** int(j) for n, i, j in zip(_n2, _I2, _J2) if i != 0)
-    grt = sum(float(n) * j * P ** int(i) * c ** (int(j) - 1) for n, i, j in zip(_n2, _I2, _J2) if j != 0)
-    grtt = sum(float(n) * j * (j - 1) * P ** int(i) * c ** (int(j) - 2) for n, i, j in zip(_n2, _I2, _J2)
+    got = sum(float(n) * j * tr ** (int(j) - 1) for n, j in zip(_no, _Jo, strict=True) if j != 0)
+    gott = sum(float(n) * j * (j - 1) * tr ** (int(j) - 2) for n, j in zip(_no, _Jo, strict=True) if j != 0 and j != 1)
+    grp = sum(float(n) * i * P ** (int(i) - 1) * c ** int(j) for n, i, j in zip(_n2, _I2, _J2, strict=True) if i != 0)
+    grt = sum(float(n) * j * P ** int(i) * c ** (int(j) - 1) for n, i, j in zip(_n2, _I2, _J2, strict=True) if j != 0)
+    grtt = sum(float(n) * j * (j - 1) * P ** int(i) * c ** (int(j) - 2) for n, i, j in zip(_n2, _I2, _J2, strict=True)
                if j != 0 and j != 1)
     return P * (gop + grp) * R * T / P / 1000, tr * (got + grt) * R * T, -R * tr ** 2 * (gott + grtt)
 

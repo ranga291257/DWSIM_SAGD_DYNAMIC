@@ -62,7 +62,7 @@ def first_alarms(base, t_a, t_b):
     ev = pd.read_csv(base / "events.csv", dtype=str, keep_default_na=False)
     ev = ev[(ev["Event type"] == "ALARM") & (ev["State/Action"] == "ON")]
     out = {}
-    for t, s in zip(ev["Time"], ev["Source"]):
+    for t, s in zip(ev["Time"], ev["Source"], strict=True):
         tt = datetime.fromisoformat(t[:19])
         if t_a <= tt <= t_b:
             out.setdefault(re.match(r"^(\S+ \S+)", s).group(1), tt)

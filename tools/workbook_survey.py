@@ -71,7 +71,7 @@ def main():
     lines = eq[eq["Class"].isin(["PIPE.PL", "PIPE.HDR"])]
     ctrl = ins[ins["Function"] == "Control"]
     dt_vol = pv[pv["Property ID"].isin(["volume", "working_capacity", "nominal_capacity"])]
-    eq_dt = dict(zip(eq["Tag"], eq["Design type"]))
+    eq_dt = dict(zip(eq["Tag"], eq["Design type"], strict=True))
     vol_subjects = set(dt_vol["Subject"])
     with_vol = [t for t in vessels["Tag"] if t in vol_subjects or eq_dt.get(t, "") in vol_subjects]
     inv_vessels = set(invy["Vessel"])

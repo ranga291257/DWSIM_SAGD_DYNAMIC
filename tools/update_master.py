@@ -254,7 +254,7 @@ def main():
 
         style_header(ws)
 
-        for col, w in zip("ABCDEF", (28, 16, 18, 90, 12, 24)):
+        for col, w in zip("ABCDEF", (28, 16, 18, 90, 12, 24), strict=True):
 
             ws.column_dimensions[col].width = w
 
@@ -349,7 +349,7 @@ def main():
 
                    "", "", ""])
 
-    for col, w in zip("ABCDEFGHIJKL", (9, 11, 11, 24, 16, 20, 14, 14, 80, 40, 11, 10)):
+    for col, w in zip("ABCDEFGHIJKL", (9, 11, 11, 24, 16, 20, 14, 14, 80, 40, 11, 10), strict=True):
 
         lg.column_dimensions[col].width = w
 

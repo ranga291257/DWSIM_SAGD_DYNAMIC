@@ -35,7 +35,7 @@ def signals():
 def alarms(df):
     ev = Alarms().evaluate(df, signals())
     first = {}
-    for t, tag, kind, lim, val, prio in ev:
+    for t, tag, kind, _lim, _val, _prio in ev:
         first.setdefault(f"{tag} {kind}", round(t / 60))
     return first
 

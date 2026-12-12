@@ -65,7 +65,7 @@ def run106(t_end=8 * 3600):
 def check(df, sig, expected):
     ev = Alarms().evaluate(df, sig)
     got = {}
-    for t, tag, kind, lim, val, prio in ev:
+    for t, tag, kind, lim, val, _prio in ev:
         got.setdefault(f"{tag} {kind}", (t, val, lim))
     return got, [k for k in expected if k not in got], [k for k in got if k not in expected]
 

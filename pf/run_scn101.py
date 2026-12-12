@@ -46,7 +46,7 @@ def check(df):
     from pf.alarms import Alarms
     ev = Alarms().evaluate(df, signals())
     got = {}
-    for t, tag, kind, lim, val, prio in ev:
+    for t, tag, kind, _lim, _val, _prio in ev:
         got.setdefault(f"{tag} {kind}", []).append(t)
     missing = [e for e in EXPECTED if e not in got]
     unexpected = [k for k in got if k not in EXPECTED]

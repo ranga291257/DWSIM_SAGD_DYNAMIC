@@ -109,7 +109,7 @@ class Glycol:
         Cg = F / 3600 * self.rho * self.cp
         ratio = F / self.F0
         Q = []
-        for (Cp, Tin, Tout0, Q0), lf in zip(((self.dil_C, self.dil_in, self.dil_out0, self.Q_dil0), (self.pw_C, self.pw_in, self.pw_out0, self.Q_pw0)), self.load_f):
+        for (_Cp, Tin, _Tout0, Q0), lf in zip(((self.dil_C, self.dil_in, self.dil_out0, self.Q_dil0), (self.pw_C, self.pw_in, self.pw_out0, self.Q_pw0)), self.load_f, strict=True):
             q = Q0 * lf * ratio ** self.n_flow * (Tin - self.Ts) / (Tin - self.Ts0)
             Q.append(q)
         self.Q_users = Q

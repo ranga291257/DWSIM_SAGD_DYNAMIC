@@ -46,7 +46,7 @@ def load_pair(pair="WP-1304"):
     wb = master.wb(WB)
     wells = list(wb["INP_Wells"].iter_rows(values_only=True))
     hd = wells[0]
-    w = dict(zip(hd, next(r for r in wells[1:] if r[0] == pair)))
+    w = dict(zip(hd, next(r for r in wells[1:] if r[0] == pair), strict=True))
     inst = {r[0]: r for r in list(wb["INP_Instruments"].iter_rows(values_only=True))[1:] if r[0]}
     return w, inst
 
@@ -60,7 +60,7 @@ class WellPair:
             loops = (f"FIC-{u}1{k}", f"FIC-{u}2{k}", f"PI-{u}3{k}", f"PI-{u}4{k}", f"TI-{u}5{k}", f"TDIC-{u}6{k}",
                      f"SIC-{u}7{k}", f"II-{u}7{k}", f"PT-{u}8{k}", f"TT-{u}9{k}")
         n = {t: inst[t][11] for t in loops}                       # normal values
-        self.tags = dict(zip(("FIC_h", "FIC_t", "PI_inj", "PI_esp", "TI_motor", "TDIC", "SIC", "II", "PT_wh", "TT_wh"), loops))
+        self.tags = dict(zip(("FIC_h", "FIC_t", "PI_inj", "PI_esp", "TI_motor", "TDIC", "SIC", "II", "PT_wh", "TT_wh"), loops, strict=True))
         self.inst = inst
         # ---- stated (workbook)
         self.bit_m3d = param("bitumen_m3d", w["Design bitumen (m³/d)"], "m3/d", "INP_Wells", "stated")

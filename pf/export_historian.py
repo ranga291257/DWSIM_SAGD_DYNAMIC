@@ -36,7 +36,7 @@ for tag, col in signals().items():
         continue
     asset, unit = r[3], r[8]
     name = sig_name.get(tag) or re.sub(r"\W+", "_", str(r[4]).lower()).strip("_")
-    for t, v in zip(df["t_s"], df[col]):
+    for t, v in zip(df["t_s"], df[col], strict=True):
         ts = base + timedelta(seconds=float(t) - first_alarm_s)
         rows.append((ts.strftime("%Y-%m-%dT%H:%M:%SZ"), asset, name, round(float(v), 4), unit, "Good", f"BS.{tag}.PV"))
 out = pd.DataFrame(rows, columns=["Time", "Asset", "Signal", "Value", "Unit", "Quality", "Source tag"])
