@@ -38,7 +38,7 @@ def idle():
                                               ("SCN-103", ["oil_lic_pct_A", "oil_wc_pct_A", "oil_bsw_pct_A"], 3600),
                                               ("SCN-104", ["oil_grid_kV_B", "oil_bsw_pct_B", "oil_lact_bsw_pct"], 3600)])
 def test_no_action_is_the_scripted_run_until_its_first_operator_action(idle, sid, cols, seconds):
-    f = live.ROOT / "out" / idle[sid].spec.ref_file
+    f = live.ROOT / "out" / f"phase6_{sid.lower().replace('-', '')}.csv"
     if not f.exists():
         pytest.skip(f"{f.name} not built")
     ref = pd.read_csv(f)
@@ -148,6 +148,24 @@ def test_debrief_of_every_scenario(idle, tmp_path, monkeypatch):
         assert j["record_type"].iloc[0] == "disturbance" and j["t_from_T0_min"].iloc[0] == 0 and s.spec.event in set(j["text"])
         text = (d / "debrief.md").read_text(encoding="utf-8")
         assert s.spec.note in text and all(label in text for label, *_ in s.spec.key)
+        assert "| No action |" in text and "cripted" not in text
+        assert s.no_action().reset_index(drop=True).equals(s.table()[s.table()["t_s"] >= EVENT].reset_index(drop=True)), sid    # nobody acted: the same run
+
+
+@pytest.mark.parametrize("sid,act", [("SCN-102", dict(cmd="esp", hz=38)), ("SCN-103", dict(cmd="dose", pct=142)), ("SCN-104", dict(cmd="grid", kv=18)),
+                                     ("SCN-105", dict(cmd="bed_in", bed="D")), ("SCN-106", dict(cmd="heater", sp=75))])
+def test_the_debrief_compares_with_nobody_acting(idle, sid, act):
+    s = run(sid, [(600, act)], hours=1.0)
+    before, t, events, snaps = s.table(), s.p.t, s.events(), list(s.snaps)
+    base = s.no_action()
+    want = idle[sid].table()
+    want = want[(want["t_s"] >= EVENT) & (want["t_s"] <= t)]
+    assert base.reset_index(drop=True).equals(want.reset_index(drop=True))                       # the first run of a trainee who does nothing
+    assert s.table().equals(before) and s.p.t == t and s.events() == events and list(s.snaps) == snaps                      # the session itself is untouched
+    mine = before[before["t_s"] >= EVENT]
+    assert base.iloc[:100].reset_index(drop=True).equals(mine.iloc[:100].reset_index(drop=True)) and not base.reset_index(drop=True).equals(mine.reset_index(drop=True))
+    s.advance(600)
+    assert len(s.no_action()) == len(base) + 120                                                 # a later debrief continues it
 
 
 def test_the_instructor_changes_scenario():

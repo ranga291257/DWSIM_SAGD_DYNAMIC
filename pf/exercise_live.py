@@ -15,10 +15,12 @@ Instructor actions   run, pause, speed, start the event, save and restore a stat
 
 Shown on the page: model values without instrument noise, and alarms as true limit crossings (the historian's alarm
 rules: limit, deadband, on and off delay). Debrief writes out/exercise_live/<session>/: series.parquet, historian.csv
-(model points only), journal.csv, debrief.md, debrief.png. Acknowledgements are not written: nobody acknowledges alarms here.
+(model points only), journal.csv, debrief.md, debrief.png. The plot and the table compare the session with the same event
+and no operator action ("No action"), which the debrief runs itself from the moment of the event. Acknowledgements are not written: nobody acknowledges alarms here.
 A session of SCN-101 whose actions match a scripted case gives the same numbers (tests/test_exercise_live.py).
 """
 import argparse
+import copy
 import json
 import pickle
 import sys
@@ -48,9 +50,11 @@ MAX_S = 12 * 3600                                        # a session pauses itse
 SPEEDS = (1, 10, 60, 300)
 TRAINEE, INSTRUCTOR = "operator (trainee)", "instructor"
 P_SP = P["P_hdr_design"] / 1e3 - 101.325
-REFERENCE = {"cut_6": "scripted: cut at T+6", "cut_12": "scripted: cut at T+12", "no_cut": "scripted: no cut"}
 SESSION_COMMANDS = ("run", "pause", "speed", "event", "save", "restore", "replay", "restart", "debrief", "scenario")     # a scenario may not use these
 SCENARIOS = ("SCN-101", "SCN-102", "SCN-103", "SCN-104", "SCN-105", "SCN-106")
+
+
+NO_ACTION = "No action: the same event from the same moment, run by the debrief with nobody acting, for the same length of time."
 
 
 class Refused(Exception):
@@ -73,9 +77,6 @@ class Spec:
     sid = title = event = ""                             # event: the words for the initiating event, e.g. "OTSG-3 burner trip"
     note = ""                                            # shown on the page: what the model does not do in this scenario
     cols = ()                                            # recorded columns sent to the page, after t_s
-    ref_file = None                                      # scripted run for the debrief, its event at t = 0; columns as recorded
-    ref_why = "No scripted run found for comparison (python tools/regenerate_all.py writes it)."
-    ref_cols = {}                                        # recorded column -> column of ref_file, where they differ
     key = ()                                             # debrief figures: (label, column, "min" or "max", unit)
 
     def setup(self, s):                                  # once, before the first record: plant additions (beds, weather)
@@ -285,7 +286,7 @@ class Session:
         self.cols = sorted({c for loop, _ in self.loops for c in bh.cols_of(bh.MAP[loop][0])} | set(self.trend))
         self.series = {c: [] for c in self.cols}
         self.alarm_list, self.alarm_n = [], -1
-        self.snaps = {}
+        self.snaps, self.idle = {}, None                 # idle: the same event with no operator action, for the debrief
         self._sync()
         self.save("start")
         if thread:
@@ -488,6 +489,21 @@ class Session:
                         snaps=list(self.snaps), speeds=SPEEDS, scheduled=self.trip_at is not None and self.t0 is None, session=id(self))
 
     # ------------------------------------------------------------------ debrief
+    def no_action(self):
+        """The same event from the same moment, nobody acts, up to the present time: its recorded series from the event on."""
+        key = (self.t0, repr(self.sc["begin"]))
+        if self.idle is None or self.idle[0] != key:
+            twin = copy.copy(self)                       # shares what does not change; the plant, the records and the events are its own
+            twin.lock, twin.trip_at, twin.snaps = threading.RLock(), None, {"before trip": self.snaps["before trip"]}
+            twin.series, twin.alarm_list, twin.alarm_n = {c: [] for c in self.cols}, [], -1
+            twin.restore("before trip")
+            twin.begin(**self.sc["begin"])
+            self.idle = (key, twin)
+        twin = self.idle[1]
+        twin.advance(round(self.p.t - twin.p.t))         # a later debrief only adds what is missing
+        df = twin.table()
+        return df[(df["t_s"] >= self.t0) & (df["t_s"] <= self.p.t)]
+
     def table(self):
         return pd.DataFrame(self.p.rows)
 
@@ -516,19 +532,12 @@ class Session:
             finally:
                 del ex.CASES[name]
             (d / "historian.csv").write_text("Time,Asset,Signal,Value,Unit,Quality,Source tag\n" + "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+            idle = self.no_action()
             if isinstance(self.spec, Scn101):
-                me = self.metrics(df, self.t0, self.run.applied)
-                refs = {}
-                for ref, label in REFERENCE.items():
-                    f = ex.OUT / ref / "series.parquet"
-                    if f.exists():
-                        r = pd.read_parquet(f)
-                        r = r[r["t_s"] <= ex.LEAD + me["minutes"] * 60 + 1e-9]
-                        refs[label] = (r, self.metrics(r, ex.LEAD))
-                text = self._report(name, me, refs, j)
-                self._plot(d / "debrief.png", df, refs)
+                text = self._report(name, self.metrics(df, self.t0, self.run.applied), self.metrics(idle, self.t0), j)
             else:
-                j, text = self._journal(), self._report_generic(name, d, df)
+                j, text = self._journal(), self._report_generic(name, df, idle)
+            self._plot(d / "debrief.png", df[df["t_s"] >= self.t0], idle)
             j.to_csv(d / "journal.csv", index=False, lineterminator="\n")
             (d / "debrief.md").write_text(text, encoding="utf-8", newline="\n")
             shown = d.relative_to(ROOT) if d.is_relative_to(ROOT) else d
@@ -545,59 +554,63 @@ class Session:
         return pd.DataFrame([(round(t), round((t - self.t0) / 60, 2), k, tag, who, text) for t, k, tag, who, text in rows],
                             columns=["sim_time_s", "t_from_T0_min", "record_type", "tag", "actor", "text"])
 
-    def _report_generic(self, name, d, df):
+    def acts(self):
+        return [a for a in self.run.applied if a["actor"] != "initiating event"]
+
+    def _report_generic(self, name, df, idle):
         sp, mine = self.spec, df[df["t_s"] >= self.t0]
         minutes = float(mine["t_s"].iloc[-1] - self.t0) / 60
-        ref = None
-        if sp.ref_file and (ROOT / "out" / sp.ref_file).exists():
-            ref = pd.read_csv(ROOT / "out" / sp.ref_file)
-            ref = ref[ref["t_s"] <= minutes * 60 + 1e-9]
 
-        def fig(frame, col, how, t_zero):
+        def fig(frame, col, how):
             v = frame[col].to_numpy(float)
             k = int(np.argmin(v) if how == "min" else np.argmax(v))
-            return f"{v[k]:,.4g} at T+{(float(frame['t_s'].iloc[k]) - t_zero) / 60:.0f}"
+            return f"{v[k]:,.4g} at T+{(float(frame['t_s'].iloc[k]) - self.t0) / 60:.0f}"
         out = [f"# {sp.sid} interactive session {name}", "", f"{sp.title}. Event ({sp.event}) at {self.t0:.0f} s after the start; {minutes:.0f} min recorded after it.", ""]
         if sp.note:
             out += [f"**Model limit:** {sp.note}", ""]
-        out += ["| Figure | This session | Scripted run |", "|---|---|---|"]
-        for label, col, how, unit in sp.key:
-            rc = sp.ref_cols.get(col, col)
-            out.append(f"| {label} ({how}), {unit} | {fig(mine, col, how, self.t0)} | {fig(ref, rc, how, 0.0) if ref is not None and rc in ref.columns else 'not available'} |")
-        acts = [a for a in self.run.applied if a["actor"] != "initiating event"]
-        out += ["", f"The scripted run is cut to the same {minutes:.0f} min after the event; its operator actions follow the alarms by fixed delays."
-                if ref is not None else sp.ref_why,
-                f"Alarms (true limit crossings) after the event: {sum(a['t_on'] >= self.t0 for a in self.alarms())}. Operator actions: {len(acts)}.",
+        out += ["| Figure | This session | No action |", "|---|---|---|"]
+        out += [f"| {label} ({how}), {unit} | {fig(mine, col, how)} | {fig(idle, col, how)} |" for label, col, how, unit in sp.key]
+        out += ["", NO_ACTION,
+                f"Alarms (true limit crossings) after the event: {sum(a['t_on'] >= self.t0 for a in self.alarms())}. Operator actions: {len(self.acts())}.",
                 "", "## Actions and events", "", "| Time from event, min | Who | What |", "|---|---|---|"]
         out += [f"| {r.t_from_T0_min:.1f} | {r.actor} | {r.text} |" for r in self._journal().itertuples() if r.record_type != "true crossing"]
-        self._plot_generic(d / "debrief.png", mine, ref)
         return "\n".join(out) + "\n"
 
-    def _plot_generic(self, path, mine, ref):
+    def _plot(self, path, mine, idle):
+        """Two lines per chart: the operator acts, and nobody acts. The first action is marked."""
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        charts = self.spec.charts(self)[:4]
+        acts, charts = self.acts(), self.spec.charts(self)[:4]
         fig, ax = plt.subplots((len(charts) + 1) // 2, 2, figsize=(12.5, 7), sharex=True, squeeze=False)
         for a in ax.flat[len(charts):]:
             a.axis("off")
+        end = (float(mine["t_s"].iloc[-1]) - self.t0) / 60
         for a, ch in zip(ax.flat, charts, strict=False):
-            rc = self.spec.ref_cols.get(ch["col"], ch["col"])
-            if ref is not None and rc in ref.columns:
-                a.plot(ref["t_s"] / 60, ref[rc], color="#8a8a8a", lw=1.2, ls="--", label="scripted run")
-            a.plot((mine["t_s"] - self.t0) / 60, mine[ch["col"]], color="#257de0", lw=2, label="this session")
+            if acts:
+                a.plot((idle["t_s"] - self.t0) / 60, idle[ch["col"]], color="#8a8a8a", lw=1.8, ls="--", label="No action")
+            a.plot((mine["t_s"] - self.t0) / 60, mine[ch["col"]], color="#257de0", lw=2.4, label="Operator acts" if acts else "This session (no action)")
             for r in ch["refs"]:
-                a.axhline(r["y"], color="#dc3c3d" if r.get("status") else "#8a8a8a", lw=0.8, ls=":")
-            a.set_title(ch["title"], loc="left", fontsize=10)
+                a.axhline(r["y"], color="#dc3c3d" if r.get("status") else "#8a8a8a", lw=0.9, ls=":")
+                a.annotate(r["label"], (end, r["y"]), ha="right", va="bottom", fontsize=9, color="#dc3c3d" if r.get("status") else "#666666")
+            if acts:
+                t = (acts[0]["t_applied"] - self.t0) / 60
+                a.axvline(t, color="#257de0", lw=0.9, alpha=0.6)
+                a.annotate("first action", (t, 0.03), xycoords=("data", "axes fraction"), xytext=(4, 0), textcoords="offset points", fontsize=9, color="#257de0",
+                           bbox=dict(facecolor="#ffffff", edgecolor="none", pad=1.0))
+            a.set_title(ch["title"], loc="left", fontsize=11)
+            a.margins(y=0.13)                            # room for the limit names and the mark of the first action
             a.grid(color="#e7e7e7", lw=0.6)
-        ax[0, 0].legend(fontsize=8, frameon=False)
-        for a in ax[-1]:
+            a.xaxis.set_tick_params(labelbottom=True)
+        for a in ax.flat[max(0, len(charts) - 2):len(charts)]:
             a.set_xlabel("minutes from the event")
-        fig.tight_layout()
+        lines, names = ax[0, 0].get_legend_handles_labels()
+        fig.legend(lines[::-1], names[::-1], loc="upper center", ncol=2, fontsize=13, frameon=False)
+        fig.tight_layout(rect=(0, 0, 1, 0.95))
         fig.savefig(path, dpi=120)
         plt.close(fig)
 
-    def _report(self, name, me, refs, j):
+    def _report(self, name, me, idle, j):
         def row(label, m, act):
             return (f"| {label} | {act} | {m['p_min']:,.0f} at T+{m['t_min']:.0f} | {m['p_end']:,.0f} | {m['below_L_min']:.0f} | "
                     f"{m['drum_peak']:.0f} | {m['steam_short_t']:,.0f} |")
@@ -607,40 +620,14 @@ class Session:
                f"Trip of OTSG-{self.tripped + 1} at {self.t0:.0f} s after the start; {me['minutes']:.0f} min recorded after it. "
                f"OTSG turn-up {self.case['turnup'] * 100:.0f} %, LIC-5702 lambda {self.case['drum_lambda']:g} s.", "",
                "| Run | First pad steam action | Lowest header, kPag | Header at end, kPag | Minutes below L (9,000) | Drum peak, % | Pad steam not delivered, t |",
-               "|---|---|---|---|---|---|---|", row("**This session**", me, me["first_action"])]
-        out += [row(label, m, label.split(": ")[1]) for label, (_r, m) in refs.items()]
-        out += ["", f"The scripted runs are cut to the same {me['minutes']:.0f} min after the trip." if refs else
-                "No scripted runs found for comparison: python pf/exercise.py writes them.",
+               "|---|---|---|---|---|---|---|", row("**This session**", me, me["first_action"]), row("No action", idle, "none")]
+        out += ["", NO_ACTION,
                 "" if abs(self.case["turnup"] - ex.TURNUP) < 1e-9 and abs(self.case["drum_lambda"] - ex.DRUM_LAMBDA) < 1e-9 else
-                f"**Note:** this session did not use the scripted settings (turn-up {ex.TURNUP * 100:.0f} %, lambda {ex.DRUM_LAMBDA:g} s).",
+                f"**Note:** this session did not use the standard settings (turn-up {ex.TURNUP * 100:.0f} %, lambda {ex.DRUM_LAMBDA:g} s).",
                 f"Alarms (true limit crossings) after the trip: {n_alarm}. No low-pressure protection is modelled, so a header far below "
                 "its alarm limit is a trend only.", "", "## Actions and equipment states", "", "| Time from trip, min | Who | What |", "|---|---|---|"]
         out += [f"| {r.t_from_T0_min:.1f} | {r.actor} | {r.text} |" for r in acts.itertuples()]
         return "\n".join(out) + "\n"
-
-    def _plot(self, path, df, refs):
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-        fig, ax = plt.subplots(2, 1, figsize=(8.5, 7), sharex=True)
-        grey = ["#8a8a8a", "#b0b0b0", "#5c5c5c"]
-        for (label, (r, _m)), c in zip(refs.items(), grey, strict=False):
-            t = (r["t_s"] - ex.LEAD) / 60
-            for a, col in zip(ax, ("P_hdr_kPag", "w_pad_total_th"), strict=True):
-                a.plot(t, r[col], color=c, lw=1.2, ls="--", label=label)
-        t = (df["t_s"] - self.t0) / 60
-        for a, col, title in zip(ax, ("P_hdr_kPag", "w_pad_total_th"), ("Steam header pressure PIC-5601, kPag", "Pad steam flow FI-5602, t/h"), strict=True):
-            a.plot(t, df[col], color="#257de0", lw=2, label="this session")
-            a.set_title(title, loc="left", fontsize=10)
-            a.grid(color="#e7e7e7", lw=0.6)
-            a.set_xlim(left=max(-5, float(t.iloc[0])))
-        ax[0].axhline(float(self.ctx["inst"]["PIC-5601"]["L"]), color="#dc3c3d", lw=0.8, ls=":")
-        ax[0].annotate("L 9,000", (ax[0].get_xlim()[1], float(self.ctx["inst"]["PIC-5601"]["L"])), ha="right", va="bottom", fontsize=8, color="#dc3c3d")
-        ax[0].legend(fontsize=8, frameon=False)
-        ax[1].set_xlabel("minutes from the trip")
-        fig.tight_layout()
-        fig.savefig(path, dpi=120)
-        plt.close(fig)
 
 
 class Station:

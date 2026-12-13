@@ -20,7 +20,7 @@ class F:
     """What the run without pictures found."""
 
     def __init__(self, session):
-        self.s, self.at, self.first, self.df = session, {}, None, None
+        self.s, self.at, self.first, self.df, self.idle = session, {}, None, None, None      # first: the first attempt; idle: the same, continued to the end
 
     def row(self, key, col, d=0):
         return f"{self.at[key]['row'][col]:,.{d}f}"
@@ -97,8 +97,10 @@ def again(minute):
 
 
 DEBRIEF = [("debrief", [*BACK[:2], ("move", "debrief"), ("hold", 0.6), ("click", "debrief"), ("cmd", dict(cmd="debrief")), ("hold", 2.5)], None),
-           ("result", [("card",)], None)]
+           ("compare", [("card",)], None), ("result", [], None)]
 REPLAY_TEXT = "The instructor now clicks Replay from event. The plant goes back to the moment of the event."
+COMPARE_TEXT = ("This plot compares the two runs you have just seen. The grey dashed line is the first run, where nobody acts, continued to the same end time. "
+                "The blue line is the run after the replay, where the operator acts. The red dotted lines are the limits.")
 DEBRIEF_TEXT = "The instructor clicks Debrief. The session is written to file with its journal."
 MODEL = "All values are from the plant model, not from a real plant."
 
@@ -118,6 +120,8 @@ B101 = [TOUR1, tour2("f_pad"), TOUR3, ("normal", [], 0),
 def n101(f):
     p = "P_hdr_kPag"
     low, t_low = f.ext(p, "min")
+    if abs(f.idle[p].iloc[-1] - f.idle[p].min()) > 20:
+        raise ValueError("the story says the header stays at its lowest value with no action; it does not")
     after = f.df[f.df["t_s"] >= EVENT + 100 * 60][p]
     if sum("-> TRIPPED" in x for _t, _u, x in f.at["end"]["events"]) != 1:
         raise ValueError("a second trip: the restart did not go as told")
@@ -154,8 +158,8 @@ def n101(f):
         "padback": "With five units running, the operator sets the pad steam back to 100 %, over 30 min.",
         "end": f"After the light-off the header stays between {after.min():,.0f} and {after.max():,.0f} kPag. "
                f"At T+170 min the pads take {f.row('end', 'w_pad_total_th')} t/h, and there was no second trip.",
-        "debrief": DEBRIEF_TEXT,
-        "result": f"With the pad steam cut at T+6 min, the lowest header pressure was {low} kPag. With no action it was {f.ext(p, 'min', frame=f.first)[0]} kPag after 25 min, and still falling. {MODEL}",
+        "debrief": DEBRIEF_TEXT, "compare": COMPARE_TEXT,
+        "result": f"With the pad steam cut at T+6 min, the lowest header pressure was {low} kPag. With no action it fell to {f.ext(p, 'min', frame=f.idle)[0]} kPag and stayed there. {MODEL}",
     }
 
 
@@ -195,7 +199,7 @@ def n102(f):
         "speed": "At T+90 min, the operator sets the pump speed back to 47 Hz.",
         "auto": "At T+120 min, the operator clicks Subcool control to auto.",
         "end": f"The well is back in normal operation. At T+200 min the subcool is {f.row('end', s, 1)} °C, with {'no alarm' if not f.active('end') else str(f.active('end')) + ' alarms'} active.",
-        "debrief": DEBRIEF_TEXT,
+        "debrief": DEBRIEF_TEXT, "compare": COMPARE_TEXT,
         "result": f"With action, the highest wellhead temperature was {hi} °C and the pump kept running. With no action, the pump tripped. {MODEL}",
     }
 
@@ -229,8 +233,8 @@ def n103(f):
         "back": "At T+170 min, the operator puts the demulsifier dose back to 100 %.",
         "back2": "And the temperature back to 130 °C.",
         "end": f"At T+260 min the treated oil is at {f.row('end', b, 2)} %. In this run, {f.none('end', 'no alarm was raised at all')}.",
-        "debrief": DEBRIEF_TEXT,
-        "result": f"With early action the treated oil peaked at {hi} %. With no action it reached {f.ext(b, 'max', 2, f.first)[0]} %. "
+        "debrief": DEBRIEF_TEXT, "compare": COMPARE_TEXT,
+        "result": f"With early action the treated oil peaked at {hi} %. With no action it reached {f.ext(b, 'max', 2, f.idle)[0]} %. "
                   f"The model does not give the high interface level alarm that the scenario description expects. {MODEL}",
     }
 
@@ -245,6 +249,8 @@ B104 = [TOUR1, tour2("f_grid"), TOUR3, ("normal", [], 0), ("develop", [("move", 
 def n104(f):
     b, la = "oil_bsw_pct_B", "oil_lact_bsw_pct"
     hi, t_hi = f.ext(la, "max", 2)
+    if f.idle[la].max() <= float(f.lim("AT-2603", "HH")):
+        raise ValueError("the story says the sales oil passes its high-high limit with no action; it does not")
     return {
         "tour3": "At the bottom right is a 3D picture of the two treating trains, the sales meter, and the off-spec tank. It is schematic. It is not the site layout.",
         "see3d": f.look("see3d", "The 3D picture shows the same. Treater B is red, and so is the sales meter. Treater A is grey: its oil is good.", V_2301B="red", PK_2602="red", V_2301A="grey", XV_2604="grey"),
@@ -262,8 +268,8 @@ def n104(f):
         "peak": f"The oil at the meter peaks at {hi} % at {t_hi}, below the high-high limit, and comes down. The alarm clears at {f.alarm('peak', 'AT-2603', 'H', 't_rtn')}.",
         "sales": "At T+90 min, the operator clicks Back to sales.",
         "end": f"At T+150 min the oil at the meter is at {f.row('end', la, 2)} %.",
-        "debrief": DEBRIEF_TEXT,
-        "result": f"With the grid reset at T+20 min, the sales oil peaked at {hi} %. With no action it reached {f.ext(la, 'max', 2, f.first)[0]} % after 80 min, and was still rising. "
+        "debrief": DEBRIEF_TEXT, "compare": COMPARE_TEXT,
+        "result": f"With the grid reset at T+20 min, the sales oil peaked at {hi} %. With no action it reached {f.ext(la, 'max', 2, f.idle)[0]} %, above the high-high limit. "
                   f"In the model, the diversion changes no tank level. {MODEL}",
     }
 
@@ -296,8 +302,8 @@ def n105(f):
         "effect": f"Bed D now makes the soft water, at {f.row('effect', d, 2)} mg/L. The reading of bed C stands still, because no water flows through it.",
         "recover": f"The regeneration takes 82 min. It is complete at {f.event('recover', 'Regeneration complete')}.",
         "end": f"Bed C is ready on standby. In this run, {f.none('end', 'no alarm was raised')}.",
-        "debrief": DEBRIEF_TEXT,
-        "result": f"With action, the hardness never passed {f.ext(c, 'max', 2)[0]} mg/L. With no action it reached {f.ext(c, 'max', 1, f.first)[0]}. "
+        "debrief": DEBRIEF_TEXT, "compare": COMPARE_TEXT,
+        "result": f"With action, the hardness never passed {f.ext(c, 'max', 2)[0]} mg/L. With no action it reached {f.ext(c, 'max', 1, f.idle)[0]}. "
                   f"In the model, hard water has no effect on the steam generators. {MODEL}",
     }
 
@@ -328,8 +334,8 @@ def n106(f):
         "recover": "The cold snap passes. The supply stays at its set point.",
         "off": "At T+130 min, the operator clicks Heater off.",
         "end": f"At T+200 min the glycol supply is at {f.row('end', t, 1)} °C, with the heater off.",
-        "debrief": DEBRIEF_TEXT,
-        "result": f"With the heater, the lowest glycol supply was {f.ext(t, 'min', 1)[0]} °C. With no action it was {f.ext(t, 'min', 1, f.first)[0]}. {MODEL}",
+        "debrief": DEBRIEF_TEXT, "compare": COMPARE_TEXT,
+        "result": f"With the heater, the lowest glycol supply was {f.ext(t, 'min', 1)[0]} °C. With no action it was {f.ext(t, 'min', 1, f.idle)[0]}. {MODEL}",
     }
 
 

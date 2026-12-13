@@ -92,6 +92,8 @@ def test_alarms_are_the_true_crossings_of_the_journal(session, tmp_path, monkeyp
     assert got == want and len(got) > 10
     text = (d / "debrief.md").read_text(encoding="utf-8")
     assert "T+6.0 min, to 88 % over 10 min" in text and "8,085" in text
+    row = next(x for x in text.splitlines() if x.startswith("| No action"))
+    assert float(row.split("|")[3].split()[0].replace(",", "")) < 5900 and "cripted" not in text      # at T+25 min it is already at 5,812 kPag
 
 
 def test_page_and_commands_over_http():

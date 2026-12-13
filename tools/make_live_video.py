@@ -74,7 +74,7 @@ def facts(sid):
         if t_end is not None:
             s.advance(round(EVENT + t_end * 60 - s.p.t))
         now(key)
-    f.df = s.table()
+    f.df, f.idle = s.table(), s.no_action()
     return f
 
 

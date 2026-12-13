@@ -23,7 +23,6 @@ class Scn102(Spec):
     note = "The model does not reach the TI-1354 H alarm the workbook expects (finding F-7)."
     W = "wp1304_"
     cols = (W + "subcool_C", W + "motor_temp_C", W + "wellhead_temp_C", W + "esp_speed_Hz", W + "esp_sp_Hz")
-    ref_file = "phase6_scn102.csv"
     key = (("Subcool TDIC-1364", W + "subcool_C", "min", "°C"), ("Motor temperature TI-1354", W + "motor_temp_C", "max", "°C"),
            ("Wellhead temperature TT-1394", W + "wellhead_temp_C", "max", "°C"))
 
@@ -117,7 +116,6 @@ class Scn103(Oil):
     sid, title, event = "SCN-103", "Interface upset in FWKO train A", "Fines arrive at train A"
     note = "The model does not reach the LIC-2202A H alarm the workbook expects, and raises AI-2308A H instead (finding F-10)."
     cols = ("oil_lic_pct_A", "oil_wc_pct_A", "oil_bsw_pct_A", "oil_lact_bsw_pct")
-    ref_file = "phase6_scn103.csv"
     key = (("Interface level LIC-2202A", "oil_lic_pct_A", "max", "%"), ("FWKO water cut AI-2207A", "oil_wc_pct_A", "max", "%"),
            ("Treater BS&W AI-2308A", "oil_bsw_pct_A", "max", "%"))
     WASH_S = 2400                                        # the fines source ends this long after the upset shows (pf/run_phase6.py)
@@ -172,7 +170,6 @@ class Scn104(Oil):
     sid, title, event = "SCN-104", "Treater B grid fault", "Treater B grid falls to 6 kV"
     note = "Diverting the LACT has no further effect in the model: tank levels and sales volume do not change."
     cols = ("oil_grid_kV_B", "oil_bsw_pct_B", "oil_lact_bsw_pct", "oil_bsw_mix_pct")
-    ref_file = "phase6_scn104.csv"
     key = (("Grid voltage EI-2306B", "oil_grid_kV_B", "min", "kV"), ("Treater B BS&W AI-2308B", "oil_bsw_pct_B", "max", "%"),
            ("LACT BS&W AT-2603", "oil_lact_bsw_pct", "max", "%"))
 
@@ -221,7 +218,6 @@ class Scn105(Spec):
     sid, title, event = "SCN-105", "Softener bed C breaks through early", "Resin of bed C begins to foul"
     note = "The softener beds are not coupled to the plant: hardness leaving a bed does not reach the boiler feed water in the model."
     cols = ("wac_C_hardness", "wac_D_hardness", "wac_C_load_pct")
-    ref_file, ref_cols = "scn105_series.csv", {"wac_C_hardness": "hardness_C", "wac_D_hardness": "hardness_D"}
     key = (("Hardness after bed C AT-4410C", "wac_C_hardness", "max", "mg/L"), ("Hardness after bed D AT-4410D", "wac_D_hardness", "max", "mg/L"))
     REGEN_S = 4920                                       # acid, caustic and rinse: 82 min (pf/run_historian.py, 480 s to 5,400 s)
 
@@ -317,7 +313,6 @@ class Scn106(Spec):
     note = ("The model does not freeze the cooler as the workbook expects: none of the 7 expected alarms occurs (finding F-13). "
             "Use this scenario to learn the controls only.")
     cols = ("gly_T_supply_C", "gly_glycol_flow_m3h", "gly_T_ambient_C", "gly_frozen_frac")
-    ref_why = "No comparison: the scripted run (out/scn106_series.csv) was made with other weather, 0 to -42 \u00b0C."
     key = (("Glycol supply TIC-6503", "gly_T_supply_C", "min", "°C"), ("Glycol flow FI-6505", "gly_glycol_flow_m3h", "min", "m³/h"),
            ("Frozen fraction of the bank", "gly_frozen_frac", "max", "-"))
 

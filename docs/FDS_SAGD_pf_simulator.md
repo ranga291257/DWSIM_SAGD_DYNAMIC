@@ -680,7 +680,7 @@ flowchart LR
 - **Refused actions** change nothing and say why (purge of a running unit, light-off before purge, XV reset above the trip limit).
 - **Saved states:** the start and the moment before the trip are kept automatically; the instructor can save others. A restored state gives the same future as the first time.
 - **Shown:** model values without instrument noise; alarms are true limit crossings by the historian's own rules.
-- **Debrief:** series, historian sample (model points, simulated SP and OP), journal without acknowledgements, and `debrief.md` / `debrief.png` against the three scripted runs cut to the same length.
+- **Debrief:** series, historian sample (model points, simulated SP and OP), journal without acknowledgements, and `debrief.md` / `debrief.png`: this session against the same event with no operator action (section 9.3).
 - **Proof:** a session with the actions of the scripted T+6 case gives that case value for value; its alarm list equals the true crossings of its journal (`tests/test_exercise_live.py`).
 - **Not there:** faceplates for single loops (the trainee cannot take a controller to manual), malfunctions other than a burner trip, alarm acknowledgement, a link to a control system.
 
@@ -701,7 +701,7 @@ The page of section 9.2 now serves SCN-101 to SCN-106. Start one with `python pf
 - **Interlocks of the station, not of the plant:** no bed can be taken out while no other is in service; the LACT goes back to sales only below AT-2603 HH. Both are choices of this project, to be confirmed by the site procedure.
 - **SCN-103:** the fines end 40 min after the upset shows (interface above 60 % or water cut above 20 %), as in the scripted run, or 100 min after the event if good operation keeps it from showing.
 - **SCN-106:** the session starts at 04:00 of a January night (SCN-000 weather), with the glycol loop settled at that temperature.
-- **Debrief:** SCN-101 as in 9.2. The others: series, historian sample, journal, and the key figures beside the scripted run (not for SCN-106, whose scripted run had other weather). SP and OP points are written only where the model has them (`mapping.csv` of section 9.1).
+- **Debrief:** SCN-101 as in 9.2. The others: series, historian sample, journal, and the key figures. Table and plot show two runs: **operator acts** (this session, blue) and **no action** (grey dashed), the same event from the same moment with nobody acting, which the debrief runs itself to the same end time (about 3 s per hour of plant time; D-83). The scripted runs are not shown; they stay as test references. SP and OP points are written only where the model has them (`mapping.csv` of section 9.1).
 - **Proof:** with no action, SCN-102, 103 and 104 follow the scripted runs up to the first scripted operator action within 1e-4 (`tests/test_exercise_live_scenarios.py`, which also tries every control and its refusals).
 - **Videos:** `python tools/make_live_video.py` writes one narrated video per scenario to `out/video/` (not in git): no action first, replay, then the operator's actions with pointer, typing and clicks. Every figure spoken comes from the run; a story that names an alarm the run did not raise stops the tool.
 - **Not there:** scoring, alarm acknowledgement, loop faceplates with manual mode, more than one event in a session, a link to a control system.
@@ -845,6 +845,7 @@ The audit `docs/QA_AUDIT_2026-12-11.md` lists the findings and the order of work
 | Rev | Date | Change |
 |---|---|---|
 | A | 11 Dec 2026 | As built, end of Phase 6 |
+| J | 13 Dec 2026 | Sections 9.2 and 9.3: the debrief compares with "no action" in place of the scripted run (D-83) |
 | I | 13 Dec 2026 | Section 9.4: 3D pictures for SCN-102 to SCN-106 and in their videos; videos and 3D models built in parallel (D-82) |
 | H | 13 Dec 2026 | Added section 9.4: 3D picture of the steam plant on the SCN-101 page and in its video, built with Blender (D-81) |
 | G | 13 Dec 2026 | Added section 9.3: operator station for SCN-101 to SCN-106 (D-80) |
