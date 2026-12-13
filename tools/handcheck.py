@@ -29,6 +29,10 @@ class HandSheet:
     def __init__(self):
         self.inputs = {}      # id -> (stage, quantity, value, unit, source)
         self.checks = []
+        self.skipped = []     # (stage, checks, reason): not run, so never counted as OK
+
+    def not_run(self, stage, checks, reason):
+        self.skipped.append((stage, checks, reason))
 
     def deposit(self, stage, ident, value, unit, source, quantity=None):
         self.inputs[ident] = (stage, quantity or ident, float(value), unit, source)
@@ -103,5 +107,7 @@ class HandSheet:
                 sh.column_dimensions[col].width = w
         wb.save(xlsx)
         lines += ["", f"**{n_ok} OK, {n_chk} CHECK, {n_fail} FAIL** of {len(self.checks)}"]
+        if self.skipped:
+            lines += ["", f"**Not run: {len(self.skipped)}**", "", *(f"- {st} {ids}: {why}" for st, ids, why in self.skipped)]
         md.write_text("\n".join(lines), encoding="utf-8")
         return n_ok, n_chk, n_fail

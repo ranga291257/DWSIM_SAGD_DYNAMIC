@@ -3,7 +3,7 @@
 Dynamic (pressure-flow) simulator for the fictional Blue Star SAGD facility. Sister project of
 `D:\poc\dwsim_dynamic`, which proved the method on a gas well pad.
 
-**Status (2026-12-11): Phases 0 to 7 built; Phase 7 gate passes with known findings (F-7, F-10, F-13, F-18, F-19). QA audit steps 0 to 9 done (`docs/QA_AUDIT_2026-12-11.md`).**
+**Status (2026-12-12): Phases 0 to 7 built; Phase 7 gate passes with known findings (F-7, F-10, F-13, F-18, F-19, F-23). QA audit steps 0 to 9 done (`docs/QA_AUDIT_2026-12-11.md`).**
 The as-built design is in `docs/FDS_SAGD_pf_simulator.md`. The steam equations are compiled to C on first run
 (gcc from MSYS2; falls back to the CasADi interpreter, same results) and independent runs go in parallel:
 `python tools/regenerate_all.py` rebuilds everything in about 2 minutes, then `python -m pytest` answers "is it green?" (unit tests and every gate).
@@ -32,6 +32,7 @@ Setup once: `python -m pip install -r requirements.txt pytest setuptools`, then 
 | `tools/workbook_survey.py` | Regenerates the survey: `python tools/workbook_survey.py` |
 | `models/steam_props.py` | IF97 pressure-enthalpy properties for CasADi |
 | `pf/` | Steam section model, simulation, alarms, tests (the gas-project solver reference copy was removed 2026-12-11; the original stays in D:\poc\dwsim_dynamic) |
+| `pf/exercise.py` | SCN-101 training exercise, three operator responses: `python pf/exercise.py`, then read `out/exercise_scn101/SUMMARY.md` |
 | `out/HANDCHECK.xlsx`, `out/HANDCHECK.md` | Hand checks of every stage: simulation outputs and slide-rule style calculations as live formulas |
 | `out/decision_log.md` | Decisions taken and findings, to review |
 | `out/` | Test reports, SCN-101 series and historian export |

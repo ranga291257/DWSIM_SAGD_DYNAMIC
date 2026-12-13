@@ -10,6 +10,10 @@ load(p, ic) puts the stored state into a running plant. Kept from the running pl
 function (weather is a boundary condition, not plant state), the recorder, the WAC beds (SCN-105 sets them itself) and
 the field random generator (noise continues). Everything else (inventories, controller integrals, OTSG and well states,
 field drift, lags and delay buffers) returns to normal.
+
+settle_weather(p) then settles the glycol loop at the weather of that moment (decision D-68). The stored state belongs to
+the design ambient (0 C, fans at 50 %); on a -30 C day those fans overcool the glycol by up to 5 C for about an hour. Only
+the glycol loop sees the ambient and nothing depends on the glycol loop, so settling it alone equals settling the plant.
 """
 import pickle
 import sys
@@ -44,6 +48,24 @@ def load(p, ic):
     p.__dict__.update(keep)
     p.__dict__.update(extra)
     p.steam.m, p.field.rng = m, rng
+    p.steam.t = p.t                  # one clock: the stored steam section carried its own 24 h settling time
+
+
+def settle_weather(p, tol=1e-6, max_s=48 * 3600):
+    """Settle the glycol loop at the ambient of this moment, plant clock stopped. Returns the seconds needed."""
+    if p.ambient is None:
+        return 0
+    g = p.glycol
+    t, g.Tamb = g.t, p.ambient(p.t)
+    for n in range(1, max_s + 1):
+        before = (g.Ts, g.Tr, g.I, g.phi)
+        g.step(1.0)
+        if max(abs(a - b) for a, b in zip(before, (g.Ts, g.Tr, g.I, g.phi), strict=True)) < tol:
+            break
+    else:
+        raise RuntimeError(f"glycol loop not steady after {max_s} s at {g.Tamb:.1f} C")
+    g.t = t
+    return n
 
 
 def main():

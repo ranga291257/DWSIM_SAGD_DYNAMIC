@@ -19,6 +19,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 FINDINGS = {
+    "F-23": {"scenario": "SCN-101",
+             "missed": ["LIC-5702 H"], "extra": [],
+             "why": "LIC-5702 at lambda 2 min (DYN-016, owner accepted): the drum peaks at 65 % against 75 %, by design"},
     "F-7": {"scenario": "SCN-102",
             "missed": ["TI-1354 H"], "extra": [],
             "why": "winding peaks 238 C against 250 C (3.8 % of scale); the SIF trips the ESP first"},

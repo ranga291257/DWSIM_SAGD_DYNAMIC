@@ -95,7 +95,6 @@ def script(d, lim, n):
     t_trip = first(d["BS-5388"] < 0.5)
     t_f0 = first((tm > t_trip) & (fg3 < 0.01 * fg3[0]))
     t_min = float(tm[np.nanargmin(p)])
-    fuel_max = max(np.nanmax(d[f"FIC-5{k}21"]) for k in OTSG if k != 3)
     pL = lim["PIC-5601"]["L"]
     op, L = n["op"], []
 
@@ -112,7 +111,7 @@ def script(d, lim, n):
          "With no firing, the water in the tubes stops boiling.", ["otsg3"])
     if n["lh"] is not None:
         line(1, 1.5, 4.8, f"The water carries over into the OTSG-3 separator. The level hits its high alarm at T+{n['lh']:.0f} min, "
-             f"and fills to {np.nanmax(lv3):.0f} %.", ["drum3", "chart_l"], [("drum3", f"High alarm T+{n['lh']:.0f} min", "warn")])
+             f"and reaches {at('LIC-5341', 4.8):.0f} % by T+5 min.", ["drum3", "chart_l"], [("drum3", f"High alarm T+{n['lh']:.0f} min", "warn")])
     pl_t = n["pl"] if n["pl"] is not None else 5.0
     line(2, 4.8, pl_t + 0.4, f"OTSG-3 was making {d['FI-5342'][0]:.0f} t/h, a fifth of the steam. "
          f"Header pressure falls through its {pL:,.0f} kPag low alarm at T+{pl_t:.0f} min.",
@@ -122,10 +121,13 @@ def script(d, lim, n):
         tc, act = op["cut"]
         m = re.search(r"(\d+)\s*%", act)
         pct = m.group(1) if m else pct
-        line(2, pl_t + 0.4, tc + 2, f"The operator cuts the pad steam set points to {pct} %. Steam to the field drops from "
-             f"{fi[0]:.0f} to {fi_cut:.0f} t/h.", ["field"], [("field", f"Pad steam to {pct} %", "warn")])
-    line(2, tc + 2 if "cut" in op else pl_t + 0.4, t_min, f"The other four OTSGs fire harder, up to {fuel_max:,.0f} Sm³/h of fuel gas.", ["others"])
-    line(2, t_min, 40, f"The header bottoms out at {np.nanmin(p):,.0f} kPag at T+{t_min:.0f} min, then recovers.", ["card", "chart_p"],
+        line(2, pl_t + 0.4, tc + 2, f"The operator starts to cut the pad steam set points to {pct} %. Steam to the field is {at('FI-5602', tc + 2):.0f} t/h "
+             f"at T+{tc + 2:.0f} min and still falling.", ["field"], [("field", f"Pad steam to {pct} %", "warn")])
+    t_o = tc + 2 if "cut" in op else pl_t + 0.4
+    span = (tm >= t_o) & (tm <= t_min)
+    fuel_max = max(np.nanmax(d[f"FIC-5{k}21"][span]) for k in OTSG if k != 3)
+    line(2, t_o, t_min, f"The other four OTSGs fire harder, up to {fuel_max:,.0f} Sm³/h of fuel gas.", ["others"])
+    line(2, t_min, 40, f"The header bottoms out at {np.nanmin(p):,.0f} kPag at T+{t_min:.0f} min. At T+40 min it reads {at('PIC-5601', 40):,.0f} kPag.", ["card", "chart_p"],
          [("card", f"Low point {np.nanmin(p):,.0f} kPag", "p")])
     t_purge = op["purge"][0] if "purge" in op else 90.0
     line(2, 40, t_purge - 0.5, "OTSG-3 stays down for an hour and a half. Here, that passes in a few seconds.", ["otsg3"])
@@ -140,12 +142,13 @@ def script(d, lim, n):
         line(3, 118, t_back - 0.5, f"As OTSG-3 makes steam again, its separator drains to {lmin} %, and the low alarm comes in at "
              f"T+{n['ll']:.0f} min. Watch this level at every restart.", ["drum3", "chart_l"],
              [("drum3", f"Low alarm T+{n['ll']:.0f} min", "warn")])
-    line(3, t_back - 0.5, 168, f"Pad steam goes back to 100 %. The header peaks at {np.nanmax(p):,.0f} kPag, then settles at {p[-1]:,.0f} kPag.",
+    line(3, t_back - 0.5, 168, f"Pad steam goes back to 100 %. The header peaks at {np.nanmax(p):,.0f} kPag, and reads {at('PIC-5601', 168):,.0f} kPag at T+168 min.",
          ["field", "card"])
     t_rec = first((tm > t_min) & (p >= pL))
-    line(4, 168, 178, f"The header fell to {np.nanmin(p):,.0f} kPag, and was back above its low alarm at T+{t_rec:.0f} min.")
+    line(4, 168, 178, f"The header fell to {np.nanmin(p):,.0f} kPag, and was back above {pL:,.0f} kPag at T+{t_rec:.0f} min.")
     line(4, 178, 188, f"Watch the OTSG-3 separator: it fills to {np.nanmax(lv3):.0f} % after the trip, and drains to {lmin} % at restart.")
-    line(4, 188, float(tm[-1]), f"One OTSG tripped and restarted. Pad steam was cut to {pct} %, and the plant came back to normal.")
+    line(4, 188, float(tm[-1]), f"One OTSG tripped and restarted. Pad steam was cut to {pct} %. "
+         f"At the end the header reads {p[-1]:,.0f} kPag, against {p[0]:,.0f} before the trip.")
     cards = [("Header pressure", f"Low {np.nanmin(p):,.0f} kPag at T+{t_min:.0f} min, back above L alarm at T+{t_rec:.0f} min"),
              ("OTSG-3 separator level", f"Fills to {np.nanmax(lv3):.0f} % after the trip, drains to {lmin} % at restart"),
              ("Steam to well pads", f"{fi[0]:.0f} to {fi_cut:.0f} t/h with set points at {pct} %, back to {fi[-1]:.0f} t/h")]
@@ -516,13 +519,31 @@ def srt_time(s):
     return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
 
 
+def dry_run():
+    """Text only. Nothing under out/video is touched."""
+    lines, _ = script(*load())
+    t, body = LEAD, []
+    for k, x in enumerate(lines):
+        body += [f"{t:6.1f} s  plant {x['t0']:+.1f} to {x['t1']:+.1f} min", f"          caption: {x['cap']}", f"          voice:   {spoken(x['cap'])}"]
+        t += max(2.5, len(x["cap"]) / 15.0) + (PHASE_GAP if k + 1 < len(lines) and lines[k + 1]["phase"] != x["phase"] else GAP)
+    folder = ROOT / "out" / "exercise_scn101" / "narration"
+    folder.mkdir(parents=True, exist_ok=True)
+    f = folder / f"{PID}_{SID}.txt"
+    f.write_text(f"Dry run of {PID} {SID}. Times are estimates from caption length.\n\n" + "\n".join(body) + "\n", encoding="utf-8", newline="\n")
+    print("wrote", f.relative_to(ROOT))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--silent", action="store_true", help="no voice (timing from caption length)")
+    ap.add_argument("--dry-run", action="store_true", help="timeline, captions and spoken text to out/exercise_scn101/narration/: no voice, no render")
     ap.add_argument("--preview", type=float, nargs="*", help="write PNG frames at these video seconds and stop")
     a = ap.parse_args()
+    if a.dry_run:
+        return dry_run()
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg was not found on PATH.")
     TMP.mkdir(parents=True, exist_ok=True)

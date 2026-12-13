@@ -213,7 +213,9 @@ def main(days=3.0, workers=None):
     for i in order:
         for row in res[i]:
             g.check(*row)
-    return g.finish(f"{g.n_known} scenario(s) miss only alarms already explained in the decision log; "
+    n_extra = sum("extra {" in d for i in order for _, _, d, *_ in res[i])
+    return g.finish(f"WARNING: {n_extra} scenario(s) raise alarms that are not on the expected list (see 'extra'; they do not change the verdict); "
+                    f"{g.n_known} scenario(s) miss only alarms already explained in the decision log; "
                     f"{time.time() - t0:.0f} s wall, {'serial' if workers == 1 else 'parallel'}")
 
 
@@ -224,7 +226,9 @@ if __name__ == "__main__":
 
 def handcheck_deposits(h):
     f = ROOT / "out" / "phase6_scn000.csv"
-    if f.exists():
+    if not f.exists():
+        h.not_run("P6", "C-605", "out/phase6_scn000.csv is missing: python pf/run_phase6.py")
+    else:
         d0 = pd.read_csv(f)
         h.deposit("P6", "pw_mean", d0.water_pw_m3d.mean(), "m3/d", "SCN-000 mean produced water to T-3501")
         h.deposit("P6", "bfw_mean", d0.water_bfw_m3d.mean(), "m3/d", "SCN-000 mean BFW to the OTSGs")

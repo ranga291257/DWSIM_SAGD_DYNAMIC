@@ -3,7 +3,8 @@ with every scenario placement of INP_Scenario_Schedule applied in place. The bas
 drift) runs between scenarios. Every scenario starts from the stored normal steady state (IC-NORMAL, pf/ic_normal.py,
 decision D-53): IC_LEAD_S before each initiating event the plant state is loaded from out/work/ic_normal.pkl, so a
 scenario never inherits what an earlier one left behind and copies of a scenario start from the same plant state.
-Weather (ambient) is a boundary condition and stays that of the date. Each load is recorded in run.json (ic_load:
+Weather (ambient) is a boundary condition and stays that of the date; the glycol loop is settled at that ambient as part
+of the load (D-68), so a load leaves no mark in the glycol temperatures. Each load is recorded in run.json (ic_load:
 the signals that moved most at the load).
 
 Placement timing. The workbook anchors each placement on its first alarm (T0 rule "First alarm", INP_Scenarios).
@@ -86,8 +87,9 @@ def setup101(p, st):
 
 def hook101(p, st, r):
     msgs = {0: ("PK-5303", "TRIP", "BMS trip", "BS-5388 LL"), 1: ("HDR-5601", "OPERATOR_CHANGE", "Pad steam set points to 88 %", "Board operator"),
-            2: ("H-5301", "OPERATOR_ENTRY", "BMS reset, purge started", "Board operator"), 3: ("H-5301", "OPERATOR_CHANGE", "Light-off, firing ramp 30 min", "Board operator"),
-            4: ("HDR-5601", "OPERATOR_CHANGE", "Pad steam set points back to 100 %", "Board operator")}
+            2: ("H-5301", "OPERATOR_CHANGE", "Pass flow back to 26 t/h before the purge", "Board operator"),
+            3: ("H-5301", "OPERATOR_ENTRY", "BMS reset, purge started", "Board operator"), 4: ("H-5301", "OPERATOR_CHANGE", "Light-off, firing ramp 30 min", "Board operator"),
+            5: ("HDR-5601", "OPERATOR_CHANGE", "Pad steam set points back to 100 %", "Board operator")}
     while st["i"] < len(s101.EVENTS) and r >= s101.EVENTS[st["i"]][0]:
         s101.EVENTS[st["i"]][1](p.steam)
         ev(st, p, *msgs[st["i"]])
@@ -257,6 +259,7 @@ def main(days=None, trial=False, resume=False):
     ambient = Ambient(pls)
     p = CoupledPlant(ambient=ambient, drift=True)
     icn.load(p, ic)                                                            # the run starts at normal too
+    icn.settle_weather(p)
     p.wac = {"C": WacBed(x0=0.0), "D": WacBed(x0=0.0)}
     p.wac["D"].in_service = False
     log = []
@@ -297,10 +300,11 @@ def run(S):
     def load_ic(q):
         p.record(); before = p.rows.pop()
         icn.load(p, S["ic"])
+        settle_s = icn.settle_weather(p)
         p.record(); after = p.rows.pop()
         mv = sorted(((abs(after[k] - v) / max(abs(v), 1.0), k, v, after[k]) for k, v in before.items()
                      if k != "t_s" and isinstance(v, (int, float))), reverse=True)
-        q["ic_load"] = dict(t_s=p.t, largest=[(k, round(float(a), 4), round(float(b), 4)) for _, k, a, b in mv[:5]])
+        q["ic_load"] = dict(t_s=p.t, glycol_settle_s=settle_s, largest=[(k, round(float(a), 4), round(float(b), 4)) for _, k, a, b in mv[:5]])
         n_state[:] = list(p.steam.state)                                       # a load is not a plant event
         tripped[:] = [w.tripped for w in p.field.wells]
 

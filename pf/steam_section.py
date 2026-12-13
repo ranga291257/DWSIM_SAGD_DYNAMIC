@@ -56,6 +56,7 @@ def _build_params():
     param("V_coil_rad", L_rad * area, "m3", "radiant (boiling) part of the coil", "derived")
     param("V_coil_eco", L_eco * area, "m3", "economizer (liquid) part of the coil", "derived")
     param("rho_eco", 804.0, "kg/m3", "mean density of the economizer liquid, enthalpy linear along the tube from 748 kJ/kg (175 C) to saturated liquid at 10.1 MPa, IF97 at 11.3 MPa: 899 at the inlet, 689 at the outlet, mean 804 (integrated numerically)", "derived")
+    param("rho_bfw", 899.0, "kg/m3", "feed water at 175 C and 11.3 MPa, IF97", "derived")
     param("dP_tube_sep", 100e3, "Pa", "tube outlet to separator resistance at design", "assumed")
     # HP separator V-5x04 (one per OTSG), vertical. Souders-Brown with K = 0.17 m/s, the loading of the owner's reference PFD
     # (common HP separator 70-V-611, 8.5 ft ID x 21.2 ft T/T, 5 OTSGs: 2.95 m3/s through 5.27 m2 at Blue Star's flows):
@@ -108,13 +109,23 @@ def _build_params():
     param("tau_ovf", 20.0, "s", "separator overflow to the blowdown flash drum above 100 % level (relief path; not in workbook)", "assumed")
     param("fd_empty_margin", np.pi / 4 * 1.311 ** 2 * 0.5 * 887.3, "kg", "liquid below the flash drum 0 % level (0.5 m in a 4.3 ft vessel)", "derived")
     param("empty_margin", np.pi / 4 * 1.219 ** 2 * 0.3 * 689.9, "kg", "liquid below the 0 % level (0.3 m in a 4.0 ft vessel); the level valve passes nothing once that is gone", "derived")
-    param("tube_flow_through", 1.0, "-", "tube outflow = inflow; outlet enthalpy lags with the whole coil hold-up (economizer + radiant, from the TIW datasheet geometry). Hold-up change not in the mass balance. A mixed closed node drew 90 kg/s back from the separator on quench.", "assumed")
+    param("coil_storage", 1.0, "-", "1 = the coil's water content follows its outlet quality and closes the mass balance: outflow = inflow - change in content. 0 = old model, outflow = inflow at every instant (D-6)", "derived")
     param("tau_Q", 20.0, "s", "firing to absorbed heat lag (flame, refractory, tube metal)", "assumed")
     param("tau_valve", 5.0, "s", "valve stroke / fuel valve lag (no stroke times in workbook)", "assumed")
     param("u_design", 0.6, "-", "control valves sized to pass design flow at 60 % open", "assumed")
     param("bfw_max", 1.12, "x design", "max BFW demand per OTSG; TIW datasheet burner is rated 102.3 MW against 89.1 MW needed (1.15), so turn-up to 112 % is within the burner; at 1.10 four units match the 88 % pad cut exactly, leaving no surplus", "assumed")
     param("bfw_min", 0.25, "x design", "OTSG turndown 4:1 (TIW datasheet, 75 % quality at 25 % load)", "derived")
     param("bfw_cooling", 26.0 / 38.2, "x design", "INP_Scenario_Steps: pass flow 38.2 -> 26 t/h on trip (CE-H5-001)", "stated")
+    param("bfw_cooling_low", 10.0 / 38.2, "x design", "tube cooling after the first cooling_full_time of a trip: 10 t/h per pass; carries 6.8 MW without boiling against 5 MW from a dense brick lining (docs/OTSG_TRIP_COOLING_SURVEY.md). Vendor manual needed", "assumed")
+    param("cooling_full_time", 1800.0, "s", "time at full cooling flow (26 t/h per pass) after a trip, while the lining is hottest (docs/OTSG_TRIP_COOLING_SURVEY.md). Vendor manual needed", "assumed")
+    # level trips (INP_SIF); limits are the LL / HH of the transmitters in INP_Instruments
+    param("sep_trip_lo", 10.0, "%", "LT-5x86 LL, SIF-5x86 closes the OTSG fuel valves", "stated")
+    param("sep_trip_hi", 90.0, "%", "LT-5x86 HH, SIF-5x86 closes the OTSG fuel valves", "stated")
+    param("fd_trip_hi", 90.0, "%", "LT-5781 HH, SIF-5781 closes the blowdown inlet XV-5783", "stated")
+    param("trip_delay", 5.0, "s", "a level must stay past its trip limit this long", "assumed")
+    param("startup_override_max", 4500.0, "s", "longest start-up override of SIF-5x86 on a unit being relit, from light-off. Not in the workbook; site start-up procedure needed (F-24)", "assumed")
+    param("startup_override_steady", 300.0, "s", "the override ends once the unit is at load and its level has stayed between the LIC-5x41 alarms (30 to 70 %) this long", "assumed")
+    param("pass_flow_trip", 20.0 / 38.2, "x design", "FT-5x81..84 LL 20 t/h per pass: no fuel below this flow", "stated")
     # pad shares of total steam (FI-5611..5616)
     pads = np.array([102.2, 101.1, 99.9, 99.2, 97.7, 96.2])
     param("pad_share", list(pads / pads.sum()), "-", "FI-5611..5616 normal", "stated")
@@ -168,8 +179,9 @@ IL = IF + 2              # pipelines: P_L, h_L for pad j at IL + 2 j, IL + 2 j +
 IB = IL + 2 * N_PAD      # HP BFW header pressure (algebraic, pump curve)
 NS = IB + 1
 XN = np.array(([40.0, 2e6, 7e7, 1e7, 5e3] * N_OTSG) + [1e7, 2.7e6, 1e6, 1e4] + [1e7, 2.7e6] * N_PAD + [1.3e7])
-# parameter (input) vector: per OTSG [u_f, Qcmd, u_lv] then 6 pad u, then [u_pv, u_ld]
-NU = N_OTSG * 3 + N_PAD + 2
+# parameter (input) vector: per OTSG [u_f, Qcmd, u_lv] then 6 pad u, then [XV-5783 (1 open), u_pv, u_ld]
+IXV = N_OTSG * 3 + N_PAD
+NU = IXV + 3
 
 
 def ot_idx(i, name):
@@ -212,6 +224,7 @@ class Model:
         rho_rad = np.log((vf + x_out * (vg - vf)) / vf) / (x_out * (vg - vf))
         self.d["rho_rad"] = rho_rad
         self.d["M_coil"] = p["V_coil_eco"] * p["rho_eco"] + p["V_coil_rad"] * rho_rad
+        self._vf, self._vg, self._hf, self._hfg = vf, vg, hf_s, hg_s - hf_s
         self.kQ = Q0 / p["fuel_design"]                    # W per Sm3/h (= eta x LHV, derived)
         self.fuel_air_stoich = 1.0
         # steady state vector
@@ -238,7 +251,7 @@ class Model:
         u = []
         for _ in range(N_OTSG):
             u += [u0, Q0, self.u_lv0]
-        u += [u0] * N_PAD + [u0, p["u_fd_lv"]]
+        u += [u0] * N_PAD + [1.0, u0, p["u_fd_lv"]]
         self.u0 = np.array(u)
         # valve and resistor coefficients, sized so the design state is exactly steady
         self.K = dict(
@@ -279,6 +292,19 @@ class Model:
         wd = self.d["w_in"]
         return Ps + P["dP_tube_sep"] * (w_ts / wd) * ca.fabs(w_ts / wd) if not isinstance(w_ts, float) else \
             Ps + P["dP_tube_sep"] * (w_ts / wd) * abs(w_ts / wd)
+
+    def coil_mass(self, ht):
+        """Water and steam in one coil, kg, from the outlet enthalpy: economizer full of liquid, radiant part at the mean
+        density of a boiling tube whose quality rises linearly to the outlet value. Once the outlet is liquid the coil is full
+        and the water gets denser as it cools, from saturation to the feed density when the outlet is as cold as the feed.
+        Properties at the design pressure. The smoothing (width 2 % quality) keeps the slope continuous at zero quality."""
+        x = (ht - self._hf) / self._hfg
+        xs = 0.5 * (x + ca.sqrt(x * x + 4e-4))
+        a = xs * (self._vg - self._vf)
+        cold = (xs - x) * self._hfg / (self._hf - P["h_bfw"])         # 0 at saturation, 1 at feed water enthalpy
+        rho_eco = P["rho_eco"] + (P["rho_bfw"] - P["rho_eco"]) * cold
+        rho_rad = ca.log(1 + a / self._vf) / a + (P["rho_bfw"] - 1 / self._vf) * cold
+        return P["V_coil_eco"] * rho_eco + P["V_coil_rad"] * rho_rad
 
     # ----------------------------------------------------------- CasADi residual
     def _build(self):
@@ -323,7 +349,7 @@ class Model:
             Ph, hh = x[IH], x[IH + 1]
             rho_h, _, _ = props_ph(Ph, hh)
             wv_tot, ev_tot, wl_tot, el_tot, win_tot = 0, 0, 0, 0, 0
-            Pb = x[IB]
+            Pb, xv = x[IB], u[IXV]
             for i in range(N_OTSG):
                 w_ts, ht, Q, Ps, Ml = (x[i * 5 + k] for k in range(5))
                 uf, Qc, ulv = u[i * 3], u[i * 3 + 1], u[i * 3 + 2]
@@ -334,16 +360,17 @@ class Model:
                 M, U, (rf, rg, hf, hg) = sep_acc(Ps, Ml, V_s)
                 w_v = K["v"] * vsqrt(rg * (Ps - Ph))
                 phi, w_ovf = sep_extras(Ml)
-                w_l = K["lv"] * ulv * phi * sqrt_s(rf * (Ps - x[IF]))
-                # tube: flow-through (w_ts = w_in, algebraic); outlet enthalpy lags with the design hold-up mass
-                acc += [0.0 * w_ts, Mt0 * ht, Q, M, U]
+                w_l = K["lv"] * ulv * phi * xv * sqrt_s(rf * (Ps - x[IF]))
+                # tube: outflow = inflow - change in water content (coil_storage 1); the same content carries the enthalpy
+                Mc = self.coil_mass(ht) if p["coil_storage"] else Mt0
+                acc += [Mc if p["coil_storage"] else 0.0 * w_ts, Mc * ht, Q, M, U]
                 e_v = w_v * hv_mix(w_v, hg, hh)
                 flow += [w_in - w_ts, w_in * p["h_bfw"] + Q - w_ts * ht, (Qc - Q) / p["tau_Q"],
                          w_ts - w_v - w_l - w_ovf, w_ts * ht - e_v - (w_l + w_ovf) * hf]
                 wv_tot += w_v
                 ev_tot += e_v
-                wl_tot += w_l + w_ovf
-                el_tot += (w_l + w_ovf) * hf
+                wl_tot += w_l + xv * w_ovf              # with XV-5783 closed an overfull separator relieves outside the section
+                el_tot += (w_l + xv * w_ovf) * hf
             # reorder so that each OTSG block is [Pt, ht, Q, Ps, Ml] <- equations [mass_t, energy_t, Q, mass_s, energy_s]
             # header feeds six pipelines through friction; each pipeline is a line-pack node with its heat loss, ending at the pad valve
             whj = []
@@ -423,9 +450,10 @@ class Model:
             w_in = K["f"] * u[i * 3] * sqrt_s(900.0 * (x[IB] - Pt))
             w_v = K["v"] * vsqrt(rg * (Ps - Ph))
             phi, w_ovf = sep_extras(Ml)
-            w_l = K["lv"] * u[i * 3 + 2] * phi * sqrt_s(rf * (Ps - x[IF]))
+            w_l = K["lv"] * u[i * 3 + 2] * phi * u[IXV] * sqrt_s(rf * (Ps - x[IF]))
             add(f"w_ovf{n}_kgs", w_ovf)
-            add(f"M_tube{n}_kg", p["V_coil_eco"] * p["rho_eco"] + p["V_coil_rad"] * rho_t)
+            add(f"w_coil{n}_kgs", w_ts)
+            add(f"M_tube{n}_kg", self.coil_mass(ht))
             add(f"w_bfw{n}_kgs", w_in)
             add(f"quality{n}_pct", xq * 100)
             add(f"P_sep{n}_kPag", (Ps - ATM) / 1e3)

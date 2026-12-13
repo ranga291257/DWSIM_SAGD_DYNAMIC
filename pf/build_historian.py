@@ -192,11 +192,43 @@ def alarms_for(meas, rules, lims, onoff, rng, st, live):
 
 
 # ------------------------------------------------------------------ per-loop worker
+def loop_jobs(pts, pid_of, noise, inst, rules):
+    """One job (loop, point ids, spec) per model-computed loop; also used by pf/exercise.py, so both treat a loop alike."""
+    jobs = []
+    for k, loop in enumerate(MAP):
+        pv = f"BS.{loop}.PV"
+        if pv not in pid_of:
+            continue
+        r = pts.loc[pid_of[pv]]
+        nsd = next(sd for rx, sd in noise if rx.search(loop))
+        lims = {t: inst.get(loop, {}).get(t) for t in ("LL", "L", "H", "HH")}
+        spec = dict(k=k, lo=float(r["Range low"]), hi=float(r["Range high"]), normal=float(r["Normal"]), noise_sd=nsd,
+                    unit=r["Unit"], discrete=r["Unit"] == "on/off", rules=rules.get(loop, []),
+                    lims={t: v for t, v in lims.items() if v is not None})
+        pids = {pt: pid_of.get(f"BS.{loop}.{pt}") for pt in ("PV", "SP", "OP")}
+        jobs.append((loop, pids, spec))
+    return jobs
+
+
 G = {}
 
 
 def init_worker(g):
     G.update(g)
+
+
+def measure(truth, spec, st):
+    """Measured value and quality flag on the 5 s grid, and the loop's random generator (alarms_for goes on with it)."""
+    lo, hi = spec["lo"], spec["hi"]
+    span = hi - lo or 1.0
+    rng = np.random.default_rng([int(st["seed"]), 100000 + spec["k"]])
+    meas = truth + rng.standard_normal(len(truth)) * spec["noise_sd"] * span / 100.0
+    lo_q, hi_q = lo + span * float(st["quality_low_pct"]) / 100, lo + span * float(st["quality_high_pct"]) / 100
+    sat = float(st["sat_margin_pct_span"]) / 100.0 * span
+    if spec["discrete"]:
+        meas = truth.copy()
+    meas = np.clip(meas, lo_q - sat, hi_q + sat)
+    return meas, ((meas < lo_q) | (meas > hi_q)).astype(np.int8), rng, (lo_q - sat, hi_q + sat)
 
 
 def build_loop(job):
@@ -217,14 +249,8 @@ def build_loop(job):
     else:
         truth = x
     n = len(truth)
-    rng = np.random.default_rng([int(st["seed"]), 100000 + spec["k"]])
-    meas = truth + rng.standard_normal(n) * spec["noise_sd"] * span / 100.0
-    lo_q, hi_q = lo + span * float(st["quality_low_pct"]) / 100, lo + span * float(st["quality_high_pct"]) / 100
+    meas, qual, rng, clip = measure(truth, spec, st)
     sat = float(st["sat_margin_pct_span"]) / 100.0 * span
-    if spec["discrete"]:
-        meas = truth.copy()
-    meas = np.clip(meas, lo_q - sat, hi_q + sat)
-    qual = ((meas < lo_q) | (meas > hi_q)).astype(np.int8)
     dev_pct, maxgap = float(st["comp_dev_pct_span"]), int(float(st["comp_max_s"]) / DT)
     rows, errs = [], {}
 
@@ -237,7 +263,7 @@ def build_loop(job):
         errs[name] = float(np.max(np.abs(rec - tru)) / rr * 100.0)
         rows.append((pids[name], keep.astype(np.int64), mea[keep], q[keep]))
 
-    archive("PV", np.clip(truth, lo_q - sat, hi_q + sat), meas, qual)
+    archive("PV", np.clip(truth, *clip), meas, qual)
     if pids.get("SP") is not None:
         if loop in SP_COLUMN:
             sp = df[SP_COLUMN[loop]].to_numpy(np.float64)
@@ -308,19 +334,7 @@ def main(raw=RAW, scripted=SCRIPTED):
     pts["pid"] = range(len(pts))
     pid_of = dict(zip(pts["Source tag"], pts["pid"], strict=True))
     st = dict(rs)
-    jobs = []
-    for k, (loop, (_expr, _mode)) in enumerate(MAP.items()):
-        pv = f"BS.{loop}.PV"
-        if pv not in pid_of:
-            continue
-        r = pts.loc[pid_of[pv]]
-        nsd = next(sd for rx, sd in noise if rx.search(loop))
-        lims = {t: inst.get(loop, {}).get(t) for t in ("LL", "L", "H", "HH")}
-        spec = dict(k=k, lo=float(r["Range low"]), hi=float(r["Range high"]), normal=float(r["Normal"]), noise_sd=nsd,
-                    unit=r["Unit"], discrete=r["Unit"] == "on/off", rules=rules.get(loop, []),
-                    lims={t: v for t, v in lims.items() if v is not None})
-        pids = {pt: pid_of.get(f"BS.{loop}.{pt}") for pt in ("PV", "SP", "OP")}
-        jobs.append((loop, pids, spec))
+    jobs = loop_jobs(pts, pid_of, noise, inst, rules)
     computed_tags = {f"BS.{j[0]}.{pt}" for j in jobs for pt in ("PV", "SP", "OP") if f"BS.{j[0]}.{pt}" in pid_of}
     g = dict(st=st, files=[str(f) for f in files], computed_tags=computed_tags, pid_of=pid_of,
              src_tag=dict(zip(pts["pid"], pts["Source tag"], strict=True)))

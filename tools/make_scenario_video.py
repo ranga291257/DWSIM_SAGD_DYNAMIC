@@ -4,9 +4,10 @@
 
 Layout: up to four trends of the physics model (tags of the scenario's expected alarms) with their alarm limits,
 the expected alarms with the time the physics model raises each, the operator log, caption and voice.
-Story: the workbook's scenario steps. Each step is spoken while the trends move through the time it describes:
-the step starts at the first physics alarm of a tag it names. Every number comes from the simulation historian,
-its event journal or the workbook. Output: out/video/<placement>_<scenario>.mp4 (+ .srt and _narration.txt).
+Story: the events the model run recorded (alarms, trips, operator and equipment events), each spoken while the trends
+move from its time to the next event. Workbook steps with no recorded event are not narrated; --dry-run lists them.
+Every number comes from the simulation historian or its event journal. Output: out/video/<placement>_<scenario>.mp4
+(+ .srt and _narration.txt). --dry-run writes the text only, to out/exercise_scn101/narration/.
 Voice: Kokoro af_heart through tools/kokoro_tts.py (KOKORO_HOME holds its venv and model).
 """
 import argparse
@@ -33,6 +34,7 @@ import pandas as pd  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 OUT = ROOT / "out" / "video"
+NARRATION = ROOT / "out" / "exercise_scn101" / "narration"      # --dry-run text
 KOKORO = Path(os.environ.get("KOKORO_HOME", r"D:\Packages\kokoro_tts"))
 VOICE = os.environ.get("KOKORO_VOICE", "af_heart")
 W, H, DPI, FPS = 1920, 1080, 100, 30
@@ -106,54 +108,104 @@ def load(pid):
     first = {e: float((fc[e] - T0).total_seconds() / 60) for e in exp if e in fc}
     ev = pd.read_csv(COMP / "events.csv", dtype=str, keep_default_na=False)
     ev["t"] = [(datetime.fromisoformat(x[:19]) - T0).total_seconds() / 60 for x in ev["Time"]]
-    ops = ev[(ev.t >= tm[0]) & (ev.t <= tm[-1]) & ev["Event type"].isin(["TRIP", "OPERATOR_CHANGE", "OPERATOR_ENTRY"])]
-    ops = [(float(t), a, typ) for t, a, typ in zip(ops.t, ops["State/Action"], ops["Event type"])]
+    ops = ev[(ev.t >= tm[0]) & (ev.t <= tm[-1]) & ev["Event type"].isin(["TRIP", "OPERATOR_CHANGE", "OPERATOR_ENTRY", "EQUIPMENT_STATE"])]
+    # the event journal also holds scripted events of other plant areas: keep what the model run itself recorded
+    own = set(pd.read_csv(ROOT / "out" / "work" / "hist_raw" / "events_model.csv", dtype=str)["State/Action"])
+    ops = ops[ops["State/Action"].isin(own)]
+    ops = [(float(t), f"{asset} {a}" if typ == "EQUIPMENT_STATE" else a, typ)
+           for t, asset, a, typ in zip(ops.t, ops["Asset"], ops["State/Action"], ops["Event type"], strict=True)]
     return dict(pid=pid, sid=sid, T0=T0.strftime("%Y-%m-%d %H:%M"), title=str(scen[1]), cause=str(scen[6]),
                 first_tag=str(scen[5]), steps=parse_steps(scen[7]), exp=exp, tags=tags,
                 info={t: pinfo(t) for t in tags}, grid=grid, tm=tm, first=first, ops=ops)
 
 
 # ---------------------------------------------------------------- story
+def reading(D, tag, t):
+    """Value of a trend at the time the caption shows it."""
+    inf = D["info"][tag]
+    return f"{float(np.interp(t, D['tm'], D['grid'][tag])):,.4g} {inf['unit']}".strip()
+
+
+def not_shown(D):
+    """Workbook steps the model run does not show. Returned as text for the review; never narrated."""
+    out = []
+    for n, s in enumerate(D["steps"], 1):
+        miss = [e for e in D["exp"] if tag_of(e)[0] in s and e not in D["first"]]
+        named = any(tag_of(e)[0] in s for e in D["exp"])
+        if miss:
+            out.append(f"Step {n}, {', '.join(miss)} not raised: {sentence(s)}")
+        elif not named and not D["ops"]:
+            out.append(f"Step {n}, no recorded event: {sentence(s)}")
+        elif not named:
+            out.append(f"Step {n}, no instrument named, compare by hand with the recorded events: {sentence(s)}")
+    steps = " ".join(D["steps"])
+    quiet = [e for e in D["exp"] if e not in D["first"] and tag_of(e)[0] not in steps]
+    if quiet:
+        out.append(f"Expected alarms not raised and not named in a step: {', '.join(quiet)}")
+    return out
+
+
 def story(D):
-    """Narration lines (one per workbook step) with the time span each covers, plus intro and outro texts."""
+    """Narration lines built from the recorded events (model alarms, trips, operator and equipment events), each shown from
+    its own time to the next event, plus intro and outro. Workbook steps without an event are listed by not_shown()."""
     tm0, tm1 = float(D["tm"][0]), float(D["tm"][-1])
-    info = D["info"]
-    desc = lambda tag: info[tag]["desc"] if tag in info else tag  # noqa: E731
-    steps = D["steps"] or [D["cause"]]
-    anchors, named = [], []
-    for s in steps:
-        ex = [e for e in D["exp"] if e in D["first"] and tag_of(e)[0] in s]
-        anchors.append(min(D["first"][e] for e in ex) if ex else None)
-        named.append([e for e in D["exp"] if tag_of(e)[0] in s])
-    starts, prev = [], tm0
-    for a in anchors:
-        st = max(prev, a) if a is not None else min(prev + 1.0, tm1)
-        starts.append(min(st, tm1)); prev = starts[-1]
-    ends = starts[1:] + [tm1]
-    ends = [max(e, s) for s, e in zip(starts, ends)]
-    lines, said = [], set()
-    for k, s in enumerate(steps):
-        txt = sentence(s)
-        focus = []
-        for e in named[k]:
-            tag, kind = tag_of(e)
-            if tag in D["tags"]:
-                focus.append(tag)
-            if e in D["first"] and e not in said:   # each alarm is announced once, at its first step
-                said.add(e)
-                txt += f" {desc(tag)} {kind} alarm at {say_t(D['first'][e])}."
-        for t, a, typ in D["ops"]:  # speak trips only; routine operator changes stay in the log panel
-            if typ == "TRIP" and starts[k] <= t < ends[k]:
-                txt += f" Trip at {say_t(t)}: {sentence(a)}"
-        lines.append(dict(k=k, t0=starts[k], t1=ends[k], text=txt, focus=list(dict.fromkeys(focus)), step=s))
+    events = []
+    for e, t in D["first"].items():
+        tag, kind = tag_of(e)
+        desc = D["info"][tag]["desc"] if tag in D["info"] else tag
+        lim = D["info"].get(tag, {}).get("lims", {}).get(kind)
+        now = f", limit {lim:,.4g} {D['info'][tag]['unit']}" if lim is not None and D["info"][tag]["unit"] != "on/off" else ""
+        events.append((t, f"{desc} {kind} alarm{now}", [tag] if tag in D["tags"] else []))
+    verb = {"TRIP": "Trip", "OPERATOR_CHANGE": "Operator", "OPERATOR_ENTRY": "Operator", "EQUIPMENT_STATE": "Equipment"}
+    events += [(t, f"{verb[typ]}: {a}", []) for t, a, typ in D["ops"]]
+    events.sort(key=lambda e: (e[0], e[1]))
+    groups = []
+    for e in events:
+        if groups and e[0] - groups[-1][0][0] < 1.0:              # events within a minute share a line
+            groups[-1].append(e)
+        else:
+            groups.append([e])
+    start = f"Before the event: {', '.join(f'{D["info"][t]["desc"]} {reading(D, t, tm0)}' for t in D['tags'])}."
+    lines = [dict(t0=tm0, t1=groups[0][0][0] if groups else tm1, text=start, focus=list(D["tags"]))]
+    for n, g in enumerate(groups):
+        end = groups[n + 1][0][0] if n + 1 < len(groups) else tm1
+        txt = " ".join(sentence(f"At {say_t(t)}, {a}") for t, a, _ in g)
+        lines.append(dict(t0=g[0][0], t1=end, text=txt, focus=list(dict.fromkeys(f for _, _, fs in g for f in fs))))
+    if not groups:
+        lines[0]["text"] += " The run records no alarm and no operator action."
+    for k, ln in enumerate(lines):
+        ln["k"] = k
     n_r = sum(1 for e in D["exp"] if e in D["first"])
-    intro = f"{D['title']}. {sentence(D['cause'])} This is the physics model only, for operator training."
-    if n_r == 0:
-        outro = (f"Summary. The physics model raises none of the {len(D['exp'])} expected alarms in this window. "
-                 "This scenario is not yet usable for training until the model reproduces them.")
-    else:
-        outro = f"Summary. The physics model raises {n_r} of the {len(D['exp'])} expected alarms."
+    miss = [e for e in D["exp"] if e not in D["first"]]
+    intro = f"{D['title']}. This is the physics model only, for operator training."
+    outro = f"Summary. The physics model raises {n_r} of the {len(D['exp'])} expected alarms." if n_r else \
+        (f"Summary. The physics model raises none of the {len(D['exp'])} expected alarms in this window. "
+         "This scenario is not yet usable for training.")
+    if miss and n_r:
+        outro += f" Not raised: {', '.join(miss)}."
     return lines, intro, outro, n_r
+
+
+def silent_seconds(text):
+    """Estimated speech length when no voice is made."""
+    return max(2.5, len(text) / 15.0)
+
+
+def dry_run(pid, folder):
+    """Timeline, captions and spoken text of one placement as a text file. No voice, no render, no change under out/video."""
+    D = load(pid)
+    lines, intro, outro, n_r = story(D)
+    t, body = LEAD, []
+    for span, txt in [("card", intro), *[(f"{ln['t0']:+.1f} to {ln['t1']:+.1f} min", ln["text"]) for ln in lines], ("card", outro)]:
+        body += [f"{t:6.1f} s  plant {span}", f"          caption: {txt}", f"          voice:   {spoken(txt)}"]
+        t += silent_seconds(txt) + GAP
+    folder.mkdir(parents=True, exist_ok=True)
+    miss = not_shown(D)
+    f = folder / f"{pid}_{D['sid']}.txt"
+    f.write_text("\n".join([f"Dry run of {pid} {D['sid']}. Times are estimates from caption length; lines come from recorded events.", "", *body, "",
+                            "Workbook steps not shown by the model, or to compare by hand (not narrated):", *(f"- {m}" for m in miss or ["none"]), ""]),
+                 encoding="utf-8", newline="\n")
+    return f
 
 
 def card_image(title, lines, foot=""):
@@ -314,14 +366,14 @@ def make(pid, workers):
     for l in lines:
         dur = durs[f"s{l['k']}"] + GAP
         segs.append(dict(kind="anim", t0=l["t0"], t1=l["t1"], focus=l["focus"], cap=l["text"],
-                         label=f"Step {l['k'] + 1} of {len(lines)}", dur=dur))
+                         label=f"Event {l['k'] + 1} of {len(lines)}", dur=dur))
         clips.append((f"s{l['k']}", t)); t += dur
     d_outro = LEAD + durs["outro"] + CARD_TAIL
     card2 = dict(kind="card", title="What the physics model gives", lines=[
         f"Expected alarms raised by the physics model: {n_r} of {tag_n}",
         *[f"{tg} {D['info'][tg]['desc']}: {np.nanmin(D['grid'][tg]):,.4g} to {np.nanmax(D['grid'][tg]):,.4g} {D['info'][tg]['unit']}"
           for tg in D["tags"]],
-        f"Operator actions in the window: {len(D['ops'])}",
+        f"Recorded trips, operator and equipment events: {len(D['ops'])}",
         *(["The physics model raises none of the expected alarms. Do not use this scenario for training yet."] if n_r == 0 else []),
     ], foot="All values are from the simulation of this placement.", dur=max(CARD_MIN, d_outro))
     segs.append(card2); clips.append(("outro", t + LEAD)); t += card2["dur"]
@@ -376,7 +428,7 @@ def make(pid, workers):
         f"Narration of {pid}_{D['sid']}.mp4 (voice: Kokoro {VOICE}). Physics model only.\n\n"
         + "".join(f"{starts[k]:7.1f} s  {txt}\n" for k, txt in spoken_lines), encoding="utf-8")
     shutil.rmtree(TMP, ignore_errors=True)
-    print(f"wrote {out.relative_to(ROOT)} ({total_s:.0f} s, {len(lines)} steps, {n_r}/{tag_n} expected alarms raised)")
+    print(f"wrote {out.relative_to(ROOT)} ({total_s:.0f} s, {len(lines)} lines, {n_r}/{tag_n} expected alarms raised)")
     return out
 
 
@@ -384,13 +436,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("placements", nargs="*")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--dry-run", action="store_true", help="timeline, captions and spoken text only: no voice, no render")
     a = ap.parse_args()
-    if not shutil.which("ffmpeg"):
+    if not a.dry_run and not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg was not found on PATH.")
     from pf.compare_scripted import COMP
     allp = pd.read_csv(COMP / "answer_key" / "placements.csv", dtype=str)["Placement ID"].tolist()
     todo = a.placements or [p for p in allp if p != "PL-002"]
     for pid in todo:
+        if a.dry_run:
+            print("wrote", dry_run(pid, NARRATION).relative_to(ROOT))
+            continue
         make(pid, a.workers)
     return 0
 

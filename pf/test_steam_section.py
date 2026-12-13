@@ -22,6 +22,7 @@ def report(name, ok, detail):
 
 
 m = Model()
+d0 = m.d
 z0 = m.z_of(m.x0)
 
 # 1. design state is steady and matches the DWSIM / workbook values it was built from
@@ -51,7 +52,7 @@ s.trip(2)
 s.pad_steam(0.88, 10)
 M0 = None
 mass_err, en_err, tot_flow = 0.0, 0.0, 0.0
-mass_idx = [3 + 5 * i for i in range(N_OTSG)] + [IH, IF] + [IL + 2 * j for j in range(N_PAD)]
+mass_idx = [5 * i for i in range(N_OTSG)] + [3 + 5 * i for i in range(N_OTSG)] + [IH, IF] + [IL + 2 * j for j in range(N_PAD)]
 en_idx = [4 + 5 * i for i in range(N_OTSG)] + [IH + 1, IF + 1] + [IL + 2 * j + 1 for j in range(N_PAD)]
 rej0 = 0
 t_cons = 1200
@@ -70,10 +71,43 @@ for k in range(t_cons):
     mass_err += dM - (w_in - w_out) * 1.0
     tot_flow += w_in
 M_end = sum(np.array(m.acc_fn(s.z)).ravel()[k] for k in mass_idx)
-# the tube is flow-through (no hold-up), so w_in equals the separator inflow; compare totals
 report("conservation, mass (trip run, 20 min)", abs(mass_err) / tot_flow < 1e-3 and s.stats.get("rejected", 0) == 0,
        f"sum of (change in held mass - boundary flow x dt) = {mass_err:.3f} kg against {tot_flow:.0f} kg through; "
        f"relative {abs(mass_err)/tot_flow:.1e}")
+
+# 3b. level trips, each forced once on an otherwise normal plant; the limits and the action must be the ones in INP_SIF
+def forced(setup, until=1800):
+    q = SteamSim(model=m)
+    setup(q)
+    while q.t < until:
+        q.step(1.0)
+    return q
+
+
+def lv_stuck(q, i, pos):
+    q.lic[i].kc, q.lic[i].I = 0.0, pos
+
+
+q = forced(lambda q: lv_stuck(q, 0, 0.0), 120)
+lg = [x for x in q.log if x[1] == "OTSG-1"]
+report("SIF-5186 high level trip", q.state[0] == "TRIPPED" and q.state[1:] == ["RUNNING"] * 4 and q.fuel[0] < 1 and "SIF-5186" in lg[0][2],
+       f"LV-5141 forced shut: {lg[0][2]} after {lg[0][0]:.0f} s; hand 0.40 x {P['span_sep']:.0f} kg / {d0['w_l']:.1f} kg/s + delay = {0.4*P['span_sep']/d0['w_l'] + P['trip_delay']:.0f} s")
+q = forced(lambda q: lv_stuck(q, 0, 1.0), 120)
+lg = [x for x in q.log if x[1] == "OTSG-1"]
+report("SIF-5186 low level trip", bool(lg) and "SIF-5186" in lg[0][2] and q.fuel[0] < 1, f"LV-5141 forced open: {lg[0][2]} after {lg[0][0]:.0f} s")
+
+
+def drum_stuck(q):
+    q.fd_lic.kc, q.fd_lic.I = 0.0, 0.0
+
+
+q = forced(drum_stuck, 300)
+lg = [x[1:] for x in q.log]
+shut = next((x for x in q.log if "SIF-5781" in x[2]), (0, "", "none"))
+after = [x for x in q.log if x[0] > shut[0] and "SIF-5" in x[2]]
+report("SIF-5781 drum trip", not q.xv_open and len(after) == 5 and sum(q.meas[f"w_blow{i+1}_kgs"] for i in range(N_OTSG)) < 1e-3,
+       f"LV-5702 forced shut: {shut[2]} after {shut[0]:.0f} s (hand 0.40 x {P['span_fd']:.0f} / {d0['w_d']:.1f} + delay = {0.4*P['span_fd']/d0['w_d'] + P['trip_delay']:.0f} s); "
+       f"with the one inlet shut all five separators then trip on high level, {after[0][0]-shut[0]:.0f} to {after[-1][0]-shut[0]:.0f} s later" if after else "no separator trip followed")
 
 # 4. step, hand calculation: close the pad valves 10 % at once, open loop; each pipeline's line pack pressure rises at
 #    (net flow imbalance) / (V_line x drho/dP)

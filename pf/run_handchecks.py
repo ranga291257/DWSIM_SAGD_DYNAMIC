@@ -5,6 +5,7 @@ Hand-method rules: use only round constants and steam-table values a plant engin
 a nomogram (Watson latent heat, ideal gas with a Z factor, cp ~ 4.5 kJ/kg/K for hot water, hfg ~ 2000 kJ/kg at
 1 MPa); two or three figures; no iteration. The simulation need only agree to order of magnitude.
 """
+import sys
 from pathlib import Path
 
 import casadi as ca
@@ -86,8 +87,8 @@ h.check("P2", "C-208", "Water and steam held in one OTSG coil", "4*{coil_len_pas
         "4 passes x length x 0.006 m2 bore; 54 % of the length is economizer full of liquid (mean 804 kg/m3: 899 to 689 along the tube), 46 % radiant at a mean wet-steam density of about 180 kg/m3")
 h.check("P2", "C-209", "Coil thermal time constant (hold-up / flow)", "{M_coil_sim}/{w_bfw_kgs}", "tau_coil_sim", d["M_coil"] / w_otsg, "s", "tight", "hold-up / BFW flow")
 df_ = pd.read_csv(ROOT / "out" / "scn101_series.csv")
-h.check("P2", "C-210", "OTSG-3 outlet temperature 20 min after the trip", "175+(312-175)*EXP(-1200/{tau_coil_sim})", "T20_sim", float(df_.loc[df_.t_s == 1200, "T_out3_C"].iloc[0]), "C", "normal",
-        "cooling flow at 175 C washes out the coil: first-order decay with the coil time constant. Workbook script: 230 C at 20 min")
+h.check("P2", "C-210", "OTSG-3 outlet temperature 20 min after the trip", "(748+(2435-748)*EXP(-1200*0.68*{w_bfw_kgs}/(1.3*{M_coil_sim})))/4.33", "T20_sim", float(df_.loc[df_.t_s == 1200, "T_out3_C"].iloc[0]), "C", "normal",
+        "cooling flow (0.68 x design, feed 748 kJ/kg) washes out the coil, which fills from 15 to 24 t meanwhile, mean 1.3 x design; temperature = enthalpy / 4.33. Workbook script: 230 C at 20 min")
 # steam pipelines and header (insulated), sized by velocity guideline, Darcy friction, insulation heat loss
 h.deposit("P2", "w_line_design", 150000 / 3600, "kg/s", "PL-9101..9106 design capacity 150 t/h (INP_Equipment)")
 h.deposit("P2", "w_line_normal", float(m.pad_w0.mean()), "kg/s", "average pad steam flow at design")
@@ -138,40 +139,53 @@ h.deposit("P2", "w_blow_total", d["w_l"] * 5, "kg/s", "total blowdown from five 
 h.check("P2", "C-205", "LP steam from the blowdown flash drum", "{w_blow_total}*0.313*3.6", "LP_th", d["w_lp"] * 3.6, "t/h",
         "tight", "total blowdown x flash fraction 0.313 (check C-104) x 3.6")
 
+broken = []
+
+
+def stage_error(stage, e):
+    """A stage that stops with an error is reported as not run and fails the gate (it used to be printed and ignored)."""
+    broken.append(stage)
+    h.not_run(stage, "stage stopped", f"{type(e).__name__}: {str(e)[:100]}")
+
+
 # ---------------------------------------------------------------- Stage P3: well pair (filled in by well_pair checks, if present)
 try:
     from pf.run_scn102 import handcheck_deposits
     handcheck_deposits(h)
 except Exception as e:  # noqa: BLE001
-    print("P3 hand checks not yet available:", type(e).__name__, str(e)[:80])
+    import traceback; traceback.print_exc()
+    stage_error("P3", e)
 
 try:
     from pf.run_scn103_104 import handcheck_deposits as p4
     p4(h)
 except Exception as e:  # noqa: BLE001
     import traceback; traceback.print_exc()
-    print("P4 hand checks failed:", type(e).__name__, str(e)[:100])
+    stage_error("P4", e)
 
 try:
     from pf.run_scn105_106 import handcheck_deposits as p5
     p5(h)
 except Exception as e:  # noqa: BLE001
     import traceback; traceback.print_exc()
-    print("P5 hand checks failed:", type(e).__name__, str(e)[:100])
+    stage_error("P5", e)
 
 try:
     from pf.run_phase6 import handcheck_deposits as p6
     p6(h)
 except Exception as e:  # noqa: BLE001
     import traceback; traceback.print_exc()
-    print("P6 hand checks failed:", type(e).__name__, str(e)[:100])
+    stage_error("P6", e)
 
 try:
     from pf.test_phase7 import handcheck_deposits as p7
     p7(h)
 except Exception as e:  # noqa: BLE001
     import traceback; traceback.print_exc()
-    print("P7 hand checks failed:", type(e).__name__, str(e)[:100])
+    stage_error("P7", e)
 
 n = h.write()
 print("hand checks: %d OK, %d CHECK, %d FAIL" % n)
+for stage, ids, why in h.skipped:
+    print(f"NOT RUN {stage} {ids}: {why}")
+sys.exit(1 if broken or n[2] else 0)

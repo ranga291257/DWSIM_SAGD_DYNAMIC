@@ -180,6 +180,7 @@ def handcheck_deposits(h):
     bj = OUT / "build.json"
     raw = ROOT / "out" / "work" / "hist_raw"
     if not bj.exists() or not raw.exists():
+        h.not_run("P7", "C-701 to C-703", "no 120-day run: python tools/regenerate_all.py --historian")
         return
     b = json.loads(bj.read_text(encoding="utf-8"))
     run, checks = b["run"], {c["loop"]: c for c in b["checks"]}

@@ -175,6 +175,8 @@ class Plant:
         self.out["diverted"] = 1.0 if self.diverted else 0.0
 
     def step(self, dt=1.0):
+        if dt != 1.0:                                       # the LACT delay buffer holds one value per second
+            raise ValueError(f"oil treating runs at dt = 1 s only (LACT delay of {self.theta} samples), got {dt}")
         self.A.step(dt)
         self.B.step(dt)
         mix = (self.A.bsw + self.B.bsw) / 2 * 100

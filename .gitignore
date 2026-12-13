@@ -26,4 +26,6 @@ out/sensitivity_*.png
 out/THETA_TAU.md
 out/theta_tau.csv
 out/video/
+# SCN-101 exercise (python pf/exercise.py rebuilds it)
+out/exercise_scn101/
 evidence/**/*.png

@@ -37,6 +37,7 @@ OUT = ROOT / "out"
 DT = 5.0
 MIN_MOVE = 0.01                       # fraction of span
 GOOD_FIT = 0.10                       # RMS residual / |K|
+TAU_MAX = 10.0                        # upper bound of tau in the fit, x fitted time; a fit that ends there found no time constant
 RUN_H = 8.0
 EVENTS = {"SCN-101": ("OTSG-3 trip (BMS)", 0.0), "SCN-102": ("WP-1304 short circuit", RAMP_102 * 60),
           "SCN-103": ("FWKO A fines (tight emulsion)", RAMP_103 * 60), "SCN-104": ("treater B grid drop", 0.0)}
@@ -104,7 +105,7 @@ def fit(t, y, ramp):
     i63 = int(np.argmax(np.abs(y) >= 0.63 * abs(K0))) if K0 else 0
     x0 = [K0, 0.0, max(t[i63] - ramp / 2, DT)]
     hi_t = max(t[-1], DT * 2)
-    r = least_squares(lambda x: model(t, ramp, *x) - y, x0, bounds=([-np.inf, 0.0, 1.0], [np.inf, hi_t, 10 * hi_t]))
+    r = least_squares(lambda x: model(t, ramp, *x) - y, x0, bounds=([-np.inf, 0.0, 1.0], [np.inf, hi_t, TAU_MAX * hi_t]))
     K, theta, tau = r.x
     err = float(np.sqrt(np.mean(r.fun ** 2)) / abs(K)) if K else float("inf")
     return K, theta, tau, err
@@ -133,7 +134,7 @@ def main():
             moving = k >= 0.95 * (len(t) - 1)
             wbk = lookup(tbl, tag)
             rows.append(dict(scenario=sid, tag=tag, move_pct_span=100 * y[k] / sp[tag], t_peak_min=t[k] / 60,
-                             theta_s=theta, tau_s=tau, fit_err=err, still_moving=moving, good=err < GOOD_FIT and not moving,
+                             theta_s=theta, tau_s=tau, fit_err=err, still_moving=moving, good=err < GOOD_FIT and not moving and tau < 0.99 * TAU_MAX * t[k],
                              wb_pattern=wbk["Tag pattern"] if wbk else None, wb_basis=wbk["Basis"] if wbk else None,
                              wb_theta_s=float(wbk["theta (s)"]) if wbk else np.nan, wb_tau_s=float(wbk["tau (s)"]) if wbk else np.nan))
     res = pd.DataFrame(rows)
@@ -156,7 +157,7 @@ def main():
     for sid, (what, ramp) in EVENTS.items():
         g = res[res.scenario == sid]
         L.append(f"| {sid} | {what} ({ramp / 60:.0f} min) | {len(g)} | {int(g.good.sum())} | "
-                 f"{int(((g.fit_err >= GOOD_FIT) & ~g.still_moving).sum())} | {int(g.still_moving.sum())} |")
+                 f"{int((~g.good & ~g.still_moving).sum())} | {int(g.still_moving.sum())} |")
     L += ["", f"## Proposals: {len(prop)} tags with a good fit", "",
           "Median over the scenarios that move the tag. tau ratio = fitted / workbook.", "",
           "| Tag | Causes | Fitted theta, s | Fitted tau, s | Workbook theta, s | Workbook tau, s | tau ratio | Workbook row |",
@@ -170,9 +171,9 @@ def main():
               "The table gives one theta / tau per tag whatever the cause; the model gives these:", "",
               "| Tag | Scenario | theta, s | tau, s |", "|---|---|---|---|"]
         L += [f"| {r.tag} | {r.scenario} | {r.theta_s:.0f} | {r.tau_s:.0f} |" for r in multi.sort_values(["tag", "scenario"]).itertuples()]
-    bad = res[(res.fit_err >= GOOD_FIT) & ~res.still_moving].sort_values("fit_err", ascending=False)
+    bad = res[~res.good & ~res.still_moving].sort_values("fit_err", ascending=False)
     L += ["", f"## Shape the table cannot draw: {len(bad)} tag responses", "",
-          "Fit error at or above the limit: overshoot, inverse response or two time scales. Timing only.", "",
+          "Fit error at or above the limit (overshoot, inverse response, two time scales), or a fit that ends at the upper bound of tau. Timing only.", "",
           "| Scenario | Tag | Move, % of span | Peak at, min | Fit error, % |", "|---|---|---|---|---|"]
     L += [f"| {r.scenario} | {r.tag} | {r.move_pct_span:+.1f} | {r.t_peak_min:.1f} | {r.fit_err * 100:.0f} |" for r in bad.itertuples()]
     mv = res[res.still_moving].sort_values(["scenario", "tag"])

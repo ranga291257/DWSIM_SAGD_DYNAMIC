@@ -17,7 +17,10 @@ Since the review began, the HP separators and the flash drum were sized to the o
 | rag_formation / rag_decay / interface_water0 / interface_water_min | 0.125 | HIGH | Decide whether LIC-2202A H can occur in SCN-103: the controller drains free water first (30 % of span); no data on valve capacity or probe type | FWKO interface instrument and water valve capacity? |
 | glycol_freeze_T / freeze_rate / thaw_rate / blockage_exponent / wall_film_ratio | -14 | HIGH | No data at all. A flowing bank stays at +25 C wall temperature even at -42 C, so freezing needs a low-flow bundle; SCN-106 is parked | Flow split across the six coolers, or an instruction to assume one |
 | (resolved) sep_height / fd_height | 4.7 | MEDIUM | Sized from the workbook level spans plus standard disengagement heights; set vessel volume, so vapour-space pressure response, not level response | none |
-| tube_flow_through | 1 | MEDIUM | Coil hold-up change (up to 15 t) is outside the mass balance; a closed mixed node failed numerically | Accept, or fund a plug-flow coil model |
+| bfw_cooling_low / cooling_full_time | 10 t/h per pass / 30 min | HIGH | Cooling flow step-down after an OTSG trip. Carries 6.8 MW without boiling against about 5 MW from a dense brick lining (`docs/OTSG_TRIP_COOLING_SURVEY.md`) | Cooling flow and time from the OTSG manual; lining type |
+| startup_override_max / startup_override_steady | 75 min / 5 min | HIGH | Start-up override of SIF-5x86 on a unit being relit. Without it OTSG-3 cannot restart (F-24); not in the workbook | Site start-up procedure |
+| trip_delay | 5 s | LOW | Level must stay past its trip limit this long | none |
+| (resolved) tube_flow_through | - | - | Replaced 12 Dec 2026 by coil_storage: coil water is in the mass balance (D-64) | none |
 | u_design | 0.6 | MEDIUM | Valves pass design flow at 60 % open; LV-5x41 and LV-5702 are exceptions sized by rule (D-9, D-37) | none |
 | h_pool0 / H_minus_h0 | 3 | MEDIUM | Pool depth 3 m, chamber head 7.5 m set the subcool gain (1.45 C/Hz, workbook implies 1.3); not a reservoir model | Subcool-vs-ESP-speed field data? |
 | tau_pool / tau_subcool_lag / theta_d | 600 | MEDIUM | Split of the workbook's 300 s / 900 s pattern into 50 s delay and 600 + 450 s lags; fitted 316 / 870 s | none |
@@ -69,7 +72,7 @@ The 12 stated values (water balance flows, tank hold-ups and level-controller la
 - Lumped well pair with transport delay and two lags fitted to the workbook's response pattern (D-15).
 - Process outlet temperatures in the glycol loop carried as deviations from the workbook's normals (D-25).
 
-## Sensitivity study results (11 Dec 2026)
+## Sensitivity study results (repeated 12 Dec 2026 with the present model, same ranking)
 
 Which of the HIGH assumptions actually change the scenario results (`pf/sensitivity.py`, `out/SENSITIVITY.md`; Morris,
 170 runs). Ask the owner for these first:
@@ -77,7 +80,7 @@ Which of the HIGH assumptions actually change the scenario results (`pf/sensitiv
 | Rank | Parameter | Decides | Data to ask for |
 |---|---|---|---|
 | 1 | bfw_max | SCN-101 header pressure low point (largest effect, about 3,300 kPa over 1.05 to 1.15) | Real OTSG maximum firing |
-| 2 | line_length | SCN-101 header low point and PIC-5601 L time (4.8 min over 2 to 10 km) | CPF-to-pad distance |
+| 2 | line_length | SCN-101 header low point and PIC-5601 L time (5.5 min over 2 to 10 km) | CPF-to-pad distance |
 | 3 | rag_formation, rag_decay, interface_water_min | Whether LIC-2202A H occurs in SCN-103 (29 of 90 runs; F-10) | Rag layer behaviour, FWKO water valve capacity, interface probe type |
 | 4 | fines_effect, demulsifier_effect | SCN-103 water cut peak (AI-2207A) | Demulsifier bottle tests |
 | 5 | dT_ref | Whether the SCN-102 SIF trips (13 of 30 runs) | Wellhead temperature behaviour with live steam |
@@ -90,7 +93,7 @@ F-7 (TI-1354 H missed) holds over every run: the winding peak stays 238.5 to 240
 
 | Scenario | Expected alarms | Missed | Cause of the miss |
 |---|---|---|---|
-| SCN-101 | 8 of 8 | none | (extras at relight: separator and drum briefly run dry) |
+| SCN-101 | 7 of 8 | LIC-5702 H (71 vs 75 %) | intended: faster drum level control, F-23 (extras at relight: separator 3 empty about 30 min) |
 | SCN-102 | 4 of 5 | TI-1354 H (238 vs 250, 3.8 %) | winding thermal lag and trip first; 227 C normal looks like a placeholder |
 | SCN-103 | 1 of 2 | LIC-2202A H (45.7 vs 60, 14 %) | level controller drains free water; needs valve capacity and probe type |
 | SCN-104 | 4 of 4 | none | |

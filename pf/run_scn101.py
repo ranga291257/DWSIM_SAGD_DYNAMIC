@@ -6,9 +6,10 @@ from pf.steam_sim import SteamSim
 EVENTS = [
     (0, lambda s: s.trip(2)),                      # step 1-2: flame lost, BMS trips H-5301 (index 2 = OTSG-3)
     (6 * 60, lambda s: s.pad_steam(0.88, 10)),     # step 8: operator cuts pad steam to 88 % (ramp 10 min)
+    (85 * 60, lambda s: s.cooling_back(2)),        # operator: pass flow from 10 back to 26 t/h before the purge
     (90 * 60, lambda s: s.purge(2)),               # step 9-10: BMS reset, purge
     (100 * 60, lambda s: s.light_off(2, 30)),      # step 11-13: light-off, ramp 30 min
-    (130 * 60, lambda s: s.pad_steam(1.0, 30)),    # step 14: pad steam restored (ramp 30 min)
+    (130 * 60, lambda s: s.pad_steam_at_load(2, 1.0, 30)),    # step 14: pad steam restored once OTSG-3 is at load (ramp 30 min)
 ]
 
 def run(t_end=240 * 60, tune=None):

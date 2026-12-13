@@ -13,4 +13,4 @@ packages = ["pf", "models", "tools"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]            # pf/test_*.py are gate scripts, run through tests/test_gates.py
-addopts = "-q"
+addopts = "-q -rs"            # -rs: skipped gates are listed with the reason

@@ -140,6 +140,18 @@ def build_changes():
 
                    reason="basis text follows the new hold-up", basis="DYN-003", confidence="derived"))
 
+    ch.append(dict(id="DYN-016", kind="CHANGED", sheet="INP_Inventory", match={"Level tag": "LIC-5702"}, field="Lambda (min)", new=2,
+                   reason="5 min dates from a 10 t drum; the hold-up is now 3.59 t (DYN-004), 5 x 3.59 / 10 = 1.8, use 2 min. The drum then peaks at 65 % after one OTSG trip and stays below its 90 % trip (LT-5781)",
+                   basis="owner accepted 12 Dec 2026 (D-58, D-61); runs in pf/exercise.py", confidence="derived"))
+    cool = "docs/OTSG_TRIP_COOLING_SURVEY.md; owner approved 12 Dec 2026 (D-63, D-64). 30 min and 10 t/h are estimates: vendor manual needed"
+    tags = [f"FIC-53{k}" for k in (11, 12, 13, 14)] + [f"FT-538{k}" for k in (1, 2, 3, 4)]
+    for n, (tag, (t0, dur, a, b, msg)) in enumerate((t, v) for t in tags for v in (
+            (30, 2, 26, 10, "OTSG-3 pass BFW to low cooling flow"), (85, 2, 10, 26, "OTSG-3 pass BFW back to cooling flow before the purge"))):
+        ch.append(dict(id="DYN-017", kind="ADDED", sheet="INP_Scenario_Steps", match={"Scenario ID": "SCN-101", "Step": 202 + n},
+                       values={"T offset (min)": t0, "Duration (min)": dur, "Target": tag, "Move": "RAMP", "From": a, "To": b, "Message": msg,
+                               "Basis": "Tube cooling after a trip (DYN-017)"},
+                       new=f"{tag} {a} to {b} t/h at T+{t0}", reason="the hot lining needs less water after the first 30 min; full cooling flow loads the one flash drum",
+                       basis=cool, confidence="assumed"))
     ch.append(dict(id="DYN-007", kind="CHANGED", sheet="INP_Instruments", match={"Loop tag": "LIC-5702"}, field="Notes",
 
                    new="LT range 0-100 % = 0.5 to 3.5 m above the bottom tangent of V-5701 (4.3 ft ID x 18.7 ft T/T, vertical); 3.59 t of water over the range. LV-5702 sized for the upset flow 70.7 kg/s + 10 %, Kv 113 m3/h (DYN-007)",
@@ -260,7 +272,9 @@ def main():
 
     # ---- change log and original-sheet changes
 
+    logged = {}                                                   # entries keep the date they were first logged
     if "DYN_Change_Log" in wb.sheetnames:
+        logged = {(r[0], r[3], r[4], r[5], str(r[7])): r[1] for r in wb["DYN_Change_Log"].iter_rows(min_row=2, values_only=True)}
 
         del wb["DYN_Change_Log"]
 
@@ -335,7 +349,9 @@ def main():
 
         key = ", ".join(f"{k}={v}" for k, v in c["match"].items())
 
-        lg.append([c["id"], TODAY, c["kind"], c["sheet"], key, c.get("field") or c["match"].get("Property ID"), old,
+        field = c.get("field") or c["match"].get("Property ID")
+        when = logged.get((c["id"], c["sheet"], key, field, str(c.get("new"))), TODAY)
+        lg.append([c["id"], when, c["kind"], c["sheet"], key, field, old,
 
                    c.get("new"), c["reason"], c["basis"], c["confidence"], c.get("status", "applied")])
 

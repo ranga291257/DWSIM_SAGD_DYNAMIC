@@ -3,8 +3,8 @@
 
 | | |
 |---|---|
-| Document | FDS-SAGD-001, revision B (as built: Phases 0 to 6 complete, Phase 7 in progress; includes diagrams and what is ahead) |
-| Date | 11 Dec 2026 |
+| Document | FDS-SAGD-001, revision E (as built: Phases 0 to 6 complete, Phase 7 in progress; includes diagrams, the SCN-101 exercise and what is ahead) |
+| Date | 12 Dec 2026 |
 | Status | Proof of concept. Describes what the code does today, not what a final product should do. |
 | Code | `pf/` and `models/` (Python 3.14, CasADi 3.8.2), master data in `register/`, flowsheets in `cases/flowsheets/`, results in `out/` |
 | Companion documents | `docs/QA_AUDIT_2026-12-11.md` (audit and cleanup order), `SAGD_DYNAMIC_PLAN.md` (plan and phase gates), `out/decision_log.md` (decisions D-n and findings F-n), `docs/ASSUMPTIONS_REVIEW.md` (assumptions register), `out/HANDCHECK.md` (hand checks), `docs/METHOD_COMPARISON_BS_SAGD_WIN11.md` (this method against the scripted historian method) |
@@ -378,7 +378,7 @@ flowchart LR
 | Item | As built |
 |---|---|
 | BFW supply | HP BFW header as an algebraic unknown on a pump curve: held at 12,500 kPag (PIC-4518, variable speed) up to the five-pump capacity of 800 t/h, then falling to a shut-off head of 1.15 × rated (D-39) |
-| OTSG coil, each of five | NPS 4 Sch 160 (87.3 mm ID), 4 passes, 28.9 m³, from R4. Flow-through tube with a first-order enthalpy lag; hold-up 14,960 kg, time constant 352 s (D-6, D-28). Firing heat as a lagged state (τ 20 s). Design: 152.8 t/h BFW per OTSG, 78 % quality at 10,000 kPag |
+| OTSG coil, each of five | NPS 4 Sch 160 (87.3 mm ID), 4 passes, 28.9 m³, from R4. The water content follows the outlet enthalpy and closes the mass balance: outflow = inflow less the change in content (D-64, replaces D-6). Design hold-up 14,960 kg, 25.9 t when full of cold feed water, time constant 352 s (D-28). Firing heat as a lagged state (τ 20 s). Design: 152.8 t/h BFW per OTSG, 78 % quality at 10,000 kPag |
 | HP separators V-5x04 | Equilibrium vessels, 4.0 ft ID × 10.0 ft T/T, 3.56 m³, sized by Souders-Brown at K 0.17 m/s from R5 (D-41). Level LIC-5x41 over a 0.97 t span. Steam outlet has a check valve (D-7); overflow to the flash drum above 100 % level and level-valve cut-off when empty (D-8) |
 | Header HDR-5601 | NPS 28, 640 mm ID, 50 m, 16 m³ node at 9,500 kPag design (D-32) |
 | Pipelines PL-9101 to 9106 | Six nodes, NPS 10 Sch 80 (242.9 mm ID), 3 km each, 139 m³ (D-30, D-31). Friction to the DWSIM 500 kPa drop; heat loss 0.63 MW each (D-34, D-38) |
@@ -415,7 +415,7 @@ Two trains (A, B), each FWKO plus electrostatic treater, blended to the LACT. Wa
 | F3 | Steam unknowns | Per OTSG: tube flow, tube enthalpy, firing heat, separator pressure, separator liquid mass (5 × 5). Flash drum P and liquid mass. Header P and h. Six pipelines P and h. BFW header P. 42 in all | — |
 | F4 | Steam properties | IF97 regions 1 and 2 in pressure and enthalpy; unrolled Newton on the forward equations; liquid, two-phase and vapour blended by a quintic smoothstep over ±0.5 kJ/kg at each saturation line (D-3, D-4). Exact derivatives from CasADi | `test_steam_props.md` |
 | F5 | Other sections | Explicit Euler, dt = 1 s; every time constant is 5 s or longer | section tests |
-| F6 | Mass conservation | Steam section closes to 6.7e-14 over a 20 min trip run (coil hold-up change is outside the balance by design, D-6) | conservation test |
+| F6 | Mass conservation | Steam section, coil water included, closes to 4e-12 over a 20 min trip run (D-64) | conservation test |
 | F7 | Controls | Sampled PI loops once per step (section 6) | hold, step, scenarios |
 | F8 | Events and operator actions | Timed callbacks `(t, fn)`, or hooks that fire from the plant state (alarm-anchored, as the workbook times its operator actions) | scenarios |
 | F9 | Alarms | Limits from INP_Instruments, deadband and on/off delays from INP_Alarm_Rules. A limit missed by under about 2 % of scale counts as met (D-14) | scenario reports |
@@ -440,7 +440,7 @@ All tuning values are estimates, tuned on hold and step tests only, never agains
 | Pad steam flow (six pads; tags not mapped) | pad steam flow | pad flow valve | design × operator factor × injector demand | Kc 0.5 (normalised), Ti 20 s |
 | PIC-1110 pad header | pad header pressure | PV-1x10 | 5,500 kPag | ideal (smooth minimum, section 4.1) |
 | PIC-5701 flash drum | drum pressure | LP steam valve | 1,000 kPag | Kc 6e-6 per Pa, Ti 120 s |
-| LIC-5702 flash drum | drum level | LV-5702 disposal | 50 % | lambda 300 s |
+| LIC-5702 flash drum | drum level | LV-5702 disposal | 50 % | lambda 120 s (was 300 s; D-61) |
 | PIC-4518 BFW header | BFW header pressure | pump speed | 12,500 kPag | ideal up to pump capacity, then pump curve |
 | TDIC-1364 / SIC-1374 (Pad 3) | producer subcool | ESP speed | workbook normal | cascade, `well_pair.py` |
 | LIC-2202A/B, treater loops | FWKO interface, treater levels | water and oil valves | workbook normals | `oil_treating.py` |
@@ -461,7 +461,7 @@ Valve positions then follow the command through a first-order 5 s stroke lag.
 
 ### 6.3 Burner management and operator procedures
 
-OTSG states RUNNING → TRIPPED → PURGE → FIRING → RUNNING. On a trip the fuel goes to zero and the pass flow drops to the cooling flow (26 / 38.2 t/h, workbook CE-H5-001). On light-off the BFW demand and fuel ramp back over 30 min. Operator pad steam cuts ramp the pad set-points.
+OTSG states RUNNING → TRIPPED → PURGE → FIRING → RUNNING. On a trip the fuel goes to zero and the pass flow drops to the cooling flow (26 / 38.2 t/h, workbook CE-H5-001), then to 10 t/h after 30 min; the operator brings it back to 26 t/h 5 min before the purge (estimates, `docs/OTSG_TRIP_COOLING_SURVEY.md`). Level trips: SIF-5x86 closes the fuel of its OTSG at 10 or 90 % separator level, SIF-5781 closes XV-5783 at 90 % drum level, each after 5 s. At light-off the unit's SIF-5x86 goes on start-up override until its level has stayed within 30 to 70 % for 5 min at load, 75 min at most (assumed, F-24). On light-off the BFW demand and fuel ramp back over 30 min. Operator pad steam cuts ramp the pad set-points.
 
 Scenario events (`docs/ASSUMPTIONS_REVIEW.md` lists which are stated by the workbook and which are assumed):
 
@@ -557,12 +557,14 @@ Two different uses of many-run studies; only the second is in this project.
 | Oil-water emulsion | Planned (plan 3.2), not built | Oil treating uses settling rules anchored on the workbook (L9). A surrogate would come in only if the emulsion properties need DWSIM flashes; later item (12.4) |
 | Sensitivity study (`pf/sensitivity.py`) | Not a surrogate | Every case runs the real model. It ranks which assumed inputs change the scenario results |
 
-Sensitivity study (11 Dec 2026; `out/SENSITIVITY.md`, figures `out/sensitivity_scn10x.png`). Morris elementary effects: 14
+Sensitivity study (first run 11 Dec 2026, repeated 12 Dec 2026 with the D-64 / D-65 model, D-67; `out/SENSITIVITY.md`, figures `out/sensitivity_scn10x.png`). Morris elementary effects: 14
 parameters rated HIGH in the assumptions register, 10 trajectories, 170 runs of the scenario section models, 7 min on 8
 cores. Parameters are changed through `pf/params.py` OVERRIDES (empty in every normal run). Findings:
 
 - SCN-101: header pressure low point is set by `bfw_max` (OTSG turn-up) and `line_length`; the PIC-5601 L alarm time by
   `line_length`. `tau_ovf` and `empty_margin` have no effect on these outputs.
+  The ranking did not change with the new model. All 50 runs raise the same 7 of 8 alarms and no second OTSG trips.
+  The cooling step-down and start-up override values are not in the study: they act after the header low point.
 - SCN-102: TI-1354 H is never raised in 30 runs (peak 238.5 to 240 C against 250 C), so F-7 holds over the plausible
   ranges. `dT_ref` alone decides whether the SIF trips (TT-1394 HH in 13 of 30 runs).
 - SCN-103: LIC-2202A H is raised in 29 of 90 runs, driven by `rag_formation`, `rag_decay` and the interface drain
@@ -573,10 +575,12 @@ cores. Parameters are changed through `pf/params.py` OVERRIDES (empty in every n
 
 `pf/theta_tau.py` fits the shape BS_SAGD_WIN11 uses for every scenario effect (ramp of the event, dead time theta,
 first-order lag tau; `INP_Response_Paths`, read only) to event-only runs of the coupled plant: the initiating event of
-SCN-101 to 104 and nothing else, 8 h from the design steady state. 70 tag responses move at least 1 % of span: 38 fit the
-first-order shape within 10 % (37 tags proposed, change list P-6), 20 have a shape the table cannot draw (two time scales
-on the pad headers and flows, TDIC-1364), 12 are still moving after 8 h. Most workbook tau are 2 to 400 times shorter than
-the model (PIC-5601: 120 s against 922 s; hand check: 63 % of the fall at 1,105 s). The fitted values inherit the model's
+SCN-101 to 104 and nothing else, 8 h from the design steady state. Repeated 12 Dec 2026 (D-67): 69 tag responses move at
+least 1 % of span: 28 fit the first-order shape within 10 % (28 tags proposed, change list P-6), 27 have a shape the table
+cannot draw (two time scales on the pad headers and flows, TDIC-1364) or no time constant the fit could find, 14 are still
+moving after 8 h. In SCN-101 the cooling flow falls at 30 min by itself, a second input, so the water side is not a single
+step response. Most workbook tau are 2 to 400 times shorter than
+the model (PIC-5601: 120 s against 183 s dead time + 793 s; hand check: 63 % of the fall at 1,065 s). The fitted values inherit the model's
 assumptions (8.5: `line_length` and `bfw_max` set the header). Report `out/THETA_TAU.md`.
 
 ## 9. Verification status (rebuild of 11 Dec 2026, compiled, parallel)
@@ -586,7 +590,7 @@ assumptions (8.5: `line_length` and `bfw_max` set the header). Report `out/THETA
 | Test | Result | Notes |
 |---|---|---|
 | Steam properties | PASS | Density to 1e-13 outside the blend bands, within 0.8 % inside; T within 0.015 K; derivatives within 2.6e-4 of `iapws` |
-| Steam section | PASS 7/7 | Design state against DWSIM (header 308.02 °C, quality 99.33 %, pad line 97.1 % against 98 %); hold 2 h (header drift 0.9 kPa); mass conservation 6.7e-14; line-pack step 3.7 against 3.3 kPa/s by hand; speed; compiled = interpreted; 61 parameters, 13 assumed |
+| Steam section | PASS 10/10 | Design state against DWSIM (header 308.02 °C, quality 99.33 %, pad line 97.1 % against 98 %); hold 2 h (header drift 0.9 kPa); mass conservation 4e-12 with the coil water included; three level trips forced once each; line-pack step 3.7 against 3.3 kPa/s by hand; speed; compiled = interpreted; 71 parameters, 17 assumed |
 | Well pair | 4/5 | Pad 3 holds at INP_Wells rates; small-signal θ 316 s, τ 870 s (workbook 300 / 900). SCN-102 misses TI-1354 H (F-7) |
 | Oil treating | 5/6 | Hold; SCN-104 4 of 4; both scenarios end at baseline. SCN-103 misses LIC-2202A H (F-10) |
 | Water and utilities | 4/5 | Glycol hold; SCN-105 1 of 1. SCN-106 0 of 7 (F-13, parked) |
@@ -596,33 +600,59 @@ assumptions (8.5: `line_length` and `bfw_max` set the header). Report `out/THETA
 
 | Scenario | Expected alarms found | Notes |
 |---|---|---|
-| SCN-101 OTSG-3 trip | 8 of 8 | Extras: PI-5137, 5237, 5437, 5537 L (shared header); LIC-5341 L and LIC-5702 L at relight (separator and drum briefly run dry as the coil water flashes) |
+| SCN-101 OTSG-3 trip | 7 of 8 | LIC-5702 H missed by design (F-23). Extras: PI-5137, 5237, 5437, 5537 L (shared header); LIC-5341 L; PIC-5701 H at relight. Separator 3 runs empty for about 30 min after the relight |
 | SCN-102 steam breakthrough | 4 of 5 | TI-1354 H missed by 3.8 % of scale (F-7) |
 | SCN-103 FWKO interface | 1 of 2 | LIC-2202A H missed (F-10); extra AI-2308A H (treater A knock-on) |
 | SCN-104 treater grid trip | 4 of 4 | |
 | SCN-105 WAC breakthrough | 1 of 1 | |
 | SCN-106 glycol freeze | 0 of 7 | Parked (F-13) |
 
-**Hand checks** (`out/HANDCHECK.md`): 49 OK, 1 CHECK, 0 FAIL. The CHECK is C-204 (header fall in the first 60 s of SCN-101: 115 kPa in the model against 59 kPa by a lumped hand method, F-14). Hand checks found four real errors during the build (F-8, F-11, C-204 method, C-604 missing lag).
+**Hand checks** (`out/HANDCHECK.md`): 52 OK, 1 CHECK, 0 FAIL. The CHECK is C-204 (header fall in the first 60 s of SCN-101: 149 kPa in the model against 59 kPa by hand). It is explained (F-14): the hand method counts only the quality loss; the BFW cutback and the drop in line friction give the rest. Hand checks found four real errors during the build (F-8, F-11, C-204 method, C-604 missing lag).
 
-**Phase 7 historian gate** (`out/test_phase7.md`, 2-day trial, 11 Dec 2026)
+**Phase 7 historian gate** (`out/test_phase7.md`, full 120-day run, 12 Dec 2026)
 
 | Check | Result |
 |---|---|
 | Format (delivery reader): header, ISO time with -07:00, sorted, 7 fields; STAMP content hash; every point has values (1,789 of 1,789); design value equals workbook normal within 2 % of span (126 direct, 7 by ratio or offset) | PASS |
 | H3 no computed-loop alarm outside a placement window; H6 archive within 0.25 % + 5 noise sd of truth; H7 levels within 0 to 100 % | PASS |
-| H1 and H2 for SCN-103 (two placements), SCN-102 and SCN-106 | FAIL (known: F-10, F-7, F-13), 7 checks |
+| H1 and H2 for SCN-103 (two placements), SCN-102, SCN-106 and H2 for SCN-101 | FAIL (known: F-10, F-7, F-13, F-23), 8 checks |
 | H4 SCN-103 copies PL-003 and PL-007 give the same alarm times within 1 min | FAIL (known: F-18). Both copies start from IC-NORMAL (D-53) and their truth is identical; AI-2308A H only grazes its limit (0.516 against 0.5 %), so noise moves the crossing 1.67 min. The gate proves the truth is identical before it counts the finding |
-| H5 every computed loop ends its placement within 1 % of span of its value before the window | FAIL (known: F-19). Only FIC-4102 (make-up, LIC-4501 lambda 180 min; after SCN-101 also the field's one-day lag), 1.4 to 2.3 % at window end; back within 1 % 24 h later, which the gate checks |
+| H5 every computed loop ends its placement within 1 % of span of its value before the window | FAIL (known: F-19). Only FIC-4102 (make-up, LIC-4501 lambda 180 min; after SCN-101 also the field's one-day lag), 1.4 to 4.3 % at window end (4.3 % after SCN-101); back within 1 % 24 h later, which the gate checks |
 
-Results above are from the 120-day run of 11 Dec 2026 with every scenario started from the stored normal steady state (IC-NORMAL, `pf/ic_normal.py`, `out/ic_normal.md`, D-53; 68.4 min wall): 120 day files, 897 events, historian hash 856587b17fc8fc7d. IC-NORMAL is the coupled plant settled 24 h at design (within 0.35 % of the DWSIM design point; a 6 h hold moves no signal more than 0.0004 %). It is loaded 2 h before each initiating event; ambient stays that of the date, so the glycol supply dips to about 35 °C after a load and recovers within 2 h, before the event, with no alarm. The scripted-against-computed report is `out/COMPARISON.md` with figures in `out/comparison/`.
+Results above are from the 120-day run of 12 Dec 2026 (D-68) with every scenario started from the stored normal steady state (IC-NORMAL, `pf/ic_normal.py`, `out/ic_normal.md`, D-53; 56.2 min wall): 120 day files, 901 events, historian hash 5a568fb23e06560b. The glycol loop is settled at the weather of the date at each load, so a load leaves no mark in the glycol temperatures (D-68). OTSG-3 in SCN-101 is the only OTSG trip in the 120 days, and its header pressure follows the single SCN-101 run within 1.5 kPa. IC-NORMAL is the coupled plant settled 24 h at design (within 0.35 % of the DWSIM design point; a 6 h hold moves no signal more than 0.0004 %). It is loaded 2 h before each initiating event; ambient stays that of the date, so the glycol supply dips to about 35 °C after a load and recovers within 2 h, before the event, with no alarm. The scripted-against-computed report is `out/COMPARISON.md` with figures in `out/comparison/`.
+
+### 9.1 SCN-101 training exercise (12 Dec 2026)
+
+`python pf/exercise.py` (about a minute) runs the OTSG-3 trip with three operator responses and writes `out/exercise_scn101/`. `SUMMARY.md` there is the place to start.
+
+```mermaid
+flowchart LR
+    IC["IC-NORMAL"] --> A["Action list<br/>trip, pad steam cut"]
+    A --> R["Coupled plant, 1 s"]
+    R --> H["historian.csv<br/>model PV, real SP and OP"]
+    R --> J["journal.csv<br/>events with IDs and causes"]
+    H --> C["comparison.md, plot,<br/>hand checks"]
+    J --> C
+```
+
+| Pad steam cut to 88 % | Lowest header pressure, kPag | At T+90, kPag |
+|---|---|---|
+| At T+6 min | 8,085 | 9,500 |
+| At T+12 min | 7,118 | 8,831 |
+| Never | 5,406 | 5,406 |
+
+- **Sensitivity:** at 110 % OTSG turn-up the header does not recover even with the early cut; at 115 % its alarm resets by about T+25 (D-57).
+- **Flash drum:** with LIC-5702 at lambda 120 s (D-61) the drum peaks at 71 % and stays clear of its 90 % trip. SCN-101 then raises 7 of its 8 workbook alarms (F-23).
+- **Never** is a trend only: no low-pressure protection is modelled.
+- **Tests:** `tests/test_exercise.py` covers repeatability, restart from a checkpoint, event links and the point mapping, with deliberate faults to prove the checks fail. Hand checks E-01 to E-10 are within tolerance.
+- **The eight placements** are rated for training use in `placements.md`.
 
 ## 10. Limitations and known issues
 
 | ID | Issue | Effect |
 |---|---|---|
-| L1 | Many dynamic values are estimates (`docs/ASSUMPTIONS_REVIEW.md`: 13 of 61 steam, 11 of 29 well, 11 of 23 oil, 17 of 26 water parameters are assumed) | Alarm timing is plausible, not validated against the plant |
-| L2 | OTSG coil is flow-through; its hold-up change (up to 15 t in a quench) is outside the mass balance (D-6) | Output as `M_tube*_kg` |
+| L1 | Many dynamic values are estimates (`docs/ASSUMPTIONS_REVIEW.md`: 17 of 71 steam, 11 of 29 well, 11 of 23 oil, 17 of 26 water parameters are assumed) | Alarm timing is plausible, not validated against the plant |
+| L2 | **Resolved 12 Dec 2026 (D-64):** the OTSG coil stores water. Still left out: heat coming back from the furnace lining and heat stored in the tube steel (F-25) | With a fibre lining the header minimum would be about 90 kPa higher, with dense brick about 330 |
 | L3 | Overflow relief, level-valve cut-off and separator check valve are modelling devices, not workbook data (D-7, D-8) | Decide what the plant does with a tripped OTSG's cooling water |
 | L4 | Well pair is lumped, not a reservoir model; SIF-1384 trip depends on the assumed wellbore latent-heat credit (D-17) | SCN-102 timing is sensitive to it |
 | L5 | SCN-106: a flowing glycol bank cannot freeze at −42 °C (wall stays about +25 °C). Needs the cooler flow split or a low-flow bundle model | 0 of 7 alarms |
@@ -634,7 +664,13 @@ Results above are from the 120-day run of 11 Dec 2026 with every scenario starte
 | L11 | **Resolved 11 Dec 2026 (audit step 2).** The well pair, oil treating and water gate scripts returned exit code 0 even when they reported FAIL | Now fixed by `pf/gates.py` and `pf/known_findings.py` (section 8.4) |
 | L12 | **Resolved 11 Dec 2026 (audit step 3).** 20 plant-level parameters (`plant.PARAMS`: 5 assumed, 3 derived, 12 stated) were in no workbook sheet and not in `docs/ASSUMPTIONS_REVIEW.md`; now in INP_Dyn_Plant and the register | Pad response lag, produced-water cut and emulsion line assumptions are not reviewable in the register (audit V5) |
 
+| L13 | The separator level trips (SIF-5x86: LT-5x86 at 90 and 10 %) and the flash drum trip (SIF-5781: LT-5781 at 90 %, closes XV-5783) are modelled since D-64. The relight needs a start-up override of SIF-5x86 that the workbook does not have; override rules, 30 min and 10 t/h cooling flow are assumed (F-24) | Separator 3 is empty for about 30 min after the relight. Restart is not ready for training until the site procedure confirms it |
+| L14 | The LACT divert in SCN-104 is a flag; no oil goes to the off-spec tank | Alarm timing only |
+| L15 | OP in the 120-day historian is calculated from PV, not simulated; scripted points beside model points can contradict them | Use the exercise sample (section 9.1) where commands matter (F-21) |
+
 ## 11. Open items
+
+0. Closed 12 Dec 2026: the 120-day historian was run again with the present model (D-66, D-68).
 
 1. Owner's typical values: CPF-to-pad distance, FWKO and treater dimensions, FWKO interface instrument and water valve capacity, glycol cooler flow split (plan question 5).
 2. TI-1354 normal and alarm limits (L7).
@@ -656,7 +692,7 @@ flowchart LR
     classDef later fill:#eeeeee,stroke:#777777,stroke-dasharray: 4 3,color:#000
     P0["Phase 0<br/>baseline"]:::done --> P1["Phase 1<br/>steam properties"]:::done --> P2["Phase 2<br/>steam section<br/>SCN-101"]:::done --> P3["Phase 3<br/>well pair<br/>SCN-102"]:::done --> P4["Phase 4<br/>oil treating<br/>SCN-103, 104"]:::done --> P5["Phase 5<br/>water, utilities<br/>SCN-105, 106"]:::done --> P6["Phase 6<br/>coupled plant"]:::done
     P6 --> P7["Phase 7<br/>historian, comparison,<br/>change list"]:::wip
-    P7 --> N1["120-day run<br/>(done 11 Dec)"]:::done
+    P7 --> N1["120-day run<br/>(done 12 Dec)"]:::done
     N1 --> N2["Every scenario from IC-NORMAL (D-53),<br/>H4, H5 triaged (F-18, F-19)"]:::done
     N2 --> N3["Comparison report,<br/>delivery acceptance"]:::next
     P6 --> N4["Cleanup in audit order<br/>(QA_AUDIT section 3)"]:::next
@@ -671,11 +707,11 @@ flowchart LR
 
 | Item | State | What is left |
 |---|---|---|
-| Run the whole plant for 120 days with the eight scenario placements (`pf/run_historian.py`) | Done: full 120-day run on 11 Dec 2026, 67.7 min wall; resumable with `--resume` (audit step 4) | None |
+| Run the whole plant for 120 days with the eight scenario placements (`pf/run_historian.py`) | Done: full 120-day run repeated on 12 Dec 2026 (D-68), 56.2 min wall; resumable with `--resume` (audit step 4) | None |
 | Build the historian in the source form (`pf/build_historian.py`) | Built; 133 computed loops, 251 computed points, the other points copied from the scripted base so the total stays 1,789 | Done from the full run (33 s) |
-| Gate (`pf/test_phase7.py`, H1 to H7, format, Q1) | PASS with known findings on the full run (D-53 rerun): format, hash, Q1, H3, H6, H7 pass; 9 checks fail only on known findings F-7, F-10, F-13, F-18, F-19 | None |
+| Gate (`pf/test_phase7.py`, H1 to H7, format, Q1) | PASS with known findings on the full run (D-68): format, hash, Q1, H3, H6, H7 pass; 10 checks fail only on known findings F-7, F-10, F-13, F-18, F-19, F-23 | None |
 | Scripted against computed (`pf/compare_scripted.py`) | Done: `out/COMPARISON.md`, 6 scenarios, figures in `out/comparison/` | Owner review |
-| Change list for the source workbook (`tools/change_list.py`) | Built: `out/SOURCE_CHANGE_LIST.md` and `.xlsx`, 77 changes in 15 groups | Owner review |
+| Change list for the source workbook (`tools/change_list.py`) | Built: `out/SOURCE_CHANGE_LIST.md` and `.xlsx`, 94 changes in 17 groups | Owner review |
 | OPC UA | Not built, optional in the plan | Decision by the owner |
 | Gate of the plan: the source project's delivery and question checks accept the historian | Re-implemented here (this project may not write in the source). Not yet passing in full | Closes with the three items above |
 
@@ -690,7 +726,8 @@ The audit `docs/QA_AUDIT_2026-12-11.md` lists the findings and the order of work
 | TI-1354 normal value looks like a placeholder | F-7, L7 | Real normal and alarm limits | SCN-102 misses TI-1354 H by 3.8 % of scale |
 | FWKO interface probe and water valve capacity | F-10, L6 | Instrument type, valve size | SCN-103 misses LIC-2202A H |
 | Glycol cooler flow split and bundle valves | F-13, L5 | Data, then a single-bundle model with unequal flow | SCN-106: 0 of 7 alarms |
-| Header fall in the first 60 s of SCN-101 | F-14, hand check C-204 | A better hand method, or line detail | 115 kPa in the model against 59 kPa by a lumped hand method |
+| Cooling and restart of a tripped OTSG | L2, L3, L13, F-24, F-25 | Vendor manual: cooling flow and time, lining type; site start-up procedure: separator level override | 30 min, 10 t/h and the override are assumed; restart on HOLD for training |
+| Flash drum and blowdown cooler capacity during a trip | D-58 | Rating for about 258 t/h in, against 185 t/h | Coolers downstream are not modelled |
 | Typical CPF-to-pad distance, vessel dimensions | Plan question 5 | Owner's typical values | Alarm timing is plausible, not validated (L1) |
 | Data ownership | Plan question 7 | Owner's confirmation | No result leaves this machine; no git remote |
 
@@ -703,7 +740,7 @@ The audit `docs/QA_AUDIT_2026-12-11.md` lists the findings and the order of work
 | All six pads in well-pair detail | Run time of 54 pairs, to be measured | Medium |
 | Start-up and shutdown from cold | Cold-start data and a start-up model for the OTSG coils | Large |
 | Relief and flare loads | Relief valve sizing data | Medium |
-| Operator-training use (faceplates, malfunction library) | A front end; the scenario hooks are the starting point | Large |
+| Operator-training use (faceplates, malfunction library) | A front end; one exercise without a front end exists (section 9.1) | Large |
 | OPC UA server | Owner decision | Medium |
 
 ### 12.5 Revision history
@@ -711,5 +748,7 @@ The audit `docs/QA_AUDIT_2026-12-11.md` lists the findings and the order of work
 | Rev | Date | Change |
 |---|---|---|
 | A | 11 Dec 2026 | As built, end of Phase 6 |
+| E | 12 Dec 2026 | Coil water storage, cooling flow step-down, level trips and start-up override (D-64, D-65); L2 and L13 rewritten; 120-day run repeated; glycol settled at the weather of the date at each load (D-68) |
+| D | 12 Dec 2026 | Added section 9.1 (SCN-101 exercise), limitations L13 to L15; LIC-5702 at 2 min (D-61); F-14 closed |
 | C | 11 Dec 2026 | Added section 3.0 (how DWSIM and pf work together, with sequence diagram); corrected the DWSIM paragraph in section 3 to say the run reads the exported JSON, not the DWSIM engine |
 | B | 11 Dec 2026 | Added sections 3.1 to 3.8 (diagrams), Phase 7 status, section 12 (what is ahead). Corrected the step order in 8.2 (the steam section runs last) and the statement on gate exit codes in 8.4. Added limitations L11 and L12 |
