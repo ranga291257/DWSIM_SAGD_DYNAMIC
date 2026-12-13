@@ -30,7 +30,7 @@ def test_same_actions_give_the_scripted_run(session):
     df, applied, log = ex.simulate("cut_6")
     mine = session.table()
     num = df.select_dtypes("number").columns
-    assert mine.shape == df.shape
+    assert len(mine) == len(df) and set(mine.columns) - set(df.columns) == {"pad_sp_th"}      # the set point total drawn on the page
     assert float(np.abs(mine[num].to_numpy(float) - df[num].to_numpy(float)).max()) == 0.0
     assert [(a["kind"], a["t_applied"]) for a in session.run.applied] == [(a["kind"], a["t_applied"]) for a in applied]
     assert list(session.p.steam.log) == log
@@ -103,8 +103,10 @@ def test_page_and_commands_over_http():
         assert b"SCN-101 exercise" in urllib.request.urlopen(url + "/").read()
         s.advance(20)
         st = json.load(urllib.request.urlopen(url + "/state?since=0&epoch=-1"))
-        assert st["n"] == 5 and len(st["rows"]) == 5 and st["cols"] == live.TREND and [u["state"] for u in st["units"]] == ["RUNNING"] * 5
-        assert json.load(urllib.request.urlopen(url + "/state?since=3&epoch=0"))["rows"] == st["rows"][3:]
+        assert st["n"] == 5 and len(st["rows"]) == 5 and st["cols"] == s.trend and [u["state"] for u in st["tiles"]] == ["RUNNING"] * 5
+        assert [f["id"] for f in st["forms"]] == ["pad", "xv_reset"] and len(st["charts"]) == 4 and st["scenario"] == "SCN-101"
+        assert json.load(urllib.request.urlopen(url + f"/state?since=3&epoch=0&session={st['session']}"))["rows"] == st["rows"][3:]
+        assert len(json.load(urllib.request.urlopen(url + "/state?since=3&epoch=0&session=other"))["rows"]) == 5       # a page of another session starts again
         req = urllib.request.Request(url + "/cmd", data=json.dumps(dict(cmd="pad", pct=90, minutes=0)).encode(), method="POST")
         assert "90 %" in json.load(urllib.request.urlopen(req))["msg"]
         assert s.p.steam.pad_target == 0.9

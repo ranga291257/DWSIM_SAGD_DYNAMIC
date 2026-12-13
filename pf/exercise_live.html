@@ -25,7 +25,8 @@ h1 { font-size: 16px; margin: 0; }
 h2 { font-size: 13px; margin: 0 0 8px; color: var(--ink2); font-weight: 600; }
 #clock { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 92px; }
 #runstate { color: var(--ink2); }
-#msg { flex: 1 1 100%; color: var(--ink2); min-height: 20px; }
+#msg { flex: 1 1 35%; color: var(--ink2); min-height: 20px; }
+#note { flex: 1 1 55%; text-align: right; color: var(--ink2); font-size: 13px; }
 #msg.refused { color: var(--critical); }
 main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 12px; padding: 12px 16px; }
 @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
@@ -55,6 +56,8 @@ canvas { width: 100%; height: 150px; display: block; }
 .unit .btns { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .unit .btns button { padding: 3px 6px; font-size: 12px; }
 .unit .note { font-size: 11px; color: var(--ink2); margin-top: 4px; }
+.status { margin: 8px 0 0; color: var(--ink2); }
+#forms .card h2 { margin-bottom: 6px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; }
 th { text-align: left; color: var(--ink2); font-weight: 600; padding: 3px 6px; border-bottom: 1px solid var(--axis); }
@@ -64,60 +67,60 @@ tr.cleared td { color: var(--ink2); }
 .scroll { max-height: 300px; overflow: auto; }
 .foot { color: var(--ink2); font-size: 12px; padding: 0 16px 16px; }
 body.trainee .instr { display: none; }
+/* ?layout=video : the whole page on one 16:9 screen (tools/make_live_video.py) */
+body.video { width: 1760px; }                          /* SHOT in tools/make_live_video.py */
+body.video canvas { height: 104px; }
+body.video .foot { display: none; }
+body.video main { padding: 8px 16px 0; gap: 10px; }
+body.video .card { padding: 8px 12px; margin-bottom: 8px; }
+body.video .chart { margin-bottom: 4px; }
+body.video header { padding: 6px 16px; }
+body.video .scroll { max-height: 250px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>SCN-101 exercise: OTSG trip</h1>
+  <h1 id="h1">Operator station</h1>
   <span id="clock">0:00</span><span id="runstate"></span>
   <span class="row instr">
     <button id="run" class="primary">Run</button>
     <label>Speed <select id="speed"></select></label>
-    <button id="replay" title="Back to the moment of the trip">Replay from trip</button>
+    <button id="event" title="Start the initiating event now">Start event</button>
+    <button id="replay" title="Back to the moment of the event">Replay from event</button>
     <button id="restart" title="Back to normal operation at the start">Restart</button>
     <button id="save">Save state</button>
     <select id="snaps" title="Saved states"></select><button id="restore">Restore</button>
     <button id="debrief">Debrief</button>
+    <label>Scenario <select id="scenario"></select></label>
   </span>
-  <div id="msg"></div>
+  <div id="msg"></div><div id="note"></div>
 </header>
 <main>
   <section>
-    <div class="card">
-      <div class="chart"><div class="title"><b>Steam header pressure PIC-5601, kPag</b><span id="v0"></span></div><canvas id="c0"></canvas></div>
-      <div class="chart"><div class="title"><b>Pad steam flow FI-5602, t/h</b><span id="v1"></span></div><canvas id="c1"></canvas></div>
-      <div class="chart"><div class="title"><b>Firing demand of the running OTSGs, % of design</b><span id="v2"></span></div><canvas id="c2"></canvas></div>
-      <div class="chart"><div class="title"><b>Flash drum level LIC-5702, %</b><span id="v3"></span></div><canvas id="c3"></canvas></div>
-    </div>
-    <div class="card"><h2>Steam generators</h2><div class="units" id="units"></div></div>
+    <div class="card" id="charts"></div>
+    <div class="card"><h2 id="tilehead">Equipment</h2><div class="units" id="tiles"></div></div>
   </section>
   <section>
-    <div class="card">
-      <h2>Pad steam set points (all six pads)</h2>
-      <div class="row">
-        <label>Target <input id="pct" type="number" min="50" max="100" step="1" value="100"> %</label>
-        <label>Ramp <input id="mins" type="number" min="0" max="60" step="1" value="10"> min</label>
-        <button id="pad" class="primary">Apply</button>
-      </div>
-      <p id="padnow" style="margin:8px 0 0;color:var(--ink2)"></p>
-      <div class="row" style="margin-top:8px"><span id="xv"></span><button id="xvreset">Reset XV-5783</button></div>
-    </div>
-    <div class="card"><h2 id="alarmhead">Alarms</h2><div class="scroll"><table><thead><tr><th>State</th><th>On</th><th>Tag</th><th>Limit</th><th>Now</th></tr></thead><tbody id="alarms"></tbody></table></div></div>
+    <div id="forms"></div>
+    <div class="card" id="alarmcard"><h2 id="alarmhead">Alarms</h2><div class="scroll"><table><thead><tr><th>State</th><th>On</th><th>Tag</th><th>Limit</th><th>Now</th></tr></thead><tbody id="alarms"></tbody></table></div></div>
     <div class="card"><h2>Events</h2><div class="scroll"><table><thead><tr><th>Time</th><th>Where</th><th>What</th></tr></thead><tbody id="events"></tbody></table></div></div>
   </section>
 </main>
-<p class="foot">Values are model values without instrument noise. Alarms are true limit crossings. No low-pressure protection is modelled.
+<p class="foot">Values are model values without instrument noise. Alarms are true limit crossings.
 Debrief writes the full series, journal and historian sample as CSV and Parquet to out/exercise_live/.</p>
 <div id="tip"></div>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const setHTML = (id, h) => { const e = $(id); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } };   // no rebuild under the mouse
-if (new URLSearchParams(location.search).get("role") === "trainee") document.body.classList.add("trainee");
-let epoch = -1, rows = [], S = null, hoverT = null, busy = false;
+const setHTML = (id, h) => { const e = $(id); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; return true; } return false; };   // no rebuild under the mouse
+const Q = new URLSearchParams(location.search);
+if (Q.get("role") === "trainee") document.body.classList.add("trainee");
+if (Q.get("layout") === "video") document.body.classList.add("video");
+let epoch = -1, session = "", rows = [], S = null, hoverT = null, busy = false, col = {};
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fmt = (v, d = 0) => v.toLocaleString("en-CA", {minimumFractionDigits: d, maximumFractionDigits: d});
-const STATE = {RUNNING: ["--good", "●"], FIRING: ["--warning", "▲"], PURGE: ["--serious", "◆"], TRIPPED: ["--critical", "■"]};
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const STATE = [[/TRIP|CLOSED|DIVERT|STOPPED/, "--critical", "■"], [/PURGE|REGEN/, "--serious", "◆"], [/FIRING|STANDBY|OFF/, "--warning", "▲"], [/./, "--good", "●"]];
 
 async function send(cmd, extra) {
   const r = await fetch("/cmd", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(Object.assign({cmd}, extra || {}))});
@@ -126,7 +129,7 @@ async function send(cmd, extra) {
 }
 function showMsg(m) { $("msg").textContent = m || ""; $("msg").className = (m || "").startsWith("Refused") ? "refused" : ""; }
 
-// x in minutes: from the trip once there is one, else from the start
+// x in minutes: from the event once there is one, else from the start
 const xOf = t => (t - (S.t0 === null ? 0 : S.t0)) / 60;
 function nice(lo, hi, n) {
   const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
@@ -134,39 +137,37 @@ function nice(lo, hi, n) {
   for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(v);
   return out;
 }
-// series: [{col, step}] ; refs: [{y, label, status}]
-const CHARTS = [
-  {id: "c0", v: "v0", d: 0, series: [{col: 1}], refs: s => [{y: s.ref.P_sp, label: "set point"}, {y: s.ref.P_L, label: "L alarm", status: true}]},
-  {id: "c1", v: "v1", d: 0, series: [{col: 3, ref: true, label: "set point"}, {col: 2}], refs: () => []},
-  {id: "c2", v: "v2", d: 1, series: [{col: 4}], refs: s => [{y: s.ref.turnup, label: "turn-up limit"}]},
-  {id: "c3", v: "v3", d: 1, series: [{col: 5}], refs: s => [{y: s.ref.fd_trip, label: "trip", status: true}].concat(s.ref.fd_H ? [{y: s.ref.fd_H, label: "H alarm", status: true}] : [])},
-];
-function draw(ch) {
-  const cv = $(ch.id), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+const geom = {};
+function draw(k) {
+  const ch = S.charts[k], cv = $("c" + k);
+  if (!cv) return;
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
   const g = cv.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
   if (!rows.length) return;
-  const L = 52, R = 78, T = 6, B = 20, refs = ch.refs(S);
+  const L = 52, R = 78, T = 6, B = 20, refs = ch.refs || [];
+  const series = (ch.sp ? [{col: col[ch.sp], ref: true, label: "set point"}] : []).concat([{col: col[ch.col]}]);
   let lo = Infinity, hi = -Infinity;
-  for (const r of rows) for (const s of ch.series) { lo = Math.min(lo, r[s.col]); hi = Math.max(hi, r[s.col]); }
+  for (const r of rows) for (const s of series) { lo = Math.min(lo, r[s.col]); hi = Math.max(hi, r[s.col]); }
   for (const r of refs) { lo = Math.min(lo, r.y); hi = Math.max(hi, r.y); }
-  const pad = Math.max((hi - lo) * 0.08, Math.abs(hi) * 0.002, 0.5);
-  lo -= pad; hi += pad;
+  const pad = Math.max((hi - lo) * 0.08, Math.abs(hi) * 0.002, 0.5 * Math.pow(10, -ch.d));
+  lo = lo >= 0 && lo < pad ? 0 : lo - pad; hi += pad;                       // a quantity that is never negative gets no negative axis
   const x0 = xOf(rows[0][0]), x1 = Math.max(xOf(rows[rows.length - 1][0]), x0 + 10);
   const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = y => T + (hi - y) / (hi - lo) * (H - T - B);
-  ch.geom = {X, x0, x1, L, R, W};
+  geom[k] = {X, x0, x1, L, R, W};
   g.font = "11px system-ui, sans-serif";
   g.lineWidth = 1;
   g.fillStyle = css("--ink2");
   g.textAlign = "right"; g.textBaseline = "middle";
-  for (const v of nice(lo, hi, 4)) {
+  const ticks = nice(lo, hi, 4), dy = ticks.length > 1 ? Math.max(0, -Math.floor(Math.log10(ticks[1] - ticks[0]) + 1e-9)) : 0;
+  for (const v of ticks) {
     g.strokeStyle = css("--grid"); g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke();
-    g.fillText(fmt(v), L - 6, Y(v));
+    g.fillText(fmt(v, dy), L - 6, Y(v));
   }
   g.textAlign = "center"; g.textBaseline = "top";
-  for (const v of nice(x0, x1, 8)) g.fillText(S.t0 === null ? fmt(v) : v > 0 ? "T+" + fmt(v) : v < 0 ? "T\u2212" + fmt(-v) : "T0", X(v), H - B + 5);
+  for (const v of nice(x0, x1, 8)) g.fillText(S.t0 === null ? fmt(v) : v > 0 ? "T+" + fmt(v) : v < 0 ? "T−" + fmt(-v) : "T0", X(v), H - B + 5);
   g.strokeStyle = css("--axis"); g.beginPath(); g.moveTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
   g.textAlign = "left"; g.textBaseline = "middle";
   for (const r of refs) {
@@ -174,102 +175,123 @@ function draw(ch) {
     g.beginPath(); g.moveTo(L, Y(r.y)); g.lineTo(W - R, Y(r.y)); g.stroke(); g.setLineDash([]);
     g.fillStyle = css("--ink2"); g.fillText(r.label, W - R + 6, Y(r.y));
   }
-  for (const s of ch.series) {
+  for (const s of series) {
     g.strokeStyle = css(s.ref ? "--ink2" : "--series"); g.lineWidth = s.ref ? 1 : 2; g.setLineDash(s.ref ? [4, 4] : []);
     g.lineJoin = "round"; g.beginPath();
-    rows.forEach((r, k) => k ? g.lineTo(X(xOf(r[0])), Y(r[s.col])) : g.moveTo(X(xOf(r[0])), Y(r[s.col])));
+    rows.forEach((r, i) => i ? g.lineTo(X(xOf(r[0])), Y(r[s.col])) : g.moveTo(X(xOf(r[0])), Y(r[s.col])));
     g.stroke(); g.setLineDash([]);
     if (s.label) { g.fillStyle = css("--ink2"); g.fillText(s.label, W - R + 6, Y(rows[rows.length - 1][s.col]) - 8); }
   }
   if (hoverT !== null && hoverT >= x0 && hoverT <= x1) {
     g.strokeStyle = css("--axis"); g.lineWidth = 1; g.beginPath(); g.moveTo(X(hoverT), T); g.lineTo(X(hoverT), H - B); g.stroke();
-    const r = rowAt(hoverT), s = ch.series[ch.series.length - 1];
-    g.fillStyle = css("--series"); g.beginPath(); g.arc(X(xOf(r[0])), Y(r[s.col]), 4, 0, 7); g.fill();
+    const r = rowAt(hoverT);
+    g.fillStyle = css("--series"); g.beginPath(); g.arc(X(xOf(r[0])), Y(r[col[ch.col]]), 4, 0, 7); g.fill();
     g.strokeStyle = css("--surface"); g.lineWidth = 2; g.stroke();
   }
 }
+const drawAll = () => S.charts.forEach((_, k) => draw(k));
 function rowAt(x) {
   let a = 0, b = rows.length - 1;
   while (b - a > 1) { const m = (a + b) >> 1; if (xOf(rows[m][0]) < x) a = m; else b = m; }
   return Math.abs(xOf(rows[a][0]) - x) < Math.abs(xOf(rows[b][0]) - x) ? rows[a] : rows[b];
 }
-for (const ch of CHARTS) {
-  const cv = $(ch.id);
-  cv.addEventListener("mousemove", e => {
-    if (!ch.geom || !rows.length) return;
-    const b = cv.getBoundingClientRect(), g = ch.geom, x = g.x0 + (e.clientX - b.left - g.L) / (g.W - g.L - g.R) * (g.x1 - g.x0);
-    hoverT = Math.min(g.x1, Math.max(g.x0, x));
-    const r = rowAt(hoverT), tip = $("tip"), t = xOf(r[0]);
-    tip.innerHTML = "<b>" + (S.t0 === null ? "" : "T" + (t >= 0 ? "+" : "−")) + fmt(Math.abs(t), 1) + " min</b><br>" +
-      "Header " + fmt(r[1]) + " kPag<br>Pad steam " + fmt(r[2]) + " t/h (set point " + fmt(r[3]) + ")<br>Firing demand " + fmt(r[4], 1) + " %<br>Drum level " + fmt(r[5], 1) + " %";
-    tip.style.display = "block";
-    tip.style.left = Math.min(e.clientX + 14, innerWidth - 230) + "px"; tip.style.top = (e.clientY + 14) + "px";
-    CHARTS.forEach(draw);
-  });
-  cv.addEventListener("mouseleave", () => { hoverT = null; $("tip").style.display = "none"; CHARTS.forEach(draw); });
-}
+$("charts").addEventListener("mousemove", e => {
+  const cv = e.target.closest("canvas");
+  if (!cv || !rows.length) return;
+  const g = geom[+cv.id.slice(1)], b = cv.getBoundingClientRect();
+  if (!g) return;
+  hoverT = Math.min(g.x1, Math.max(g.x0, g.x0 + (e.clientX - b.left - g.L) / (g.W - g.L - g.R) * (g.x1 - g.x0)));
+  const r = rowAt(hoverT), tip = $("tip"), t = xOf(r[0]);
+  tip.innerHTML = "<b>" + (S.t0 === null ? "" : "T" + (t >= 0 ? "+" : "−")) + fmt(Math.abs(t), 1) + " min</b>" +
+    S.charts.map(ch => "<br>" + esc(ch.title) + ": " + fmt(r[col[ch.col]], ch.d) + (ch.sp ? " (set point " + fmt(r[col[ch.sp]], ch.d) + ")" : "")).join("");
+  tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 380) + "px"; tip.style.top = (e.clientY + 14) + "px";
+  drawAll();
+});
+$("charts").addEventListener("mouseleave", () => { hoverT = null; $("tip").style.display = "none"; drawAll(); });
 
 function render() {
+  document.title = S.scenario + " " + S.title;
+  $("h1").textContent = S.scenario + ": " + S.title;
+  $("note").textContent = S.note ? "Model limit: " + S.note : "";
   $("clock").textContent = S.clock;
   $("runstate").textContent = S.running ? "running x" + S.speed : "paused";
   $("run").textContent = S.running ? "Pause" : "Run";
   if (!$("speed").options.length) for (const v of S.speeds) $("speed").add(new Option("x" + v, v));
   if (document.activeElement !== $("speed")) $("speed").value = S.speed;
+  if (!$("scenario").options.length) for (const v of S.scenarios) $("scenario").add(new Option(v, v));
+  if (document.activeElement !== $("scenario")) $("scenario").value = S.scenario;
   const names = S.snaps.join("|");
   if ($("snaps").dataset.k !== names) { $("snaps").dataset.k = names; $("snaps").innerHTML = ""; for (const n of S.snaps) $("snaps").add(new Option(n, n)); }
   $("replay").disabled = S.t0 === null;
-  $("v0").textContent = fmt(S.now.P_hdr); $("v1").textContent = fmt(S.now.pad_th); $("v2").textContent = fmt(S.now.dem, 1); $("v3").textContent = fmt(S.now.lvl_fd, 1);
-  CHARTS.forEach(draw);
-  $("padnow").textContent = "Now " + fmt(S.pad_pct, 1) + " % of normal" + (Math.abs(S.pad_pct - S.pad_target) > 0.01 ? ", moving to " + fmt(S.pad_target) + " %" : "");
-  $("xv").textContent = "Blowdown inlet XV-5783: " + (S.xv_open ? "open" : "CLOSED by SIF-5781");
-  $("xvreset").disabled = S.xv_open;
-  setHTML("units", S.units.map(u => {
-    const [c, icon] = STATE[u.state] || ["--ink2", "●"];
-    const b = [];
-    if (u.state === "TRIPPED") {
-      b.push(`<button data-c="cooling" data-u="${u.n}" ${u.full_cooling ? "disabled" : ""}>Full cooling flow</button>`);
-      b.push(`<button data-c="purge" data-u="${u.n}">Purge</button>`);
-    }
-    if (u.state === "PURGE") b.push(`<button data-c="light" data-u="${u.n}" ${u.waiting ? "disabled" : ""}>Light off</button>`);
-    if (u.state === "RUNNING" || u.state === "FIRING") b.push(`<button class="instr" data-c="trip" data-u="${u.n}">Trip (instructor)</button>`);
-    const note = u.waiting ? "Light-off waits: " + u.waiting : u.override ? "SIF-5" + u.n + "86 start-up override on" : "";
-    return `<div class="unit"><b>OTSG-${u.n}</b><div class="st"><span style="color:${css(c)}">${icon}</span> ${u.state}</div>
-      <dl><dt>Steam</dt><dd>${fmt(u.steam_th)} t/h</dd><dt>Pass flow</dt><dd>${fmt(u.pass_th, 1)} t/h</dd>
-      <dt>Quality</dt><dd>${fmt(u.quality, 1)} %</dd><dt>Sep. level</dt><dd>${fmt(u.level)} %</dd><dt>Fuel</dt><dd>${fmt(u.fuel)} Sm³/h</dd></dl>
-      <div class="btns">${b.join("")}</div><div class="note">${note}</div></div>`;
+  $("event").disabled = S.t0 !== null;
+  col = {}; S.cols.forEach((c, i) => col[c] = i);
+  setHTML("charts", S.charts.map((ch, k) => `<div class="chart"><div class="title"><b>${esc(ch.title)}</b><span id="v${k}"></span></div><canvas id="c${k}"></canvas></div>`).join(""));
+  const last = rows[rows.length - 1];
+  if (last) S.charts.forEach((ch, k) => $("v" + k).textContent = fmt(last[col[ch.col]], ch.d));
+  drawAll();
+  // operator forms: built once per layout so typing is never overwritten; only the status lines are refreshed
+  if (setHTML("forms", S.forms.map(f => `<div class="card" id="f_${f.id}"><h2>${esc(f.title)}</h2><div class="row">` +
+      f.fields.map(x => `<label>${esc(x.label)} <input id="i_${f.id}_${x.name}" data-n="${x.name}" type="number" min="${x.min}" max="${x.max}" step="${x.step}" value="${x.value}"> ${esc(x.unit)}</label>`).join("") +
+      `<button id="b_${f.id}" class="primary" data-f="${f.id}">${esc(f.button)}</button></div><p class="status" id="s_${f.id}"></p></div>`).join("")))
+    for (const [k, v] of Q) if (k.startsWith("i_") && $(k)) $(k).value = v;          // fields as the operator has typed them (video)
+  for (const f of S.forms) { $("s_" + f.id).textContent = f.status || ""; $("b_" + f.id).disabled = !!f.off; }
+  $("tilehead").textContent = S.tiles.length > 3 ? "Steam generators" : "Equipment";
+  setHTML("tiles", S.tiles.map((u, k) => {
+    const [, c, icon] = STATE.find(s => s[0].test(u.state));
+    const b = (u.buttons || []).map(x => `<button id="t${k + 1}_${x.cmd}" class="${x.instr ? "instr" : ""}" data-c="${x.cmd}" data-a='${esc(JSON.stringify(x.args || {}))}' ${x.off ? "disabled" : ""}>${esc(x.label)}</button>`);
+    return `<div class="unit"><b>${esc(u.name)}</b><div class="st"><span style="color:${css(c)}">${icon}</span> ${esc(u.state)}</div>
+      <dl>${u.rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>
+      <div class="btns">${b.join("")}</div><div class="note">${esc(u.note || "")}</div></div>`;
   }).join(""));
+  $("tiles").style.gridTemplateColumns = `repeat(${Math.max(S.tiles.length, 3)}, minmax(0, 1fr))`;
   $("alarmhead").textContent = "Alarms: " + S.n_active + " active";
   setHTML("alarms", S.alarms.map(a => `<tr class="${a.active ? "active" : "cleared"}"><td>${a.active ? "▲ ACTIVE" : "returned " + a.rtn}</td>
-    <td>${a.on}</td><td>${a.tag}</td><td>${a.kind} ${fmt(a.limit, a.limit % 1 ? 1 : 0)} ${a.unit}</td><td>${fmt(a.value, Math.abs(a.value) < 100 ? 1 : 0)}</td></tr>`).join("") ||
+    <td>${a.on}</td><td>${a.tag}</td><td>${a.kind} ${fmt(a.limit, a.limit % 1 ? 1 : 0)} ${esc(a.unit)}</td><td>${fmt(a.value, Math.abs(a.value) < 100 ? 1 : 0)}</td></tr>`).join("") ||
     '<tr><td colspan="5" style="color:var(--ink2)">none</td></tr>');
-  setHTML("events", S.events.map(e => `<tr><td>${e.t}</td><td>${e.unit}</td><td>${e.text}</td></tr>`).join("") ||
+  setHTML("events", S.events.map(e => `<tr><td>${e.t}</td><td>${esc(e.unit)}</td><td>${esc(e.text)}</td></tr>`).join("") ||
     '<tr><td colspan="3" style="color:var(--ink2)">none</td></tr>');
 }
 async function poll() {
   if (busy) return;
   busy = true;
   try {
-    const s = await (await fetch(`/state?since=${rows.length}&epoch=${epoch}`)).json();
-    if (s.epoch !== epoch || s.since === 0) { rows = []; epoch = s.epoch; }
+    const s = await (await fetch(`/state?since=${rows.length}&epoch=${epoch}&session=${session}`)).json();
+    if (s.epoch !== epoch || s.since === 0 || String(s.session) !== session) { rows = []; epoch = s.epoch; session = String(s.session); }
     rows = rows.concat(s.rows);
     const first = S === null;
     S = s;
     if (first) showMsg(s.msg);
     render();
+    if (first && Q.has("rects")) {                                               // where things are, for the video's pointer
+      const e = document.createElement("script"), r = {};
+      for (const el of document.querySelectorAll("[id]")) {
+        const b = el.getBoundingClientRect();
+        if (b.width && b.height) r[el.id] = [b.left, b.top, b.right, b.bottom];
+      }
+      e.type = "application/json"; e.id = "rects"; e.textContent = JSON.stringify(r); document.body.appendChild(e);
+    }
   } catch (e) { showMsg("Refused: no answer from the simulator (" + e.message + ")"); }
   busy = false;
 }
 $("run").onclick = () => send(S && S.running ? "pause" : "run");
 $("speed").onchange = e => send("speed", {speed: +e.target.value});
+$("scenario").onchange = e => { showMsg("Loading " + e.target.value + " ..."); send("scenario", {scenario: e.target.value}); };
+$("event").onclick = () => send("event");
 $("replay").onclick = () => send("replay");
 $("restart").onclick = () => send("restart");
 $("save").onclick = () => send("save");
 $("restore").onclick = () => send("restore", {name: $("snaps").value});
 $("debrief").onclick = () => send("debrief");
-$("pad").onclick = () => send("pad", {pct: +$("pct").value, minutes: +$("mins").value});
-$("xvreset").onclick = () => send("xv_reset");
-$("units").addEventListener("click", e => { const b = e.target.closest("button"); if (b) send(b.dataset.c, {unit: +b.dataset.u}); });
-window.addEventListener("resize", () => CHARTS.forEach(draw));
+$("forms").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const args = {};
+  for (const i of $("f_" + b.dataset.f).querySelectorAll("input")) args[i.dataset.n] = +i.value;
+  send(b.dataset.f, args);
+});
+$("tiles").addEventListener("click", e => { const b = e.target.closest("button"); if (b) send(b.dataset.c, JSON.parse(b.dataset.a)); });
+window.addEventListener("resize", () => S && drawAll());
 setInterval(poll, 500);
 poll();
 </script>

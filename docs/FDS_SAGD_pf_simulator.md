@@ -684,6 +684,28 @@ flowchart LR
 - **Proof:** a session with the actions of the scripted T+6 case gives that case value for value; its alarm list equals the true crossings of its journal (`tests/test_exercise_live.py`).
 - **Not there:** faceplates for single loops (the trainee cannot take a controller to manual), malfunctions other than a burner trip, alarm acknowledgement, a link to a control system.
 
+### 9.3 Operator station for all scenarios (13 Dec 2026, D-80)
+
+The page of section 9.2 now serves SCN-101 to SCN-106. Start one with `python pf/exercise_live.py --scenario SCN-104`, or change it on the page (instructor). Only the initiating event is imposed; the scripted operator hooks of `pf/run_phase6.py` and `pf/run_historian.py` are left out and the trainee does, or does not do, those actions.
+
+| Scenario | Initiating event | Operator controls | What the model does not do (shown on the page) |
+|---|---|---|---|
+| SCN-101 | OTSG burner trip | Pad steam, cooling flow, purge, light-off, XV-5783 reset | No low-pressure protection |
+| SCN-102 | Steam short circuit at WP-1304 | ESP speed, injection steam, ESP restart, subcool control to auto | TI-1354 H is not reached (F-7) |
+| SCN-103 | Fines at train A | Demulsifier dose, treating temperature | LIC-2202A H is not reached, AI-2308A H comes instead (F-10) |
+| SCN-104 | Treater B grid to 6 kV | Grid voltage, LACT divert and back to sales | Diversion changes no tank level or sales volume |
+| SCN-105 | Resin fouling in bed C | Beds in and out of service, regeneration (82 min) | Beds are not coupled: hard water does not reach the OTSGs |
+| SCN-106 | Cold snap, 12 °C in 30 min | Trim heater, fans, bypass | The cooler does not freeze; none of the 7 expected alarms (F-13) |
+
+- **Structure:** `pf/exercise_live.py` holds the session, the web server and SCN-101; `pf/exercise_live_scenarios.py` one class per further scenario (event, controls, trends, limits). The page is built from what the class returns, so a new scenario needs no change to the page.
+- **Interlocks of the station, not of the plant:** no bed can be taken out while no other is in service; the LACT goes back to sales only below AT-2603 HH. Both are choices of this project, to be confirmed by the site procedure.
+- **SCN-103:** the fines end 40 min after the upset shows (interface above 60 % or water cut above 20 %), as in the scripted run, or 100 min after the event if good operation keeps it from showing.
+- **SCN-106:** the session starts at 04:00 of a January night (SCN-000 weather), with the glycol loop settled at that temperature.
+- **Debrief:** SCN-101 as in 9.2. The others: series, historian sample, journal, and the key figures beside the scripted run (not for SCN-106, whose scripted run had other weather). SP and OP points are written only where the model has them (`mapping.csv` of section 9.1).
+- **Proof:** with no action, SCN-102, 103 and 104 follow the scripted runs up to the first scripted operator action within 1e-4 (`tests/test_exercise_live_scenarios.py`, which also tries every control and its refusals).
+- **Videos:** `python tools/make_live_video.py` writes one narrated video per scenario to `out/video/` (not in git): no action first, replay, then the operator's actions with pointer, typing and clicks. Every figure spoken comes from the run; a story that names an alarm the run did not raise stops the tool.
+- **Not there:** scoring, alarm acknowledgement, loop faceplates with manual mode, more than one event in a session, a link to a control system.
+
 ## 10. Limitations and known issues
 
 | ID | Issue | Effect |
@@ -777,7 +799,7 @@ The audit `docs/QA_AUDIT_2026-12-11.md` lists the findings and the order of work
 | All six pads in well-pair detail | Run time of 54 pairs, to be measured | Medium |
 | Start-up and shutdown from cold | Cold-start data and a start-up model for the OTSG coils | Large |
 | Relief and flare loads | Relief valve sizing data | Medium |
-| Operator-training use (faceplates, malfunction library) | One exercise has a front end (section 9.2). Still needed: loop faceplates with manual mode, more malfunctions, the other scenarios | Large |
+| Operator-training use (faceplates, malfunction library) | All six scenarios have an operator station (section 9.3). Still needed: loop faceplates with manual mode, scoring, more malfunctions | Large |
 | OPC UA server | Owner decision | Medium |
 
 ### 12.5 Revision history
@@ -785,6 +807,7 @@ The audit `docs/QA_AUDIT_2026-12-11.md` lists the findings and the order of work
 | Rev | Date | Change |
 |---|---|---|
 | A | 11 Dec 2026 | As built, end of Phase 6 |
+| G | 13 Dec 2026 | Added section 9.3: operator station for SCN-101 to SCN-106 (D-80) |
 | F | 12 Dec 2026 | 86 scripted loops now from the model (D-69); 120-day run in nine parallel pieces (D-70), 5 s step on quiet days (D-71), field-rate drift restored as a calendar function (D-72): section 3.8 table, F2, F5, 4.2, 7, 8.3, 9, 12.1. Removed the outdated statement that the glycol supply dips after a load. Interactive exercise, section 9.2 (D-73) |
 | E | 12 Dec 2026 | Coil water storage, cooling flow step-down, level trips and start-up override (D-64, D-65); L2 and L13 rewritten; 120-day run repeated; glycol settled at the weather of the date at each load (D-68) |
 | D | 12 Dec 2026 | Added section 9.1 (SCN-101 exercise), limitations L13 to L15; LIC-5702 at 2 min (D-61); F-14 closed |

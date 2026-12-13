@@ -56,7 +56,7 @@ One training exercise exists: the SCN-101 OTSG trip with the pad steam cut at T+
 | 15 | What the assumptions are | Behaviour: θ and τ per tag group (stated as "Basis", for example "Five OTSG trains plus header volume"). An owner rarely has these numbers | Physical: volumes, line sizes, residence times, valve sizes, tuning (`docs/ASSUMPTIONS_REVIEW.md`, with confidence ratings). An owner can look these up on datasheets | **This project**, because its assumptions can be checked against documents |
 | 16 | Use as training or test data for analytics | Patterns are clean and repeatable; a model trained on it may learn the table's θ and τ rather than plant behaviour | Responses are coupled and depend on plant state | **This project** for realism; **BS_SAGD_WIN11** for an exact, known answer key |
 | 17 | Engineering and test maturity | 258 tests, delivery pipeline, Neo4j knowledge graph, demo tooling | Phase gates that stop on a failed or stopped check (F-22), 12 golden hashes, hand checks (52 OK, 1 CHECK), 48 pytest tests, installable package. No delivery pipeline, knowledge graph or demo front end | **BS_SAGD_WIN11**, by a smaller margin |
-| 18 | Operator action | Scripted steps; the outcome is the same whatever the operator does and whenever | The action list is an input and the outcome follows from it (row 14). Actions are still written lists: no live input, no real-time pacing, no DCS link | **This project** |
+| 18 | Operator action | Scripted steps; the outcome is the same whatever the operator does and whenever | The action list is an input and the outcome follows from it (row 14). Since D-73 and D-80 the actions also come live from an operator page, at 1 to 300 times real time; no scoring, no DCS link | **This project** |
 
 ## 3. Verdict
 
@@ -123,13 +123,14 @@ The first version, given in conversation, was checked against the sources listed
 |---|---|---|
 | Demonstration of cause and effect | This project, SCN-101 exercise, model points only | Same trip, three operator timings, three outcomes (row 14). Carries the simulated SP and OP |
 | Familiarisation of operators | This project: exercise reports and the videos narrated from recorded events (D-60) | The sequence shown is what the model did, not what the workbook expected |
-| Scored practice | This project, after a front end is added | Needs live operator input with pause, restore and replay. Restart from a checkpoint exists and is tested |
+| Scored practice | This project, after scoring is added | Live operator input with pause, restore and replay exists (D-73, D-80); a scoring rule does not |
 | Qualified training on the plant's control system | Neither | Needs the project's DCS logic and graphics connected to a dynamic model. This project can serve as an independent check of that model |
 | Full 1,789-point historian, analytics test set with a known answer key, scenarios added without code | BS_SAGD_WIN11, or the hybrid historian | Rows 10 to 13 |
 
-Scenarios in this project by readiness: SCN-101 ready (restart included since D-65); SCN-104 next; SCN-102 and
-SCN-103 held for F-7 and F-10; SCN-105 for familiarisation only (the WAC beds are not coupled); SCN-106 withheld
-(F-13). `out/exercise_scn101/placements.md` rates the eight placements.
+All six scenarios have an operator station since 13 Dec 2026 (D-80, FDS section 9.3). For use with operators: SCN-101 and
+SCN-104 are ready; SCN-102 and SCN-103 are usable with their missing alarm stated (F-7, F-10); SCN-105 for familiarisation
+only (the beds are not coupled); SCN-106 for learning the controls only (F-13). `out/exercise_scn101/placements.md` rates
+the eight placements of the historian.
 
 Do not teach from OP in the 120-day historian of either method (row 6, F-21).
 
