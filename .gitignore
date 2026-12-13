@@ -30,4 +30,6 @@ out/video/
 out/exercise_scn101/
 # interactive sessions (python pf/exercise_live.py)
 out/exercise_live/
+# 3D model of the plant and the three.js files of the operator page (python tools/build_scene3d.py)
+out/scene3d/
 evidence/**/*.png

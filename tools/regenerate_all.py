@@ -1,6 +1,7 @@
 """Rebuild every git-ignored output and rerun every check, in dependency order.
-Usage: python tools/regenerate_all.py [--serial] [--historian] [--snapshot TAG]
+Usage: python tools/regenerate_all.py [--serial] [--historian] [--scene3d] [--snapshot TAG]
        (about 2 minutes; --historian adds Phase 7: the 120-day run, historian build, gate and comparison, about 8 minutes)
+       --scene3d adds the 3D model of the operator page (tools/build_scene3d.py, needs Blender; a few seconds)
        --snapshot TAG copies the reports (REPORTS) to evidence/TAG/ after the rebuild, with SNAPSHOT.md (commit, date,
        step results). The reports in out/ are not tracked (audit C2: every rebuild changes their timings); the
        evidence of a phase or audit step is its snapshot folder, committed with the tag.
@@ -80,11 +81,14 @@ def snapshot(tag, results):
     print(f"snapshot: {len(files)} reports -> {dest.relative_to(ROOT)}")
 
 
-def main(serial=False, historian=False, tag=None):
+SCENE3D = [[("3D model for the operator page", ["tools/build_scene3d.py"])]]      # with --scene3d: needs Blender; skipped with a message without it
+
+
+def main(serial=False, historian=False, tag=None, scene3d=False):
     t0 = time.time()
     workers = 1 if serial else max(1, (os.cpu_count() or 2) // 2)       # physical cores; Phase 6 adds its own pool
     results = []
-    for stage in STAGES + (HISTORIAN if historian else []):
+    for stage in STAGES + (HISTORIAN if historian else []) + (SCENE3D if scene3d else []):
         with ThreadPoolExecutor(max_workers=workers) as ex:
             results += list(ex.map(run_step, stage))
     bad = [r for r in results if r[1] != 0]
@@ -96,4 +100,4 @@ def main(serial=False, historian=False, tag=None):
 
 if __name__ == "__main__":
     tag = sys.argv[sys.argv.index("--snapshot") + 1] if "--snapshot" in sys.argv else None
-    sys.exit(main("--serial" in sys.argv, "--historian" in sys.argv, tag))
+    sys.exit(main("--serial" in sys.argv, "--historian" in sys.argv, tag, "--scene3d" in sys.argv))

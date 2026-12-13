@@ -27,7 +27,7 @@ import time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 import numpy as np
 import pandas as pd
@@ -36,9 +36,12 @@ ROOT = Path(__file__).resolve().parent.parent
 from pf import build_historian as bh  # noqa: E402
 from pf import exercise as ex  # noqa: E402
 from pf import ic_normal as icn  # noqa: E402
+from pf import scene3d  # noqa: E402
 from pf.steam_section import N_OTSG, N_PAD, P  # noqa: E402
 
 OUT = ROOT / "out" / "exercise_live"
+SCENE3D = ROOT / "out" / "scene3d"                       # 3D model and three.js, written by tools/build_scene3d.py; the page does without them
+SCENE3D_TYPES = {".glb": "model/gltf-binary", ".js": "text/javascript; charset=utf-8"}
 PAGE = Path(__file__).with_name("exercise_live.html")
 DT = ex.DT
 MAX_S = 12 * 3600                                        # a session pauses itself here
@@ -95,6 +98,9 @@ class Spec:
 
     def forms(self, s, row):                             # [{id, title, fields: [field()], button, status, off}]
         return []
+
+    def scene(self, s, row):                             # 3D picture: {model, items: [{tag, label, tile, state, level, alarm, text}]}; None: no picture
+        return None
 
     def command(self, s, cmd, c):                        # an operator command: do it and return its text; None if not one of ours
         return None
@@ -159,6 +165,9 @@ class Scn101(Spec):
                      fields=[field("pct", "Target", "%", 50, 100, 100), field("minutes", "Ramp", "min", 0, 60, 10)]),
                 dict(id="xv_reset", title="Blowdown inlet XV-5783", button="Reset XV-5783", off=bool(st.xv_open), fields=[],
                      status="open" if st.xv_open else "CLOSED by SIF-5781")]
+
+    def scene(self, s, row):
+        return scene3d.steam_scene(s.p.steam, row, s.alarm_list)
 
     def _unit(self, s, c, *states):
         i = int(c["unit"]) - 1
@@ -473,7 +482,7 @@ class Session:
             return dict(epoch=self.epoch, n=n, since=since, t=self.p.t, t0=self.t0, clock=self.clock(), running=self.running, speed=self.speed,
                         msg=self.msg, cols=self.trend, rows=[[round(self.series[c][k], 4) for c in self.trend] for k in range(since, n)],
                         scenario=self.spec.sid, title=self.spec.title, event=self.spec.event_text(self), note=self.spec.note, scenarios=SCENARIOS,
-                        charts=self.spec.charts(self), tiles=self.spec.tiles(self, row), forms=self.spec.forms(self, row),
+                        charts=self.spec.charts(self), tiles=self.spec.tiles(self, row), forms=self.spec.forms(self, row), scene=self.spec.scene(self, row),
                         alarms=self.alarm_list[:60], n_active=sum(a["active"] for a in self.alarm_list),
                         events=[dict(t=self.clock(t), unit=u, text=x) for t, u, x in self.events()[-40:]][::-1],
                         snaps=list(self.snaps), speeds=SPEEDS, scheduled=self.trip_at is not None and self.t0 is None, session=id(self))
@@ -674,7 +683,22 @@ def handler(station):
                 s = station.session
                 st = s.state(int(q.get("since", ["0"])[0]), int(q.get("epoch", ["-1"])[0]) if q.get("session", [""])[0] == str(id(s)) else None)
                 return self._send(json.dumps(st, default=float))
+            if u.path.startswith("/scene3d/"):
+                return self._scene3d(unquote(u.path[len("/scene3d/"):]))
             self._send("not found", "text/plain", 404)
+
+        def _scene3d(self, rel):                             # a file of out/scene3d/ and nothing else
+            base = SCENE3D.resolve()
+            f = (base / rel).resolve()
+            if not f.is_relative_to(base) or f.suffix not in SCENE3D_TYPES or not f.is_file():
+                return self._send("not found", "text/plain", 404)
+            body = f.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", SCENE3D_TYPES[f.suffix])
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
 
         def do_POST(self):
             if urlparse(self.path).path != "/cmd":

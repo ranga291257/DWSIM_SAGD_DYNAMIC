@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>SCN-101 exercise</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">{"imports": {"three": "/scene3d/vendor/three.module.min.js"}}</script>
 <style>
 :root {
   color-scheme: light;
@@ -66,6 +67,17 @@ tr.active td:first-child { border-left: 3px solid var(--critical); }
 tr.cleared td { color: var(--ink2); }
 .scroll { max-height: 300px; overflow: auto; }
 .foot { color: var(--ink2); font-size: 12px; padding: 0 16px 16px; }
+.unit.picked { outline: 2px solid var(--series); }
+/* 3D picture of the plant (tools/build_scene3d.py); the card stays hidden without its files or for a scenario without a picture */
+#scenecard h2 { display: flex; justify-content: space-between; align-items: center; }
+#scenecard h2 button { font-size: 12px; padding: 2px 8px; font-weight: 400; }
+#scene { height: 400px; }
+#scene canvas { height: 100%; cursor: grab; }
+/* video layout with the 3D picture: the card goes to the bottom of the right column, the forms side by side */
+body.video #scene { height: 260px; }
+body.video #sceneinfo, body.video #sceneview { display: none; }
+body.video.scene3d #forms { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+body.video.scene3d .scroll { max-height: 120px; }
 body.trainee .instr { display: none; }
 /* ?layout=video : the whole page on one 16:9 screen (tools/make_live_video.py) */
 body.video { width: 1760px; }                          /* SHOT in tools/make_live_video.py */
@@ -76,6 +88,7 @@ body.video .card { padding: 8px 12px; margin-bottom: 8px; }
 body.video .chart { margin-bottom: 4px; }
 body.video header { padding: 6px 16px; }
 body.video .scroll { max-height: 250px; }
+body.video #scenecard { margin-bottom: 0; }
 </style>
 </head>
 <body>
@@ -98,6 +111,8 @@ body.video .scroll { max-height: 250px; }
 <main>
   <section>
     <div class="card" id="charts"></div>
+    <div class="card" id="scenecard" hidden><h2><span>Plant, schematic (not the site layout)</span><button id="sceneview">Reset view</button></h2>
+      <div id="scene"></div><p class="status" id="sceneinfo"></p></div>
     <div class="card"><h2 id="tilehead">Equipment</h2><div class="units" id="tiles"></div></div>
   </section>
   <section>
@@ -120,7 +135,14 @@ let epoch = -1, session = "", rows = [], S = null, hoverT = null, busy = false, 
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fmt = (v, d = 0) => v.toLocaleString("en-CA", {minimumFractionDigits: d, maximumFractionDigits: d});
 const esc = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
-const STATE = [[/TRIP|CLOSED|DIVERT|STOPPED/, "--critical", "■"], [/PURGE|REGEN/, "--serious", "◆"], [/FIRING|STANDBY|OFF/, "--warning", "▲"], [/./, "--good", "●"]];
+const STATE = [[/TRIP|CLOSED|DIVERT|STOPPED/, "--critical", "■"], [/PURGE|REGEN|SHORT CIRCUIT|FROZEN/, "--serious", "◆"], [/FIRING|STANDBY|OFF|BYPASSED/, "--warning", "▲"], [/./, "--good", "●"]];
+let picked = null;                                                               // the tile of the item clicked in the 3D picture
+window.station = {STATE, css, settled: false, pick(name) {     // settled: the 3D card is shown, or it will not come
+  picked = name;
+  if (S) render();
+  const e = name && [...document.querySelectorAll(".unit")].find(x => x.dataset.name === name);
+  if (e) e.scrollIntoView({block: "nearest", behavior: "smooth"});
+}};
 
 async function send(cmd, extra) {
   const r = await fetch("/cmd", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(Object.assign({cmd}, extra || {}))});
@@ -240,7 +262,7 @@ function render() {
   setHTML("tiles", S.tiles.map((u, k) => {
     const [, c, icon] = STATE.find(s => s[0].test(u.state));
     const b = (u.buttons || []).map(x => `<button id="t${k + 1}_${x.cmd}" class="${x.instr ? "instr" : ""}" data-c="${x.cmd}" data-a='${esc(JSON.stringify(x.args || {}))}' ${x.off ? "disabled" : ""}>${esc(x.label)}</button>`);
-    return `<div class="unit"><b>${esc(u.name)}</b><div class="st"><span style="color:${css(c)}">${icon}</span> ${esc(u.state)}</div>
+    return `<div class="unit${u.name === picked ? " picked" : ""}" data-name="${esc(u.name)}"><b>${esc(u.name)}</b><div class="st"><span style="color:${css(c)}">${icon}</span> ${esc(u.state)}</div>
       <dl>${u.rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>
       <div class="btns">${b.join("")}</div><div class="note">${esc(u.note || "")}</div></div>`;
   }).join(""));
@@ -251,6 +273,7 @@ function render() {
     '<tr><td colspan="5" style="color:var(--ink2)">none</td></tr>');
   setHTML("events", S.events.map(e => `<tr><td>${e.t}</td><td>${esc(e.unit)}</td><td>${esc(e.text)}</td></tr>`).join("") ||
     '<tr><td colspan="3" style="color:var(--ink2)">none</td></tr>');
+  if (window.scene3d) window.scene3d(S.scene || null);
 }
 async function poll() {
   if (busy) return;
@@ -263,7 +286,7 @@ async function poll() {
     S = s;
     if (first) showMsg(s.msg);
     render();
-    if (first && Q.has("rects")) {                                               // where things are, for the video's pointer
+    if (Q.has("rects") && !$("rects") && (!s.scene || window.station.settled)) {  // where things are, for the video's pointer; after the 3D card has come or failed
       const e = document.createElement("script"), r = {};
       for (const el of document.querySelectorAll("[id]")) {
         const b = el.getBoundingClientRect();
@@ -294,6 +317,165 @@ $("tiles").addEventListener("click", e => { const b = e.target.closest("button")
 window.addEventListener("resize", () => S && drawAll());
 setInterval(poll, 500);
 poll();
+</script>
+<script type="module">
+// 3D picture of the plant: a display of the values the page already has. The model file and three.js come from this
+// machine (out/scene3d/, python tools/build_scene3d.py). Without them, or without WebGL, the card stays hidden.
+const st = window.station, $ = id => document.getElementById(id);
+const HINT = "Click an item for its values. Drag to turn, wheel to zoom, double click to go to an item.";
+const VIDEO = document.body.classList.contains("video");
+start().catch(() => { window.scene3d = null; st.settled = true; });
+
+async function start() {
+  const THREE = await import("three");
+  const {GLTFLoader} = await import("/scene3d/vendor/loaders/GLTFLoader.js");
+  const {OrbitControls} = await import("/scene3d/vendor/controls/OrbitControls.js");
+  const box = $("scene"), card = $("scenecard");
+  if (VIDEO) document.querySelector("main section:last-child").appendChild(card);
+  const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+  renderer.setPixelRatio(devicePixelRatio);
+  renderer.localClippingEnabled = true;                                          // a "_fill" is cut at its level
+  box.appendChild(renderer.domElement);
+  const camera = new THREE.PerspectiveCamera(35, 2, 0.5, 3000), controls = new OrbitControls(camera, renderer.domElement);
+  controls.maxPolarAngle = 0.49 * Math.PI;                                       // not below grade
+  const models = {};                                                             // name -> {scene, items, home} or null if its file is missing
+  let now = null, chosen = null, dirty = true;
+  controls.addEventListener("change", () => dirty = true);
+
+  async function load(name, view) {                                              // view: x, y, z of the layout (z up), from where to look first
+    const root = (await new GLTFLoader().loadAsync(`/scene3d/${name}.glb`)).scene, items = {}, scene = new THREE.Scene();
+    scene.add(root, new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 2.4));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+    sun.position.set(60 * Math.sign(view[1]) * -1, 90, 80 * Math.sign(-view[1]));      // behind the viewer
+    scene.add(sun);
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      const fill = o.name.endsWith("_fill"), level = fill || o.name.endsWith("_level");
+      o.material = new THREE.MeshStandardMaterial({flatShading: true, roughness: 0.85, metalness: 0.05, color: st.css(level ? "--series" : "--axis")});
+      if (fill) {
+        o.geometry.computeBoundingBox();
+        o.userData.cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+        Object.assign(o.material, {side: THREE.DoubleSide, clippingPlanes: [o.userData.cut]});
+      }
+      if (level) o.parent.userData.level = o; else items[o.name] = o;
+    });
+    for (const o of Object.values(items)) if (o.userData.level) Object.assign(o.material, {transparent: true, opacity: 0.3, depthWrite: false});
+    const bb = new THREE.Box3().setFromObject(root), c = bb.getCenter(new THREE.Vector3()), r = bb.getSize(new THREE.Vector3()).length() / 2;
+    const grid = new THREE.GridHelper(Math.ceil(2.6 * r / 10) * 10, Math.ceil(2.6 * r / 10), st.css("--axis"), st.css("--grid"));
+    grid.position.set(c.x, 0, c.z);
+    scene.add(grid);
+    return {scene, items, labels: false, bb, r, home: {target: c, dir: new THREE.Vector3(view[0], view[2], -view[1]).normalize()}};
+  }
+  function home(m) {                                                             // the whole plant with its names, as large as the card allows
+    const up = new THREE.Vector3(0, 1, 0), back = m.home.dir, right = up.clone().cross(back).normalize(), top = back.clone().cross(right);
+    const ty = Math.tan(camera.fov * Math.PI / 360) / 1.1, tx = ty * camera.aspect;
+    const pts = [0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.Vector3(i & 1 ? m.bb.max.x : m.bb.min.x, i & 2 ? m.bb.max.y + 0.12 * m.r : m.bb.min.y, i & 4 ? m.bb.max.z : m.bb.min.z));
+    const c = m.home.target.clone();
+    let dist = 0;
+    for (let n = 0; n < 8; n++) {                                                // the near side looks larger: move the middle until it is in the middle
+      const at = pts.map(p => p.clone().sub(c)).map(p => [p.dot(right), p.dot(top), p.dot(back)]);
+      dist = Math.max(...at.map(([x, y, z]) => Math.max(Math.abs(x) / tx, Math.abs(y) / ty) + z));
+      const mid = k => { const v = at.map(p => p[k] / (dist - p[2])); return (Math.max(...v) + Math.min(...v)) / 2 * dist; };
+      c.addScaledVector(right, mid(0)).addScaledVector(top, mid(1));
+    }
+    view(c, c.clone().addScaledVector(back, dist));
+  }
+  function label(m, o, text, at) {                                                   // a name above an item, always readable
+    const cv = document.createElement("canvas"), g = cv.getContext("2d"), font = "600 44px system-ui, 'Segoe UI', sans-serif";
+    g.font = font;
+    cv.width = Math.ceil(g.measureText(text).width) + 36; cv.height = 64;
+    g.fillStyle = st.css("--surface"); g.globalAlpha = 0.85; g.beginPath(); g.roundRect(0, 0, cv.width, cv.height, 14); g.fill();
+    g.globalAlpha = 1; g.font = font; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = st.css("--ink"); g.fillText(text, cv.width / 2, 34);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true}));
+    const bb = new THREE.Box3().setFromObject(o), c = bb.getCenter(new THREE.Vector3());
+    const hgt = (VIDEO ? 0.085 : 0.06) * m.r;                                     // m; larger where the picture is small
+    s.scale.set(hgt * cv.width / cv.height, hgt, 1); s.position.set(at ? at[0] : c.x, (at ? at[2] : bb.max.y) + 0.06 * m.r, at ? -at[1] : c.z); s.renderOrder = 9;
+    m.scene.add(s);
+  }
+  function view(target, from) { controls.target.copy(target); camera.position.copy(from); controls.update(); dirty = true; }
+  function setLevel(o, part) {
+    if (!o.userData.cut) { o.scale.y = part; return; }
+    const b = o.geometry.boundingBox;
+    o.userData.cut.constant = o.getWorldPosition(new THREE.Vector3()).y + b.min.y + part * (b.max.y - b.min.y);
+  }
+  function tell() {
+    const it = now && chosen && now.sc.items.find(x => x.tag === chosen);
+    $("sceneinfo").textContent = it ? `${it.tag} ${it.label}: ${it.state}${it.text ? ", " + it.text : ""}${it.alarm ? " (alarm active)" : ""}` : HINT;
+  }
+  function paint() {
+    for (const it of now.sc.items) {
+      const o = now.m.items[it.tag];
+      if (!o) continue;
+      const c = st.STATE.find(s => s[0].test(it.state))[1];
+      o.material.color.set(st.css(it.alarm ? "--critical" : c === "--good" ? "--axis" : c));       // grey while normal; a colour says something is not
+      o.material.emissive.copy(o.material.color);                                 // the chosen item is lighter, in its own colour
+      o.material.emissiveIntensity = it.tag === chosen && !it.alarm ? 0.5 : 0;
+      if (o.userData.level) { o.userData.level.visible = it.level !== null; o.material.opacity = it.alarm ? 0.55 : 0.3; setLevel(o.userData.level, Math.max(it.level, 1) / 100); }
+    }
+    tell();
+    dirty = true;
+  }
+  window.scene3d = async sc => {
+    if (!sc) { now = null; card.hidden = true; document.body.classList.remove("scene3d"); return; }
+    if (!(sc.model in models)) {
+      models[sc.model] = null;
+      try { models[sc.model] = await load(sc.model, sc.view); } catch (e) { st.settled = true; return; }
+    }
+    const m = models[sc.model];
+    if (!m) return;
+    document.body.classList.add("scene3d");
+    if (!m.labels) { m.labels = true; for (const it of sc.items) if (it.name && m.items[it.tag]) label(m, m.items[it.tag], it.name, it.name_at); }
+    const first = !now || now.m !== m;
+    now = {m, sc};
+    card.hidden = false;
+    if (first) { chosen = null; size(); home(m); }
+    paint();
+    if (box.clientWidth) { size(); renderer.render(m.scene, camera); dirty = false; st.settled = true; }      // drawn now, not at the next frame: a photograph may follow
+  };
+
+  const ray = new THREE.Raycaster();
+  function hit(e) {
+    if (!now) return null;
+    const b = renderer.domElement.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(2 * (e.clientX - b.left) / b.width - 1, 1 - 2 * (e.clientY - b.top) / b.height), camera);
+    const h = ray.intersectObjects(Object.values(now.m.items), false).map(x => x.object);
+    return h.find(o => !(now.sc.items.find(x => x.tag === o.name) || {}).through) || h[0] || null;      // what is inside the steam chamber can be clicked
+  }
+  let down = null;
+  renderer.domElement.addEventListener("pointerdown", e => down = [e.clientX, e.clientY]);
+  renderer.domElement.addEventListener("click", e => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;       // a drag turns the view
+    const o = hit(e), it = o && now.sc.items.find(x => x.tag === o.name);
+    chosen = it ? it.tag : null;
+    st.pick(it ? it.tile : null);
+    paint();
+  });
+  renderer.domElement.addEventListener("dblclick", e => {
+    const o = hit(e);
+    if (!o) return;
+    const bb = new THREE.Box3().setFromObject(o), c = bb.getCenter(new THREE.Vector3()), r = Math.max(4, bb.getSize(new THREE.Vector3()).length());
+    view(c, camera.position.clone().sub(controls.target).setLength(1.6 * r).add(c));
+  });
+  $("sceneview").onclick = () => now && home(now.m);
+  function size() {
+    if (!box.clientWidth) return;
+    renderer.setSize(box.clientWidth, box.clientHeight, false);
+    camera.aspect = box.clientWidth / box.clientHeight;
+    camera.updateProjectionMatrix();
+    dirty = true;
+  }
+  new ResizeObserver(size).observe(box);
+  (function frame(t) {
+    requestAnimationFrame(frame);
+    if (!now || card.hidden) return;
+    for (const it of now.sc.items) if (it.alarm && now.m.items[it.tag]) {         // an active alarm pulses
+      now.m.items[it.tag].material.emissiveIntensity = 0.35 + 0.35 * Math.sin(t / 250);
+      dirty = true;
+    }
+    if (dirty) { renderer.render(now.m.scene, camera); dirty = false; }
+  })(0);
+}
 </script>
 </body>
 </html>

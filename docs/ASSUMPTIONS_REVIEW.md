@@ -72,6 +72,21 @@ The 12 stated values (water balance flows, tank hold-ups and level-controller la
 - Lumped well pair with transport delay and two lags fitted to the workbook's response pattern (D-15).
 - Process outlet temperatures in the glycol loop carried as deviations from the workbook's normals (D-25).
 
+## 3D pictures of the plant (display only, D-81, D-82)
+
+None of these enters a calculation. They are the `ASSUMED`, `SIZE` and layout values of `pf/scene3d.py`; the vessels, the header and the pad lines use the model's sizes.
+
+| Item | Value | Basis | Needs your input |
+|---|---|---|---|
+| Layout | One row of OTSGs at 10 m pitch, separator behind each, header and flash drum on the steam side | assumed; no plot plan in the workbook | Plot plan |
+| OTSG radiant section | 4.3 m diameter, 16 m long, horizontal | assumed, typical for about 150 t/h | Vendor drawing |
+| Convection section and stack | 3.5 x 5 x 9 m; stack 1.6 m by 15 m | assumed | Vendor drawing |
+| Well pair | Producer drawn 20 m below grade, 900 m of length as 32 m, injector 5 m above the producer; only the chamber head (10.5 m) is the model's | assumed for the picture | Well survey |
+| FWKO, treater, softener bed | Diameters 3.66, 3.0 and 3.0 m; the volumes are the model's | assumed diameter | Vendor drawings |
+| Off-spec tank, expansion drum | 13 m x 11.3 m; 2.8 m x 6.5 m; volumes from the workbook | assumed diameter | Tank data sheets |
+| Air cooler bays, heater, pumps, LACT, regeneration package | Drawn at typical size | assumed | Vendor drawings |
+| Level range in the vessel | In the middle of the height | assumed position; the range itself (1.2 m, 3.0 m) is the model's | Level instrument data |
+
 ## Sensitivity study results (repeated 12 Dec 2026 with the present model, same ranking)
 
 Which of the HIGH assumptions actually change the scenario results (`pf/sensitivity.py`, `out/SENSITIVITY.md`; Morris,

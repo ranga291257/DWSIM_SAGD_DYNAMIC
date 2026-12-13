@@ -1,6 +1,7 @@
 """Videos of the operator station (pf/exercise_live.py): the real page, driven through one session of a scenario.
 
-  python tools/make_live_video.py                    all six scenarios: out/video/live_SCN-10x.mp4 (+ .srt, _narration.txt)
+  python tools/make_live_video.py                    all six scenarios: out/video/live_SCN-10x.mp4 (+ .srt, _narration.txt),
+                                                     one process per scenario, as many at once as there are physical cores
   python tools/make_live_video.py SCN-104            one of them
   python tools/make_live_video.py --dry-run          the narration text only, no voice, no pictures
 
@@ -22,6 +23,7 @@ import subprocess
 import sys
 import threading
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -58,7 +60,8 @@ def facts(sid):
 
     def now(key):
         s.alarms()
-        f.at[key] = dict(row=dict(s.p.rows[-1]), active=sum(a["active"] for a in s.alarm_list), alarms=[dict(a) for a in s.alarm_list], events=s.events())
+        f.at[key] = dict(row=dict(s.p.rows[-1]), active=sum(a["active"] for a in s.alarm_list), alarms=[dict(a) for a in s.alarm_list], events=s.events(),
+                         scene={i["tag"]: i for i in (s.spec.scene(s, s.p.rows[-1]) or {"items": []})["items"]})
     now("start")
     for key, gestures, t_end in STORIES[sid][0]:
         for g in gestures:
@@ -108,8 +111,9 @@ class Camera:
         self.exe = next((e for e in EDGE if e.is_file()), None)
         if self.exe is None:
             raise SystemExit("Microsoft Edge was not found (set EDGE to msedge.exe).")
-        self.base = [str(self.exe), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
-                     f"--window-size={SHOT[0]},{SHOT[1]}", "--virtual-time-budget=1500", f"--user-data-dir={tmp / 'edge'}"]
+        self.base = [str(self.exe), "--headless=new", "--disable-gpu", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",      # WebGL in software, for the 3D picture
+                     "--hide-scrollbars", "--force-device-scale-factor=1",
+                     f"--window-size={SHOT[0]},{SHOT[1]}", "--virtual-time-budget=3000", f"--user-data-dir={tmp / 'edge'}"]
         self.read_rects()
         self.fields = {}                                 # what the operator has typed
         self.xy, self.zoom, self.box, self.ring, self.img = (880.0, 480.0), 0.0, None, None, None
@@ -304,5 +308,14 @@ if __name__ == "__main__":
     a = ap.parse_args()
     if set(a.scenario) - set(STORIES):
         ap.error(f"scenarios: {', '.join(STORIES)}")
-    for one in a.scenario:
-        make(one, a.dry_run)
+    if len(a.scenario) == 1:
+        make(a.scenario[0], a.dry_run)
+        sys.exit(0)
+
+    def child(sid):                                      # its output is printed in one piece when it ends
+        p = subprocess.run([sys.executable, __file__, sid, *(["--dry-run"] if a.dry_run else [])], capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+        print(f"===== {sid}: {'ok' if p.returncode == 0 else 'FAILED'}\n{p.stdout}{p.stderr if p.returncode else ''}", flush=True)
+        return p.returncode
+    with ThreadPoolExecutor(max_workers=max(1, (os.cpu_count() or 2) // 2)) as ex:
+        sys.exit(1 if any(list(ex.map(child, a.scenario))) else 0)

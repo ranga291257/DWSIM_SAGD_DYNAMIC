@@ -706,6 +706,44 @@ The page of section 9.2 now serves SCN-101 to SCN-106. Start one with `python pf
 - **Videos:** `python tools/make_live_video.py` writes one narrated video per scenario to `out/video/` (not in git): no action first, replay, then the operator's actions with pointer, typing and clicks. Every figure spoken comes from the run; a story that names an alarm the run did not raise stops the tool.
 - **Not there:** scoring, alarm acknowledgement, loop faceplates with manual mode, more than one event in a session, a link to a control system.
 
+### 9.4 3D picture of the plant on the station (13 Dec 2026, D-81, D-82)
+
+Each scenario page has a card with its part of the plant in 3D. It is a display of values the model already has; nothing goes back into the model. The points up to the table were written for the steam plant (SCN-101); the table gives the other pictures.
+
+```mermaid
+flowchart LR
+    L["pf/scene3d.py<br/>layout, pure Python"] --> B["tools/build_scene3d.py<br/>Blender, no window"]
+    B --> G["out/scene3d/*.glb<br/>one per picture"]
+    P["Plant, last record"] --> S["scene() of the scenario<br/>in /state"]
+    G --> W["Page, three.js"]
+    S --> W
+```
+
+- **Build:** `python tools/build_scene3d.py` (Blender 5.3 here; about 2 seconds, one Blender per picture, all at once), or `python tools/regenerate_all.py --scene3d`. It writes `out/scene3d/<picture>.glb` and fetches three.js 0.170.0 once, each file checked by SHA-256. Neither is in git. The page loads both from this machine only.
+- **Without the files** or without WebGL the card is hidden and the page is as in 9.3.
+- **Video:** in the video layout the card sits at the bottom of the right column, with the two operator forms side by side and four alarm rows in view. The SCN-101 story points at it three times (tour, after the trip, at light-off); it stops if the header alarm or the firing state it names is not in the run. Edge draws it in software (SwiftShader), so no graphics card is needed.
+- **Layout:** schematic, not the site layout (the workbook has no plot plan). One row of OTSGs seen from the steam side, OTSG-1 and pad 1 on the left; separator behind each OTSG; header, pad take-offs and flash drum in front.
+- **Sizes:** HP separators 1.22 m by 3.05 m and flash drum 1.31 m by 5.70 m with 1.2 m and 3.0 m of level range, the model's own values (`sep_diameter`, `fd_height` ...). Header NPS 28 by 50 m and pad lines NPS 10 (the first 6 m drawn) are also the model's. OTSG and stack are assumed for the picture (`ASSUMED` in `pf/scene3d.py`).
+- **Shown:** 22 items, node name = workbook tag. Grey while normal; OTSG in the colour of its state as on the tile (tripped, purge, firing); an item with an active alarm red and pulsing (PIC-5601 on the header, LIC-5x41 on a separator, LIC-5702 on the drum); XV-5783 red when closed; the liquid in each vessel at its level.
+- **Use:** drag turns, wheel zooms, double click goes to an item, a click shows its values and marks the tile of its OTSG. Actions stay on the tile buttons.
+- **Checks:** the build compares the file with the layout (every node, every extent within 1 cm) and with the model: liquid drawn at 100 % against the level span, 0.93 t against 0.97 t (separator) and 3.45 t against 3.59 t (drum); by hand 0.785 x 1.2² x 1.2 x 690 = 0.94 t and 0.785 x 1.3² x 3.0 x 887 = 3.5 t. `tests/test_scene3d.py`: tags are workbook tags, no two items overlap, the scene follows a trip, a run with the picture equals a run without it, only `.glb` and `.js` files of `out/scene3d/` are served, and a changed layout is found.
+
+**The other pictures (D-82)**
+
+| Picture | Scenario | Items | Sizes from the model or the workbook | Shown |
+|---|---|---|---|---|
+| `well` | SCN-102 | Injector, producer, ESP, XV-1384, steam chamber | Chamber head 10.5 m = pool depth 3.0 + head 7.5 (`h_pool0`, `H_minus_h0`); length and depth are not to scale | Liquid pool depth; chamber orange while more than 2 % of the steam takes the short path; pump and XV-1384 red after SIF-1384 |
+| `oil` | SCN-103, 104 | FWKO and treater A and B, LACT, XV-2604, T-2701 | FWKO 142 m³ (20 min residence), treater 54 m³ (25 min), tank 1,500 m³ | Water in each FWKO up to the interface LIC-2202; LACT and divert valve red when diverted |
+| `soft` | SCN-105 | Four WAC beds with their service flow, PK-4402 | Resin 14.8 m³ per bed | Used share of the resin, growing from the inlet side down; bed state as on the tile; beds A and B are marked "not in the model" |
+| `glycol` | SCN-106 | EA-6503A to F, E-6504, pumps, V-6501, supply, return, ambient | Drum 40 m³ | Fans stopped, frozen or bypassed; heater amber when off; temperatures |
+
+- **Colours** are those of the tiles plus the alarm list: a tag with an active alarm makes its item red (`ALARM_ITEM`).
+- **Level in a lying vessel or in the chamber:** the page cuts the full shape at the level; a standing vessel is scaled.
+- **No instrument exists** for the pool depth, the short circuit or the used share of the resin. The picture shows model values to explain what happens; for an examination without this help, leave out the model files.
+- **Model limit:** after an ESP trip the pool fills from 3 m to its 10.5 m within minutes. The effective pool area (about 0.17 m²) is a tuning value for the response time, so this speed is not that of a real well. The video says so.
+- **Checks:** every size above within 2 % of the model or workbook and of the hand figure (FWKO 427 m³/h x 20 min = 142 m³; treater 129 x 25 min = 54 m³; bed 5,700 / 24 / 16 = 14.8 m³; tank 0.785 x 13² x 11.3 = 1,500 m³); water drawn in the FWKO at 100 % 135 m³ against the span of 140 m³. Each picture is tested through its event and its operator actions, and against the same run without a picture.
+- **Videos:** each story points at the picture three times and stops if a colour it names is not in the run. `make_live_video.py` renders the scenarios at the same time, one process each, up to the number of physical cores.
+
 ## 10. Limitations and known issues
 
 | ID | Issue | Effect |
@@ -807,6 +845,8 @@ The audit `docs/QA_AUDIT_2026-12-11.md` lists the findings and the order of work
 | Rev | Date | Change |
 |---|---|---|
 | A | 11 Dec 2026 | As built, end of Phase 6 |
+| I | 13 Dec 2026 | Section 9.4: 3D pictures for SCN-102 to SCN-106 and in their videos; videos and 3D models built in parallel (D-82) |
+| H | 13 Dec 2026 | Added section 9.4: 3D picture of the steam plant on the SCN-101 page and in its video, built with Blender (D-81) |
 | G | 13 Dec 2026 | Added section 9.3: operator station for SCN-101 to SCN-106 (D-80) |
 | F | 12 Dec 2026 | 86 scripted loops now from the model (D-69); 120-day run in nine parallel pieces (D-70), 5 s step on quiet days (D-71), field-rate drift restored as a calendar function (D-72): section 3.8 table, F2, F5, 4.2, 7, 8.3, 9, 12.1. Removed the outdated statement that the glycol supply dips after a load. Interactive exercise, section 9.2 (D-73) |
 | E | 12 Dec 2026 | Coil water storage, cooling flow step-down, level trips and start-up override (D-64, D-65); L2 and L13 rewritten; 120-day run repeated; glycol settled at the weather of the date at each load (D-68) |

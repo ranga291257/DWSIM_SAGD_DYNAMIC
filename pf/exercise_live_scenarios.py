@@ -12,6 +12,7 @@ from pf import ic_normal as icn
 from pf import run_scn102 as s102
 from pf import run_scn103_104 as s34
 from pf import run_scn105_106 as s56
+from pf import scene3d
 from pf.exercise_live import Refused, Spec, field, number
 from pf.plant import scn000_ambient
 from pf.water_utilities import WacBed
@@ -63,6 +64,9 @@ class Scn102(Spec):
                 dict(id="esp_restart", title="ESP restart after a trip", button="Restart", off=not w.tripped, status="tripped" if w.tripped else "not tripped",
                      fields=[field("hz", "Speed", "Hz", 30, 50, 36)])]
 
+    def scene(self, s, row):
+        return scene3d.well_scene(self.well(s), row, s.alarm_list, self.W)
+
     def command(self, s, cmd, c):
         w = self.well(s)
         if cmd == "esp":
@@ -93,6 +97,9 @@ class Scn102(Spec):
 
 class Oil(Spec):
     """Shared by SCN-103 and SCN-104: the two treating trains and the LACT."""
+
+    def scene(self, s, row):
+        return scene3d.oil_scene(s.p.oil, row, s.alarm_list)
 
     def train_tile(self, s, row, t):
         tr = getattr(s.p.oil, t)
@@ -264,6 +271,9 @@ class Scn105(Spec):
                                      dict(label="Regenerate", cmd="bed_regen", args=dict(bed=k), off=st != "STANDBY")]))
         return out
 
+    def scene(self, s, row):
+        return scene3d.soft_scene(s.p.wac, lambda k: self.state_of(s, k), sorted(s.sc["regen"]), s.alarm_list)
+
     def command(self, s, cmd, c):
         if cmd not in ("bed_in", "bed_out", "bed_regen"):
             return None
@@ -342,6 +352,9 @@ class Scn106(Spec):
         g = s.p.glycol
         return [dict(id="heater", title="Trim heater E-6504", button="Heater on", status=f"{'On' if g.heater_on else 'Off'}, set point {g.heater_sp:.0f} °C",
                      fields=[field("sp", "Set point", "°C", 60, 80, 75)])]
+
+    def scene(self, s, row):
+        return scene3d.glycol_scene(s.p.glycol, row, s.alarm_list)
 
     def command(self, s, cmd, c):
         g = s.p.glycol
