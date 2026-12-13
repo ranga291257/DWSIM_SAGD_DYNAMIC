@@ -35,7 +35,8 @@ FINDINGS = {
     "F-18": {"scenario": "SCN-103", "gate": "H4", "items": ["AI-2308A H"],
              "why": "both copies start from IC-NORMAL and give identical truth; AI-2308A peaks 0.516 against 0.5 % "
                     "(0.8 % of span), so instrument noise decides the crossing minute"},
-    "F-19": {"scenario": None, "gate": "H5", "items": ["FIC-4102"],
+    "F-19": {"scenario": None, "gate": "H5",
+             "items": ["FIC-4102", "FQI-1820", "FI-9601", "FI-1801", "FI-1802", "FI-1803", "FI-1804"],       # one flow, seven meters (D-69)
              "why": "make-up water follows LIC-4501 (T-4501 3,500 m3, lambda 180 min, INP_Inventory) and, after SCN-101, the "
                     "field's one-day production lag (tau_pad_response 24 h); it is back within 1 % of span within 24 h of "
                     "the window end (4 h after SCN-102 and SCN-103), later than the window covers"},

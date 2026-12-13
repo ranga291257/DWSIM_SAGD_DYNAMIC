@@ -11,6 +11,10 @@ the result has the same 1,789 points. Treatment of computed points follows the s
   OP = op_normal + op_gain x 100 x (PV - normal) / span (the source's rule; the model's valve positions are not exported).
 Mapping modes: abs (model value in the point's units), ratio (normal x model / model design), dev (normal + model - model
 design); ratio and dev are used where the model's design value differs from the workbook normal (D-46 coupling rule).
+TWINS (D-69) are further points that measure something the model already computes (a second transmitter on the same
+equipment, or the parts of a computed total) and whose scripted copy differed from it by more than 2 % of scale. Flows after the
+disposal tank T-4701 stay scripted: the model has no such tank. They are
+kept apart from MAP, which other programs use as the list of model loops.
 
 Writes out/historian/: historian/<day>.csv.gz, events.csv, points.csv, records.csv, aliases.csv, answer_key/placements.csv,
 STAMP.json (historian_sha256 by the source's own content hash), README.md, build.json (per-point checks for the gates).
@@ -73,8 +77,55 @@ def build_map():
     return m
 
 
+def build_twins():
+    """loop tag -> (expression, mode) as in MAP, for the points whose scripted copy contradicted the model (D-69)."""
+    m = {"PT-5681": ("P_hdr_kPag", "abs"), "LT-5781": ("lvl_fd_pct", "abs"), "FT-4582": ("w_bfw_total_th*0.2", "abs"),
+         "FI-5714": ("w_lp_kgs*3.6", "abs"), "FI-5711": ("w_disp_kgs*86.4+water_bdr_m3d*-1", "abs"),
+         "FQI-6101": ("+".join(f"fuel{i}_Sm3h*24" for i in range(1, 6)), "dev"),      # gas bought takes the whole fuel swing
+         "FQI-1820": ("water_makeup_m3d", "ratio"), "FI-9601": ("water_makeup_m3d", "ratio"),
+         "FIC-3205": ("water_pw_m3d", "ratio"), "FIC-3401": ("water_pw_m3d", "ratio"),
+         "FI-2412": ("oil_oil_out_m3h_A+oil_oil_out_m3h_B", "ratio"), "FI-9203": ("pad3_at_cpf", "ratio")}
+    for i in range(1, 6):
+        m.update({f"PT-5{i}87": (f"P_sep{i}_kPag", "abs"), f"LT-5{i}86": (f"lvl_sep{i}_pct", "abs"), f"TI-5{i}38": (f"T_out{i}_C", "abs")})
+        for k in range(1, 5):                                                          # four equal passes; kg/s to t/h per pass
+            m.update({f"FIC-5{i}1{k}": (f"w_bfw{i}_kgs*0.9", "abs"), f"FT-5{i}8{k}": (f"w_bfw{i}_kgs*0.9", "abs")})
+    for a in "ABCDE":                                                                  # five equal pumps; F is on standby
+        m[f"FIC-4503{a}"] = ("w_bfw_total_th*0.2", "abs")
+    for w in range(1, 5):                                                              # source wells; well 5 is off
+        m[f"FI-180{w}"] = ("water_makeup_m3d", "ratio")
+    for a in "AB":
+        m.update({f"FI-2309{a}": (f"oil_oil_out_m3h_{a}", "ratio"), f"FI-2305{a}": (f"treater_water_{a}", "ratio"),
+                  f"FI-2206{a}": (f"fwko_water_{a}", "ratio"), f"TI-2205{a}": (f"oil_T_C_{a}", "abs"), f"FI-3303{a}": ("water_pw_m3d", "ratio")})
+    return m
+
+
+def treater_water(a):
+    """Water leaving treater a, m3/h: water in the FWKO oil less water in the treated oil (pf/oil_treating.py, Train._out)."""
+    def f(df):
+        wc, bsw = df[f"oil_wc_pct_{a}"].astype(float) / 100, df[f"oil_bsw_pct_{a}"].astype(float) / 100
+        return df[f"oil_oil_out_m3h_{a}"] * (wc / (1 - wc) - bsw / (1 - bsw))
+    return f
+
+
+def pad3_at_cpf(df):
+    """Pad 3 liquid at the plant inlet: produced flow after the emulsion line delay (about 2 h)."""
+    from pf.plant import Field
+    x = df["field_L3_kgs"].to_numpy(float)
+    n = int(Field().delay[3] / DT)
+    return np.concatenate([np.full(n, x[0]), x[:-n]])
+
+
+DERIVED = {"pad3_at_cpf": (["field_L3_kgs"], pad3_at_cpf)}                  # name -> (raw columns, function of the raw frame)
+for _a in "AB":
+    _c = [f"oil_wc_pct_{_a}", f"oil_bsw_pct_{_a}", f"oil_oil_out_m3h_{_a}"]
+    DERIVED[f"treater_water_{_a}"] = (_c, treater_water(_a))
+    DERIVED[f"fwko_water_{_a}"] = ([*_c, f"oil_water_out_m3h_{_a}"], lambda df, a=_a: df[f"oil_water_out_m3h_{a}"] - treater_water(a)(df))
+
 MAP = build_map()
-SP_FOLLOWS_PV = {"FIC-5121", "FIC-5221", "FIC-5321", "FIC-5421", "FIC-5521", "FIC-3502", "FIC-4102", "FIC-5710"}   # cascade set-points
+TWINS = build_twins()
+COMPUTED = {**MAP, **TWINS}                                                 # MAP first: its loops keep their noise sequence
+SP_FOLLOWS_PV = {"FIC-5121", "FIC-5221", "FIC-5321", "FIC-5421", "FIC-5521", "FIC-3502", "FIC-4102", "FIC-5710",   # cascade set-points
+                 *(t for t in TWINS if t.startswith(("FIC-5", "FIC-4503")))}
 SP_COLUMN = {f"SIC-137{k}": f"wp130{k}_esp_sp_Hz" for k in range(1, 10)}
 
 
@@ -192,10 +243,10 @@ def alarms_for(meas, rules, lims, onoff, rng, st, live):
 
 
 # ------------------------------------------------------------------ per-loop worker
-def loop_jobs(pts, pid_of, noise, inst, rules):
+def loop_jobs(pts, pid_of, noise, inst, rules, loops=MAP):
     """One job (loop, point ids, spec) per model-computed loop; also used by pf/exercise.py, so both treat a loop alike."""
     jobs = []
-    for k, loop in enumerate(MAP):
+    for k, loop in enumerate(loops):
         pv = f"BS.{loop}.PV"
         if pv not in pid_of:
             continue
@@ -235,9 +286,13 @@ def build_loop(job):
     """job: (loop, pid_pv, pid_sp, pid_op, spec). Returns archived rows, alarm events and checks."""
     loop, pids, spec = job
     st = G["st"]
-    expr, mode = MAP[loop]
-    df = pd.concat([pd.read_parquet(f, columns=sorted(set(cols_of(expr) + ([SP_COLUMN[loop]] if loop in SP_COLUMN else []))))
+    expr, mode = COMPUTED[loop]
+    raw = [c for name in cols_of(expr) for c in (DERIVED[name][0] if name in DERIVED else [name])]
+    df = pd.concat([pd.read_parquet(f, columns=sorted(set(raw + ([SP_COLUMN[loop]] if loop in SP_COLUMN else []))))
                     for f in G["files"]], ignore_index=True)
+    for name in cols_of(expr):
+        if name in DERIVED:
+            df[name] = DERIVED[name][1](df)
     x = evaluate(expr, df)
     x0 = float(x[0])                                                   # model design value (t = 0 is the design state)
     lo, hi, normal = spec["lo"], spec["hi"], spec["normal"]
@@ -334,7 +389,7 @@ def main(raw=RAW, scripted=SCRIPTED):
     pts["pid"] = range(len(pts))
     pid_of = dict(zip(pts["Source tag"], pts["pid"], strict=True))
     st = dict(rs)
-    jobs = loop_jobs(pts, pid_of, noise, inst, rules)
+    jobs = loop_jobs(pts, pid_of, noise, inst, rules, COMPUTED)
     computed_tags = {f"BS.{j[0]}.{pt}" for j in jobs for pt in ("PV", "SP", "OP") if f"BS.{j[0]}.{pt}" in pid_of}
     g = dict(st=st, files=[str(f) for f in files], computed_tags=computed_tags, pid_of=pid_of,
              src_tag=dict(zip(pts["pid"], pts["Source tag"], strict=True)))
@@ -384,7 +439,7 @@ def main(raw=RAW, scripted=SCRIPTED):
         if t >= t_end_s:
             continue
         et, src = r[2], r[4]
-        if et == "ALARM" and re.match(r"^(\S+) (LL|L|H|HH)\b", src) and re.match(r"^(\S+)", src).group(1) in MAP:
+        if et == "ALARM" and re.match(r"^(\S+) (LL|L|H|HH)\b", src) and re.match(r"^(\S+)", src).group(1) in COMPUTED:
             continue                                                    # replaced by the computed alarm
         if et == "TRIP":
             continue                                                    # trips come from the model

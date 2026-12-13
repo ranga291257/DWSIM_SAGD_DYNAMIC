@@ -613,13 +613,13 @@ assumptions (8.5: `line_length` and `bfw_max` set the header). Report `out/THETA
 
 | Check | Result |
 |---|---|
-| Format (delivery reader): header, ISO time with -07:00, sorted, 7 fields; STAMP content hash; every point has values (1,789 of 1,789); design value equals workbook normal within 2 % of span (126 direct, 7 by ratio or offset) | PASS |
+| Format (delivery reader): header, ISO time with -07:00, sorted, 7 fields; STAMP content hash; every point has values (1,789 of 1,789); design value equals workbook normal within 2 % of span (193 direct, 26 by ratio or offset) | PASS |
 | H3 no computed-loop alarm outside a placement window; H6 archive within 0.25 % + 5 noise sd of truth; H7 levels within 0 to 100 % | PASS |
 | H1 and H2 for SCN-103 (two placements), SCN-102, SCN-106 and H2 for SCN-101 | FAIL (known: F-10, F-7, F-13, F-23), 8 checks |
 | H4 SCN-103 copies PL-003 and PL-007 give the same alarm times within 1 min | FAIL (known: F-18). Both copies start from IC-NORMAL (D-53) and their truth is identical; AI-2308A H only grazes its limit (0.516 against 0.5 %), so noise moves the crossing 1.67 min. The gate proves the truth is identical before it counts the finding |
-| H5 every computed loop ends its placement within 1 % of span of its value before the window | FAIL (known: F-19). Only FIC-4102 (make-up, LIC-4501 lambda 180 min; after SCN-101 also the field's one-day lag), 1.4 to 4.3 % at window end (4.3 % after SCN-101); back within 1 % 24 h later, which the gate checks |
+| H5 every computed loop ends its placement within 1 % of span of its value before the window | FAIL (known: F-19). Only FIC-4102 and the six source-water meters that read the same flow (make-up, LIC-4501 lambda 180 min; after SCN-101 also the field's one-day lag), 1.4 to 4.3 % at window end (4.3 % after SCN-101); back within 1 % 24 h later, which the gate checks |
 
-Results above are from the 120-day run of 12 Dec 2026 (D-68) with every scenario started from the stored normal steady state (IC-NORMAL, `pf/ic_normal.py`, `out/ic_normal.md`, D-53; 56.2 min wall): 120 day files, 901 events, historian hash 5a568fb23e06560b. The glycol loop is settled at the weather of the date at each load, so a load leaves no mark in the glycol temperatures (D-68). OTSG-3 in SCN-101 is the only OTSG trip in the 120 days, and its header pressure follows the single SCN-101 run within 1.5 kPa. IC-NORMAL is the coupled plant settled 24 h at design (within 0.35 % of the DWSIM design point; a 6 h hold moves no signal more than 0.0004 %). It is loaded 2 h before each initiating event; ambient stays that of the date, so the glycol supply dips to about 35 °C after a load and recovers within 2 h, before the event, with no alarm. The scripted-against-computed report is `out/COMPARISON.md` with figures in `out/comparison/`.
+Results above are from the 120-day run of 12 Dec 2026 (D-68) with every scenario started from the stored normal steady state (IC-NORMAL, `pf/ic_normal.py`, `out/ic_normal.md`, D-53; 56.2 min wall): 120 day files, 934 events, historian hash b605cc3818008eb0 (D-69). The glycol loop is settled at the weather of the date at each load, so a load leaves no mark in the glycol temperatures (D-68). OTSG-3 in SCN-101 is the only OTSG trip in the 120 days, and its header pressure follows the single SCN-101 run within 1.5 kPa. IC-NORMAL is the coupled plant settled 24 h at design (within 0.35 % of the DWSIM design point; a 6 h hold moves no signal more than 0.0004 %). It is loaded 2 h before each initiating event; ambient stays that of the date, so the glycol supply dips to about 35 °C after a load and recovers within 2 h, before the event, with no alarm. The scripted-against-computed report is `out/COMPARISON.md` with figures in `out/comparison/`.
 
 ### 9.1 SCN-101 training exercise (12 Dec 2026)
 
@@ -666,7 +666,7 @@ flowchart LR
 
 | L13 | The separator level trips (SIF-5x86: LT-5x86 at 90 and 10 %) and the flash drum trip (SIF-5781: LT-5781 at 90 %, closes XV-5783) are modelled since D-64. The relight needs a start-up override of SIF-5x86 that the workbook does not have; override rules, 30 min and 10 t/h cooling flow are assumed (F-24) | Separator 3 is empty for about 30 min after the relight. Restart is not ready for training until the site procedure confirms it |
 | L14 | The LACT divert in SCN-104 is a flag; no oil goes to the off-spec tank | Alarm timing only |
-| L15 | OP in the 120-day historian is calculated from PV, not simulated; scripted points beside model points can contradict them | Use the exercise sample (section 9.1) where commands matter (F-21) |
+| L15 | OP in the 120-day historian is calculated from PV, not simulated; 86 further points that repeat or add up to model values now come from the model (D-69). Still scripted, with the source's own timing: burner fuel pressure, air flow, fan and stack temperature of the OTSGs, the flows after disposal tank T-4701, WAC and after-filter flows | Use the exercise sample (section 9.1) where commands matter (F-21) |
 
 ## 11. Open items
 
@@ -708,7 +708,7 @@ flowchart LR
 | Item | State | What is left |
 |---|---|---|
 | Run the whole plant for 120 days with the eight scenario placements (`pf/run_historian.py`) | Done: full 120-day run repeated on 12 Dec 2026 (D-68), 56.2 min wall; resumable with `--resume` (audit step 4) | None |
-| Build the historian in the source form (`pf/build_historian.py`) | Built; 133 computed loops, 251 computed points, the other points copied from the scripted base so the total stays 1,789 | Done from the full run (33 s) |
+| Build the historian in the source form (`pf/build_historian.py`) | Built; 219 computed loops, 391 computed points (D-69), the other points copied from the scripted base so the total stays 1,789 | Done from the full run (48 s) |
 | Gate (`pf/test_phase7.py`, H1 to H7, format, Q1) | PASS with known findings on the full run (D-68): format, hash, Q1, H3, H6, H7 pass; 10 checks fail only on known findings F-7, F-10, F-13, F-18, F-19, F-23 | None |
 | Scripted against computed (`pf/compare_scripted.py`) | Done: `out/COMPARISON.md`, 6 scenarios, figures in `out/comparison/` | Owner review |
 | Change list for the source workbook (`tools/change_list.py`) | Built: `out/SOURCE_CHANGE_LIST.md` and `.xlsx`, 94 changes in 17 groups | Owner review |

@@ -27,7 +27,7 @@ The plant is integrated at dt = 1 s. Steam section: implicit Euler with Newton o
 properties. Field, oil treating, water and glycol: lumped mass / heat balances, explicit Euler. Controllers are PI
 loops with limits and cascades (for example TDIC to ESP speed), with burner management and SIF trips in the model.
 Only the initiating event of each scenario and the operator actions (alarm-anchored hooks) are imposed; how far
-and how fast each tag moves, which alarms fire and how the plant recovers are results. 251 points (133 loops) are
+and how fast each tag moves, which alarms fire and how the plant recovers are results. 391 points (219 loops) are
 computed; the other points of the 1,789 are copied from the scripted historian (Phase 7). The 120-day run takes
 about 34 s per simulated day on one core (about 68 min).
 
@@ -45,7 +45,7 @@ about 34 s per simulated day on one core (about 68 min).
 | 8 | Delivering the workbook's expected alarms | All of them, by construction | Not all: F-7 (SCN-102 TI-1354 H missed by 3.8 % of scale), F-10 (SCN-103 LIC-2202A H missed, extra AI-2308A H), F-13 (SCN-106, none of 7 alarms; the coolers cannot freeze as specified) | **BS_SAGD_WIN11** when the deliverable must match the workbook story. **This project** when the question is whether the story can happen: these three findings are things the workbook owner needs to know (for example the 227 °C ESP winding normal is 2 °C above the fluid and looks like a placeholder) |
 | 9 | Repeated copies of a scenario | Same alarm times at every copy (gate H4) | Copies differ, because the plant state differs (drift, ambient, inventories) at each placement; Phase 7 gate H4 fails and is audit step 5 | Depends on the use. Identical copies make a tidy answer key; differing copies are what a real plant does |
 | 10 | Speed | About 2 min, 16 workers. A tag's trajectory does not depend on any other tag, so tags compute in parallel | About 68 min, one core. A time-stepped coupled model must run in order; only separate scenario runs can be parallel | **BS_SAGD_WIN11** |
-| 11 | Coverage | All 1,789 points | 251 computed points; the rest copied from the scripted historian | **BS_SAGD_WIN11** |
+| 11 | Coverage | All 1,789 points | 391 computed points; the rest copied from the scripted historian | **BS_SAGD_WIN11** |
 | 12 | Adding or changing a scenario | Rows in the workbook and the scenario generator page; gates G1 to G4 check it before any build. No code | An initiating event and hooks in code; sometimes new model detail (SCN-106 would need a maldistributed cooler bundle) | **BS_SAGD_WIN11** |
 | 13 | Traceability | Every value traces to workbook rows (normal, DOE difference, θ, τ, noise) | Traces through the FDS, assumptions register, hand checks and decision log; a value is the result of many parameters | **BS_SAGD_WIN11** |
 | 14 | New what-if questions (second trip during an upset, sticking valve, different tuning) | Only through new DOE cases and steps, and the response shape stays the table's | Run them | **This project** |
@@ -71,7 +71,7 @@ speed, coverage and ease of use; this project wins on whether the data is physic
 
 ## 4. Using the two together
 
-1. **Hybrid historian (built).** Phase 7 already takes the 251 computed points from this project and the other
+1. **Hybrid historian (built).** Phase 7 already takes the 391 computed points from this project and the other
    points from BS_SAGD_WIN11, in BS_SAGD_WIN11's delivery format (`pf/build_historian.py`), and compares the two
    (`pf/compare_scripted.py`, `out/COMPARISON.md`).
 2. **Calibrate the θ / τ table from the model (done 11 Dec 2026, repeated 12 Dec 2026: `pf/theta_tau.py`, `out/THETA_TAU.md`, change list P-6).** Step each scenario's initiating event in
