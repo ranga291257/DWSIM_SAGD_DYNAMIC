@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| Document | FDS-SAGD-001, revision E (as built: Phases 0 to 6 complete, Phase 7 in progress; includes diagrams, the SCN-101 exercise and what is ahead) |
+| Document | FDS-SAGD-001, revision F (as built: Phases 0 to 6 complete, Phase 7 in progress; includes diagrams, the SCN-101 exercise and what is ahead) |
 | Date | 12 Dec 2026 |
 | Status | Proof of concept. Describes what the code does today, not what a final product should do. |
 | Code | `pf/` and `models/` (Python 3.14, CasADi 3.8.2), master data in `register/`, flowsheets in `cases/flowsheets/`, results in `out/` |
@@ -361,7 +361,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    RH["run_historian.py<br/>120 days, 8 placements"] --> RAW["out/work/hist_raw<br/>parquet, 5 s, all columns"]
+    RH["run_historian.py<br/>120 days, 8 placements,<br/>9 parallel pieces"] --> RAW["out/work/hist_raw<br/>parquet, 5 s, all columns"]
     RAW --> BH["build_historian.py<br/>noise, quality, compression,<br/>alarms ON, ACK, RTN"]
     SCR["Scripted historian<br/>1,789 points, read only"] --> BH
     MST["Master: INP_Run_Settings, INP_Signal_Noise,<br/>INP_Instruments, INP_Alarm_Rules"] --> BH
@@ -370,6 +370,19 @@ flowchart LR
     HOUT --> CMP["compare_scripted.py<br/>out/COMPARISON.md"]
     SCR --> CMP
 ```
+
+**How the 120-day run is computed (`pf/run_historian.py`, D-70 to D-72).**
+
+| Item | As built |
+|---|---|
+| Pieces | The period is cut at the eight IC-NORMAL loads (2 h before each initiating event), which gives nine pieces of 8.4 to 20.2 days. A load makes the plant independent of everything before it, so the pieces run side by side, one process each, on every processor thread. A cut is never inside a placement |
+| Clock | Each piece runs on the calendar clock and starts on the second the piece before it ends, so weather and drift are those of the date |
+| Join | One file per day, one event list. The join stops with an error if any 5 s step is missing or doubled |
+| Time step | 1 s from each load until 24 h after the end of its placement (8.9 % of the period); 5 s, the recording interval, on the quiet days, where only weather and field-rate drift move the plant. Step changes land on the same clock seconds in a one-core and a parallel run |
+| Field-rate drift | SCN-000 drift (Ornstein-Uhlenbeck, 1 %, 720 min, fixed seed) as a function of the calendar on a 60 s grid, a boundary condition like the ambient. Held at zero during the 1 s spans, so every scenario starts from, runs on and recovers to the stored steady state; it returns over 12 h after that |
+| Options | `--serial`: one piece on one core (the reference). `--resume`: continues every unfinished piece from its last finished day |
+| Proof | Nine pieces against one core at 1 s: all 673,920,000 values, the time steps and the events identical (D-70). 5 s quiet step against 1 s: values in the 1 s spans identical, quiet days within 0.007 % of scale (D-71). One core against parallel with the final scheme: identical on 30 days (D-72). A 30-day run killed midway and resumed equals the full run |
+| Wall time | 56.2 min on one core at 1 s; 11.8 min in nine pieces; 4.1 min with the 5 s quiet step, drift and all threads (Ryzen 7 7700). The 20.2-day piece sets the finish |
 
 ## 4. Process simulated
 
@@ -392,6 +405,7 @@ flowchart LR
 |---|---|
 | Pad 3 | Nine `WellPair` objects at the INP_Wells rates (5,100 bbl/d, 99.9 t/h steam). Each: injector, steam short circuit, liquid pool whose depth sets producer subcool, ESP, producer wellhead. Dead time 50 s plus lags 600 / 450 s, fitted to the workbook's subcool pattern (θ 316 s, τ 870 s against 300 / 900) (D-15 to D-18) |
 | Pads 1, 2, 4, 5, 6 | Lumped. Production follows the steam injection ratio with a one-day lag (assumed) |
+| Rate drift | Every pad's liquid rate is multiplied by (1 + drift). SCN-000 runs: the field's own random walk. 120-day run: a function of the calendar, zero around each placement (section 3.8, D-72); measured sd 0.97 %, range -4.0 to +3.5 % |
 | Coupling | Pad steam supply = delivered pad steam / injector set points. Emulsion reaches the CPF after the pipeline transport delay: 3 km of NPS 14, 2.2 h at design (C-603) |
 
 ### 4.3 Oil treating
@@ -411,10 +425,10 @@ Two trains (A, B), each FWKO plus electrostatic treater, blended to the LACT. Wa
 | ID | Function | Implementation | Verified by |
 |---|---|---|---|
 | F1 | Start from the DWSIM steady state | Each section's design state is computed from R3 and the workbook; the coupled plant passes flows across battery limits as ratios to design, so it starts exactly steady (D-46) | design-state and hold tests |
-| F2 | Steam section solution | Implicit Euler, dt = 1 s always (D-5). Newton on all 42 unknowns at once, tolerance 1e-8 (scaled residual), at most 30 iterations, line search halving to 1e-3. A failed step is retried as two half steps, down to 1/256 s | all steam tests |
+| F2 | Steam section solution | Implicit Euler, dt = 1 s (D-5); 5 s on the quiet days of the 120-day run only (D-71). Newton on all 42 unknowns at once, tolerance 1e-8 (scaled residual), at most 30 iterations, line search halving to 1e-3. A failed step is retried as two half steps, down to 1/256 s | all steam tests |
 | F3 | Steam unknowns | Per OTSG: tube flow, tube enthalpy, firing heat, separator pressure, separator liquid mass (5 × 5). Flash drum P and liquid mass. Header P and h. Six pipelines P and h. BFW header P. 42 in all | — |
 | F4 | Steam properties | IF97 regions 1 and 2 in pressure and enthalpy; unrolled Newton on the forward equations; liquid, two-phase and vapour blended by a quintic smoothstep over ±0.5 kJ/kg at each saturation line (D-3, D-4). Exact derivatives from CasADi | `test_steam_props.md` |
-| F5 | Other sections | Explicit Euler, dt = 1 s; every time constant is 5 s or longer | section tests |
+| F5 | Other sections | Explicit Euler, dt = 1 s; every time constant is 5 s or longer. Whole-second steps are accepted; the 120-day run uses 5 s on its quiet days (D-71) | section tests |
 | F6 | Mass conservation | Steam section, coil water included, closes to 4e-12 over a 20 min trip run (D-64) | conservation test |
 | F7 | Controls | Sampled PI loops once per step (section 6) | hold, step, scenarios |
 | F8 | Events and operator actions | Timed callbacks `(t, fn)`, or hooks that fire from the plant state (alarm-anchored, as the workbook times its operator actions) | scenarios |
@@ -467,7 +481,7 @@ Scenario events (`docs/ASSUMPTIONS_REVIEW.md` lists which are stated by the work
 
 | Scenario | Initiating event as modelled |
 |---|---|
-| SCN-000 | Ambient TI-6001 −24 °C ± 7 °C sine over one day; field rate Ornstein-Uhlenbeck drift 1 %, 720 min, fixed random seed |
+| SCN-000 | Ambient TI-6001 −24 °C ± 7 °C sine over one day; field rate Ornstein-Uhlenbeck drift 1 %, 720 min, fixed random seed. In the 120-day run the drift is a function of the calendar and is held at zero from each IC-NORMAL load until 24 h after its placement (D-72) |
 | SCN-101 | Flame loss on OTSG-3; operator pad steam cut and relight as the workbook |
 | SCN-102 | Steam short circuit at WP-1304 to 35 % of injected steam over 40 min (assumed); operator speed cut, steam cut, restart, alarm-anchored |
 | SCN-103 | FWKO A fines factor 0.7 over 40 min (assumed); operator demulsifier and temperature, alarm-anchored |
@@ -479,7 +493,7 @@ Scenario events (`docs/ASSUMPTIONS_REVIEW.md` lists which are stated by the work
 
 | Interface | As built |
 |---|---|
-| Python API | `SteamSim().run(t_end, events=[(t, fn)])`; `CoupledPlant(ambient=fn, drift=True).run(t_end, events, every)`; `.rows` or `.table()` for the series; `kpis()` for SOR, bitumen, steam, recycle, make-up per steam |
+| Python API | `SteamSim().run(t_end, events=[(t, fn)])`; `CoupledPlant(ambient=fn, drift=True).run(t_end, events, every)` (`drift` may also be a function of time giving the field-rate deviation, D-72); `.rows` or `.table()` for the series; `kpis()` for SOR, bitumen, steam, recycle, make-up per steam |
 | Command line | `python pf/test_<section>.py`, `python pf/run_scn<nnn>.py`, `python pf/run_phase6.py [--days N] [--serial]`, `python pf/run_handchecks.py`, `python pf/export_historian.py [--t0 ISO]`, `python tools/regenerate_all.py [--serial]`, `python tools/update_master.py` |
 | Environment | `SAGD_CODEGEN=0` runs the CasADi interpreter instead of the compiled functions; `SAGD_CC` names a C compiler |
 | Input files | R1 (limits, rules, normals, scenarios), R3 (design states) |
@@ -529,8 +543,8 @@ The order below is the order of `CoupledPlant.step` (diagram in section 3.4). Re
 
 - `pf/run_phase6.py` sends its six runs (design hold, SCN-000, SCN-101 to 104) to a process pool, one core each; the report keeps a fixed order. `--serial` runs them one after another.
 - `tools/regenerate_all.py` runs its ten independent steps at once on 8 workers (the physical core count of the 8-core, 16-thread Ryzen 7 7700), then the hand checks and historian, which read the scenario CSVs. Each child is held to one maths-library thread (`OMP_NUM_THREADS=1` and equivalents) so processes do not compete for cores.
-- `pf/run_historian.py` cuts the 120 days at the eight IC-NORMAL loads and runs the nine pieces side by side (D-70): 11.8 min against 56.2 min on one core, output identical value for value. A cut is never inside a placement; joining stops if a 5 s step is missing. The step is 1 s from each load until 24 h after its placement and 5 s on the quiet days (D-71), which brings the run to about 4.5 min; scenario values are unchanged and quiet days differ by at most 0.007 % of scale.
-- Results do not change: the SCN-000 drift has a fixed random seed, and the parallel outputs were compared with the serial ones row by row (difference 0).
+- `pf/run_historian.py` cuts the 120 days at the eight IC-NORMAL loads and runs the nine pieces side by side (D-70): 11.8 min against 56.2 min on one core, output identical value for value. A cut is never inside a placement; joining stops if a 5 s step is missing. The step is 1 s from each load until 24 h after its placement and 5 s on the quiet days (D-71), and every thread is used, which brings the run to 4.1 min; scenario values are unchanged and quiet days differ by at most 0.007 % of scale. Details in section 3.8.
+- Results do not change with the number of processes: the SCN-000 drift has a fixed random seed, and the parallel outputs were compared with the serial ones row by row (difference 0).
 
 **Measured (11 Dec 2026, Ryzen 7 7700):**
 
@@ -620,7 +634,7 @@ assumptions (8.5: `line_length` and `bfw_max` set the header). Report `out/THETA
 | H4 SCN-103 copies PL-003 and PL-007 give the same alarm times within 1 min | FAIL (known: F-18). Both copies start from IC-NORMAL (D-53) and their truth is identical; AI-2308A H only grazes its limit (0.516 against 0.5 %), so noise moves the crossing 1.67 min. The gate proves the truth is identical before it counts the finding |
 | H5 every computed loop ends its placement within 1 % of span of its value before the window | FAIL (known: F-19). Only FIC-4102 and the six source-water meters that read the same flow (make-up, LIC-4501 lambda 180 min; after SCN-101 also the field's one-day lag), 1.4 to 4.3 % at window end (4.3 % after SCN-101); back within 1 % 24 h later, which the gate checks |
 
-Results above are from the 120-day run of 12 Dec 2026 (D-68) with every scenario started from the stored normal steady state (IC-NORMAL, `pf/ic_normal.py`, `out/ic_normal.md`, D-53; 56.2 min wall on one core, 11.8 min in nine parallel pieces with identical output, D-70): 120 day files, 934 events, historian hash 028af7ceb21be4f6 (D-72: field-rate drift 1 % on the quiet days, held at zero from each load until 24 h after its placement; run 4.5 min with the 5 s quiet step, D-71). The glycol loop is settled at the weather of the date at each load, so a load leaves no mark in the glycol temperatures (D-68). OTSG-3 in SCN-101 is the only OTSG trip in the 120 days, and its header pressure follows the single SCN-101 run within 1.5 kPa. IC-NORMAL is the coupled plant settled 24 h at design (within 0.35 % of the DWSIM design point; a 6 h hold moves no signal more than 0.0004 %). It is loaded 2 h before each initiating event; ambient stays that of the date, so the glycol supply dips to about 35 °C after a load and recovers within 2 h, before the event, with no alarm. The scripted-against-computed report is `out/COMPARISON.md` with figures in `out/comparison/`.
+Results above are from the 120-day run of 12 Dec 2026 (D-68) with every scenario started from the stored normal steady state (IC-NORMAL, `pf/ic_normal.py`, `out/ic_normal.md`, D-53; 56.2 min wall on one core, 11.8 min in nine parallel pieces with identical output, D-70): 120 day files, 934 events, historian hash 028af7ceb21be4f6 (D-72: field-rate drift 1 % on the quiet days, held at zero from each load until 24 h after its placement; run 4.1 min with the 5 s quiet step, D-71). The glycol loop is settled at the weather of the date at each load, so a load leaves no mark in the glycol temperatures (D-68). OTSG-3 in SCN-101 is the only OTSG trip in the 120 days, and its header pressure follows the single SCN-101 run within 1.5 kPa. IC-NORMAL is the coupled plant settled 24 h at design (within 0.35 % of the DWSIM design point; a 6 h hold moves no signal more than 0.0004 %). It is loaded 2 h before each initiating event; ambient stays that of the date, and the glycol supply stays within 39.9 to 40.1 °C after every load (D-68). The scripted-against-computed report is `out/COMPARISON.md` with figures in `out/comparison/`.
 
 ### 9.1 SCN-101 training exercise (12 Dec 2026)
 
@@ -730,7 +744,7 @@ flowchart LR
 
 | Item | State | What is left |
 |---|---|---|
-| Run the whole plant for 120 days with the eight scenario placements (`pf/run_historian.py`) | Done: full 120-day run repeated on 12 Dec 2026 (D-68), 56.2 min wall on one core; 11.8 min in nine parallel pieces cut at the IC-NORMAL loads, identical output (D-70); 4.5 min with a 5 s step on quiet days (D-71) and the field-rate drift restored (D-72); resumable with `--resume` (audit step 4) | None |
+| Run the whole plant for 120 days with the eight scenario placements (`pf/run_historian.py`) | Done: full 120-day run repeated on 12 Dec 2026 (D-68), 56.2 min wall on one core; 11.8 min in nine parallel pieces cut at the IC-NORMAL loads, identical output (D-70); 4.1 min with a 5 s step on quiet days (D-71), the field-rate drift restored (D-72) and every thread used; resumable with `--resume` (audit step 4) | None |
 | Build the historian in the source form (`pf/build_historian.py`) | Built; 219 computed loops, 391 computed points (D-69), the other points copied from the scripted base so the total stays 1,789 | Done from the full run (48 s) |
 | Gate (`pf/test_phase7.py`, H1 to H7, format, Q1) | PASS with known findings on the full run (D-68): format, hash, Q1, H3, H6, H7 pass; 10 checks fail only on known findings F-7, F-10, F-13, F-18, F-19, F-23 | None |
 | Scripted against computed (`pf/compare_scripted.py`) | Done: `out/COMPARISON.md`, 6 scenarios, figures in `out/comparison/` | Owner review |
@@ -771,6 +785,7 @@ The audit `docs/QA_AUDIT_2026-12-11.md` lists the findings and the order of work
 | Rev | Date | Change |
 |---|---|---|
 | A | 11 Dec 2026 | As built, end of Phase 6 |
+| F | 12 Dec 2026 | 86 scripted loops now from the model (D-69); 120-day run in nine parallel pieces (D-70), 5 s step on quiet days (D-71), field-rate drift restored as a calendar function (D-72): section 3.8 table, F2, F5, 4.2, 7, 8.3, 9, 12.1. Removed the outdated statement that the glycol supply dips after a load. Interactive exercise, section 9.2 (D-73) |
 | E | 12 Dec 2026 | Coil water storage, cooling flow step-down, level trips and start-up override (D-64, D-65); L2 and L13 rewritten; 120-day run repeated; glycol settled at the weather of the date at each load (D-68) |
 | D | 12 Dec 2026 | Added section 9.1 (SCN-101 exercise), limitations L13 to L15; LIC-5702 at 2 min (D-61); F-14 closed |
 | C | 11 Dec 2026 | Added section 3.0 (how DWSIM and pf work together, with sequence diagram); corrected the DWSIM paragraph in section 3 to say the run reads the exported JSON, not the DWSIM engine |
