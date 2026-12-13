@@ -146,7 +146,8 @@ class CoupledPlant:
         PARAMS.clear()
         self.steam = SteamSim()
         self.field = Field()
-        self.field.drift_on = drift
+        self.drift = drift if callable(drift) else None      # callable t -> field-rate deviation (a boundary condition, like ambient)
+        self.field.drift_on = drift is True                  # True: the field's own random walk (SCN-000 runs)
         self.oil = OilPlant()
         self.water = WaterLoop()
         self.glycol = Glycol()
@@ -177,6 +178,8 @@ class CoupledPlant:
         st.pad_sp[2] = sp3
         sup = dict(ratio)
         sup[3] = ratio[3] / max(sp3, 1e-6)                                  # fraction of the injector set points delivered
+        if self.drift is not None:
+            self.field.ou = self.drift(self.t)
         self.field.step(dt, sup)
         # field -> oil: emulsion arriving at the CPF, split equally between trains
         Lc = sum(self.field.L_cpf.values())

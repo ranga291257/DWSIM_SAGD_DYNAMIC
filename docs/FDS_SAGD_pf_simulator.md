@@ -350,7 +350,7 @@ flowchart TB
         b5["master parameters match code"]
         b6["known findings in decision log"]
     end
-    subgraph S3["With --historian, about 15 min"]
+    subgraph S3["With --historian, about 8 min"]
         c1["120-day run"] --> c2["historian build"] --> c3["Phase 7 gate and scripted against computed"]
     end
     S1 --> S2
@@ -529,7 +529,7 @@ The order below is the order of `CoupledPlant.step` (diagram in section 3.4). Re
 
 - `pf/run_phase6.py` sends its six runs (design hold, SCN-000, SCN-101 to 104) to a process pool, one core each; the report keeps a fixed order. `--serial` runs them one after another.
 - `tools/regenerate_all.py` runs its ten independent steps at once on 8 workers (the physical core count of the 8-core, 16-thread Ryzen 7 7700), then the hand checks and historian, which read the scenario CSVs. Each child is held to one maths-library thread (`OMP_NUM_THREADS=1` and equivalents) so processes do not compete for cores.
-- `pf/run_historian.py` cuts the 120 days at the eight IC-NORMAL loads and runs the nine pieces side by side (D-70): 11.8 min against 56.2 min on one core, output identical value for value. A cut is never inside a placement; joining stops if a 5 s step is missing.
+- `pf/run_historian.py` cuts the 120 days at the eight IC-NORMAL loads and runs the nine pieces side by side (D-70): 11.8 min against 56.2 min on one core, output identical value for value. A cut is never inside a placement; joining stops if a 5 s step is missing. The step is 1 s from each load until 24 h after its placement and 5 s on the quiet days (D-71), which brings the run to about 4.5 min; scenario values are unchanged and quiet days differ by at most 0.007 % of scale.
 - Results do not change: the SCN-000 drift has a fixed random seed, and the parallel outputs were compared with the serial ones row by row (difference 0).
 
 **Measured (11 Dec 2026, Ryzen 7 7700):**
@@ -620,7 +620,7 @@ assumptions (8.5: `line_length` and `bfw_max` set the header). Report `out/THETA
 | H4 SCN-103 copies PL-003 and PL-007 give the same alarm times within 1 min | FAIL (known: F-18). Both copies start from IC-NORMAL (D-53) and their truth is identical; AI-2308A H only grazes its limit (0.516 against 0.5 %), so noise moves the crossing 1.67 min. The gate proves the truth is identical before it counts the finding |
 | H5 every computed loop ends its placement within 1 % of span of its value before the window | FAIL (known: F-19). Only FIC-4102 and the six source-water meters that read the same flow (make-up, LIC-4501 lambda 180 min; after SCN-101 also the field's one-day lag), 1.4 to 4.3 % at window end (4.3 % after SCN-101); back within 1 % 24 h later, which the gate checks |
 
-Results above are from the 120-day run of 12 Dec 2026 (D-68) with every scenario started from the stored normal steady state (IC-NORMAL, `pf/ic_normal.py`, `out/ic_normal.md`, D-53; 56.2 min wall on one core, 11.8 min in nine parallel pieces with identical output, D-70): 120 day files, 934 events, historian hash b605cc3818008eb0 (D-69). The glycol loop is settled at the weather of the date at each load, so a load leaves no mark in the glycol temperatures (D-68). OTSG-3 in SCN-101 is the only OTSG trip in the 120 days, and its header pressure follows the single SCN-101 run within 1.5 kPa. IC-NORMAL is the coupled plant settled 24 h at design (within 0.35 % of the DWSIM design point; a 6 h hold moves no signal more than 0.0004 %). It is loaded 2 h before each initiating event; ambient stays that of the date, so the glycol supply dips to about 35 °C after a load and recovers within 2 h, before the event, with no alarm. The scripted-against-computed report is `out/COMPARISON.md` with figures in `out/comparison/`.
+Results above are from the 120-day run of 12 Dec 2026 (D-68) with every scenario started from the stored normal steady state (IC-NORMAL, `pf/ic_normal.py`, `out/ic_normal.md`, D-53; 56.2 min wall on one core, 11.8 min in nine parallel pieces with identical output, D-70): 120 day files, 934 events, historian hash 028af7ceb21be4f6 (D-72: field-rate drift 1 % on the quiet days, held at zero from each load until 24 h after its placement; run 4.5 min with the 5 s quiet step, D-71). The glycol loop is settled at the weather of the date at each load, so a load leaves no mark in the glycol temperatures (D-68). OTSG-3 in SCN-101 is the only OTSG trip in the 120 days, and its header pressure follows the single SCN-101 run within 1.5 kPa. IC-NORMAL is the coupled plant settled 24 h at design (within 0.35 % of the DWSIM design point; a 6 h hold moves no signal more than 0.0004 %). It is loaded 2 h before each initiating event; ambient stays that of the date, so the glycol supply dips to about 35 °C after a load and recovers within 2 h, before the event, with no alarm. The scripted-against-computed report is `out/COMPARISON.md` with figures in `out/comparison/`.
 
 ### 9.1 SCN-101 training exercise (12 Dec 2026)
 
@@ -730,7 +730,7 @@ flowchart LR
 
 | Item | State | What is left |
 |---|---|---|
-| Run the whole plant for 120 days with the eight scenario placements (`pf/run_historian.py`) | Done: full 120-day run repeated on 12 Dec 2026 (D-68), 56.2 min wall on one core; 11.8 min in nine parallel pieces cut at the IC-NORMAL loads, identical output (D-70); resumable with `--resume` (audit step 4) | None |
+| Run the whole plant for 120 days with the eight scenario placements (`pf/run_historian.py`) | Done: full 120-day run repeated on 12 Dec 2026 (D-68), 56.2 min wall on one core; 11.8 min in nine parallel pieces cut at the IC-NORMAL loads, identical output (D-70); 4.5 min with a 5 s step on quiet days (D-71) and the field-rate drift restored (D-72); resumable with `--resume` (audit step 4) | None |
 | Build the historian in the source form (`pf/build_historian.py`) | Built; 219 computed loops, 391 computed points (D-69), the other points copied from the scripted base so the total stays 1,789 | Done from the full run (48 s) |
 | Gate (`pf/test_phase7.py`, H1 to H7, format, Q1) | PASS with known findings on the full run (D-68): format, hash, Q1, H3, H6, H7 pass; 10 checks fail only on known findings F-7, F-10, F-13, F-18, F-19, F-23 | None |
 | Scripted against computed (`pf/compare_scripted.py`) | Done: `out/COMPARISON.md`, 6 scenarios, figures in `out/comparison/` | Owner review |

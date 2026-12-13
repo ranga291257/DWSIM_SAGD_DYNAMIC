@@ -3,7 +3,7 @@
   python tools/clean.py                 list what would be removed, with sizes
   python tools/clean.py --yes           remove it
   python tools/clean.py --run --yes     also remove the 120-day run (out/work/hist_raw, hist_truth.npz):
-                                        about 13 min to redo (python pf/run_historian.py, then pf/build_historian.py)
+                                        about 6 min to redo (python pf/run_historian.py, then pf/build_historian.py)
 
 Always listed: out/work logs, the 2-day trial run (out/work/hist_raw_trial), older compiled CasADi libraries in
 build/casadi (the newest per function is kept; pf/codegen.py recompiles on first use), __pycache__ folders.

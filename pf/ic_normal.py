@@ -7,9 +7,10 @@
                                 stays flat; writes out/ic_normal.md. Exit 1 if the hold is not flat.
 
 load(p, ic) puts the stored state into a running plant. Kept from the running plant: the clock, the ambient
-function (weather is a boundary condition, not plant state), the recorder, the WAC beds (SCN-105 sets them itself) and
-the field random generator (noise continues). Everything else (inventories, controller integrals, OTSG and well states,
-field drift, lags and delay buffers) returns to normal.
+function and the field-rate drift function (boundary conditions, not plant state), the recorder, the WAC beds (SCN-105
+sets them itself), the field random generator and whether the field's own random walk is on (D-72: a load used to
+switch it off). Everything else (inventories, controller integrals, OTSG and well states, the value of the random
+walk, lags and delay buffers) returns to normal.
 
 settle_weather(p) then settles the glycol loop at the weather of that moment (decision D-68). The stored state belongs to
 the design ambient (0 C, fans at 50 %); on a -30 C day those fans overcool the glycol by up to 5 C for about an hour. Only
@@ -40,7 +41,8 @@ def snapshot(p):
 
 def load(p, ic):
     q = pickle.loads(ic)
-    keep = dict(t=p.t, ambient=p.ambient, rows=p.rows)
+    keep = dict(t=p.t, ambient=p.ambient, rows=p.rows, drift=getattr(p, "drift", None))
+    drift_on = p.field.drift_on                                               # the stored state was made with no drift
     extra = {k: v for k, v in p.__dict__.items() if k not in q.__dict__}      # e.g. p.wac, added by the run
     rng, m = p.field.rng, p.steam.m
     p.__dict__.clear()
@@ -48,6 +50,7 @@ def load(p, ic):
     p.__dict__.update(keep)
     p.__dict__.update(extra)
     p.steam.m, p.field.rng = m, rng
+    p.field.drift_on = drift_on
     p.steam.t = p.t                  # one clock: the stored steam section carried its own 24 h settling time
 
 

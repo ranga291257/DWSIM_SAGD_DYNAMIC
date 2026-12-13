@@ -31,7 +31,7 @@ and how fast each tag moves, which alarms fire and how the plant recovers are re
 computed; the other points of the 1,789 are copied from the scripted historian (Phase 7). Of the 391, 140 points
 (86 loops) replace scripted copies that contradicted the model by more than 2 % of scale (D-69). Every scenario
 starts from a stored normal steady state, loaded 2 h before its initiating event (D-53). The 120-day run takes
-about 28 s per simulated day on one core (56 min), or 12 min in nine parallel pieces cut at those loads (D-70).
+about 28 s per simulated day on one core (56 min), or about 4.5 min in nine parallel pieces cut at those loads, with a 5 s step on quiet days (D-70, D-71).
 One training exercise exists: the SCN-101 OTSG trip with the pad steam cut at T+6 min, T+12 min or never
 (`pf/exercise.py`, FDS section 9.1).
 
@@ -48,7 +48,7 @@ One training exercise exists: the SCN-101 OTSG trip with the pad steam cut at T+
 | 7 | Trips and equipment states | Scripted events (TRIP, EQUIPMENT_STATE), with their effect on tags written as steps | The SIF and burner logic trip on the simulated values; their effect follows from the model. Since D-64 / D-65: cooling water after an OTSG trip, coil water inventory, the level trips SIF-5x86 and SIF-5781, and a start-up override, so OTSG-3 relights and is at load at T+130 | **This project** |
 | 8 | Delivering the workbook's expected alarms | All of them, by construction | Not all: F-7 (SCN-102 TI-1354 H missed by 3.8 % of scale), F-10 (SCN-103 LIC-2202A H missed, extra AI-2308A H), F-13 (SCN-106, none of 7 alarms; the coolers cannot freeze as specified), F-23 (SCN-101, 7 of 8: LIC-5702 H no longer occurs after the drum level retune the owner accepted, D-61) | **BS_SAGD_WIN11** when the deliverable must match the workbook story. **This project** when the question is whether the story can happen: these findings are things the workbook owner needs to know (for example the 227 °C ESP winding normal is 2 °C above the fluid and looks like a placeholder) |
 | 9 | Repeated copies of a scenario | Same alarm times at every copy (gate H4) | Since D-53 every copy starts from the same stored steady state, so the underlying response is identical (SCN-103 copies 0.0000 % of span apart). Only the ambient of the date and instrument noise differ: AI-2308A H grazes its limit and fires 1.67 min apart (F-18). The field-rate drift has been off since D-53 (found in D-70) | **Equal** for the answer key. The price in this project is that a scenario no longer inherits what an earlier one left |
-| 10 | Speed | About 2 min, 16 workers. A tag's trajectory does not depend on any other tag, so tags compute in parallel | About 12 min on 8 cores (56 min on one). A time-stepped coupled model must run in order; the run is cut only where the plant is reset to the stored steady state, 2 h before each scenario | **BS_SAGD_WIN11** |
+| 10 | Speed | About 2 min, 16 workers. A tag's trajectory does not depend on any other tag, so tags compute in parallel | About 4.5 min on 8 cores (56 min on one core at 1 s). A time-stepped coupled model must run in order; the run is cut only where the plant is reset to the stored steady state, 2 h before each scenario | **BS_SAGD_WIN11** |
 | 11 | Coverage | All 1,789 points | 391 computed points (219 loops); the other 1,398 copied from the scripted historian. Still scripted: OTSG burner fuel pressure, air flow, fan and stack temperature, flows after disposal tank T-4701, WAC and after-filter flows | **BS_SAGD_WIN11** |
 | 12 | Adding or changing a scenario | Rows in the workbook and the scenario generator page; gates G1 to G4 check it before any build. No code | An initiating event and hooks in code; sometimes new model detail (SCN-106 would need a maldistributed cooler bundle) | **BS_SAGD_WIN11** |
 | 13 | Traceability | Every value traces to workbook rows (normal, DOE difference, θ, τ, noise) | Traces through the FDS, assumptions register, hand checks and decision log; a value is the result of many parameters | **BS_SAGD_WIN11** |
@@ -142,7 +142,7 @@ Do not teach from OP in the 120-day historian of either method (row 6, F-21).
 | 7 | Trips on simulated values | Adds trip cooling, coil inventory, level trips, start-up override; restart works | D-64, D-65 |
 | 8 | Three findings | Adds F-23 (SCN-101, 7 of 8 alarms, intended) | D-61 |
 | 9 | Copies differ; depends on the use | Copies start from one stored state; equal | D-53, F-18 |
-| 10 | 68 min on one core | 56 min on one core, 12 min in nine pieces | D-70 |
+| 10 | 68 min on one core | 56 min on one core, 12 min in nine pieces, 4.5 min with a 5 s step on quiet days | D-70, D-71 |
 | 14 | "Run them" | SCN-101 exercise as the example | D-56 |
 | 17 | No unit test suite | 48 tests; gates stop on a failed check | F-22 |
 | 18 | (missing) | Operator action row added | D-56 |

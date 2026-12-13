@@ -23,6 +23,10 @@ Parallel pieces (D-70). Loading IC-NORMAL makes the plant independent of everyth
 the loads and the pieces run side by side, one core each. A cut is never inside a placement, and each piece runs on the
 calendar clock: it starts on the second the piece before it ends. The joined files are identical to those of --serial.
 
+Time step (D-71). The plant is stepped every 1 s from each IC-NORMAL load until FINE_S after the end of its placement,
+and every 5 s (the recording interval) on the quiet days in between, where only the weather and the slow field drift
+move it. The steps land on the same clock times in the serial and the parallel run.
+
 Resume. At the end of every simulated day the state of a piece (plant, placements and their hook state, event log,
 recording clock) is pickled to out/work/hist_raw/parts/<piece>/checkpoint.pkl, after that day's parquet file is written.
 --resume loads it, removes any parquet file of a later (unfinished) day, and continues; pieces already finished are kept.
@@ -55,6 +59,7 @@ import pf.ic_normal as icn  # noqa: E402
 RAW = ROOT / "out" / "work" / "hist_raw"
 PARTS = RAW / "parts"                  # one folder per piece while the run is going on
 EVERY = 5.0
+FINE_S = 24 * 3600.0                   # 1 s steps until this long after a placement ends; 5 s steps (EVERY) after that
 IC_LEAD_S = 2 * 3600.0                 # load IC-NORMAL this long before each initiating event (outside every window)
 LENGTH_H = {"SCN-101": 4, "SCN-102": 6, "SCN-103": 8, "SCN-104": 8, "SCN-105": 4, "SCN-106": 6}
 ANCHOR_SRC = {"SCN-101": ("phase6_scn101.csv", None), "SCN-102": ("phase6_scn102.csv", None), "SCN-103": ("phase6_scn103.csv", None),
@@ -218,6 +223,35 @@ class Ambient:
         return a
 
 
+class Drift:
+    """Field-rate drift of SCN-000 as a function of the calendar (D-72), so it does not depend on how the run is cut or
+    stepped: an Ornstein-Uhlenbeck path (sd and time constant of the field model, fixed seed) on a 60 s grid, read by
+    linear interpolation. Held at zero in the fine windows (from each IC-NORMAL load to FINE_S after its placement), so
+    every scenario still starts from, runs on and recovers to the stored steady state (D-53); it comes back over RAMP_S
+    after that."""
+    GRID, RAMP_S, SEED = 60.0, 12 * 3600.0, 11
+
+    def __init__(self, pls, t_total, sd, tau):
+        n = int(t_total / self.GRID) + 2
+        a = math.exp(-self.GRID / tau)
+        z = np.random.default_rng(self.SEED).standard_normal(n) * sd * math.sqrt(1 - a * a)
+        x = [0.0]
+        for k in range(1, n):
+            x.append(a * x[-1] + float(z[k]))
+        self.x = x
+        self.holds = fine_windows(pls)
+
+    def __call__(self, t):
+        k = 1.0
+        for a, b in self.holds:
+            if a <= t < b:
+                return 0.0
+            if b <= t < b + self.RAMP_S:
+                k = min(k, (t - b) / self.RAMP_S)
+        i = int(t // self.GRID)
+        return k * (self.x[i] + (self.x[i + 1] - self.x[i]) * (t / self.GRID - i))
+
+
 def save_checkpoint(state):
     """Pickle the piece's state without the steam equation model; write to a temporary file, then rename."""
     p, f = state["p"], state["dir"] / "checkpoint.pkl"
@@ -232,7 +266,7 @@ def save_checkpoint(state):
 
 def load_checkpoint(folder):
     state = pickle.loads((folder / "checkpoint.pkl").read_bytes())
-    state["p"].steam.m = CoupledPlant(ambient=state["ambient"], drift=True).steam.m     # static: rebuilt from the workbook
+    state["p"].steam.m = CoupledPlant(ambient=state["ambient"]).steam.m     # static: rebuilt from the workbook
     return state
 
 
@@ -244,6 +278,23 @@ def cuts(pls, t_total):
         if 0 < t < t_total and not any(math.ceil(o["t_start"] - 1e-9) < t <= math.ceil(o["t_end"] - 1e-9) for o in pls if o is not q):
             out.append(t)
     return sorted(set(out))
+
+
+def fine_windows(pls):
+    """Whole-second spans stepped at 1 s: from the IC-NORMAL load of each placement to FINE_S after its end."""
+    return [(float(math.ceil(q["t_start"] - IC_LEAD_S - 1e-9)), float(math.ceil(q["t_end"] + FINE_S))) for q in pls]
+
+
+def step_s(t, wins, t_end):
+    """Length of the next step at clock time t (whole seconds): 1 s inside a fine window, otherwise up to the next
+    multiple of EVERY, never past the start of a fine window or the end of the piece."""
+    stop = t_end
+    for a, b in wins:
+        if a <= t < b:
+            return 1.0
+        if a > t:
+            stop = min(stop, a)
+    return min(EVERY - t % EVERY, stop - t)
 
 
 def main(days=None, trial=False, resume=False, serial=False):
@@ -311,11 +362,10 @@ def run_piece(plan, k):
         return k
     folder.mkdir(exist_ok=True)
     ambient = Ambient(plan["pls"])                                             # every placement: the weather is that of the date
-    p = CoupledPlant(ambient=ambient, drift=True)
+    p = CoupledPlant(ambient=ambient)
+    p.drift = Drift(plan["pls"], plan["days"] * 86400.0, p.field.ou_sd, p.field.ou_tau)
     p.t = t_a
     icn.load(p, plan["ic"])                                                    # the run starts at normal too
-    if p.field.drift_on:                                                       # the drift goes on where the piece before left it
-        p.field.rng.standard_normal(int(t_a))
     icn.settle_weather(p)
     p.wac = {"C": WacBed(x0=0.0), "D": WacBed(x0=0.0)}
     p.wac["D"].in_service = False
@@ -324,7 +374,7 @@ def run_piece(plan, k):
         q["st"] = {"log": log}
     run(dict(p=p, ambient=ambient, pls=pls, active=[], log=log, day=int(t_a // 86400), nxt=math.ceil(t_a / EVERY) * EVERY, wall_before=0.0,
              n_state=list(p.steam.state), tripped=[w.tripped for w in p.field.wells], at_load={},
-             start=plan["start"], days=plan["days"], t_end=t_b, piece=k, dir=folder, ic=plan["ic"]))
+             start=plan["start"], days=plan["days"], t_end=t_b, wins=fine_windows(plan["pls"]), piece=k, dir=folder, ic=plan["ic"]))
     return k
 
 
@@ -378,6 +428,7 @@ def run(S):
         r = p.rows.pop()
         r["wac_C_hardness"], r["wac_D_hardness"] = p.wac["C"].reading, p.wac["D"].reading
         r["ambient_C"] = ambient(p.t)
+        r["field_drift_pct"] = 100.0 * p.drift(p.t)
         rows.append(r)
 
     def flush(d):
@@ -414,7 +465,7 @@ def run(S):
             HOOKS[q["sid"]][1](p, q["st"], p.t - q["t_start"])
         if p.t >= nxt - 1e-9:
             record(); nxt += EVERY
-        p.step(1.0)
+        p.step(step_s(p.t, S["wins"], t_total))
         for i, s in enumerate(p.steam.state):                                  # equipment states and trips from the model
             if s != n_state[i]:
                 log.append((p.t, f"H-5{i+1}01", "EQUIPMENT_STATE", f"{n_state[i]} -> {s}", f"DCS / MCC status: H-5{i+1}01"))

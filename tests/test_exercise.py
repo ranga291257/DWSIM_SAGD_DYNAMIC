@@ -144,8 +144,13 @@ def test_fault_changed_run_is_seen(runs):
 
 def test_fault_wrong_time_step_is_refused():
     from pf.oil_treating import Plant
-    with pytest.raises(ValueError, match="dt = 1 s"):
-        Plant().step(5.0)
+    with pytest.raises(ValueError, match="whole seconds"):
+        Plant().step(0.5)
+    a, b = Plant(), Plant()                                  # a 5 s step moves the LACT delay line as five 1 s steps do (D-71)
+    a.step(5.0)
+    for _ in range(5):
+        b.step(1.0)
+    assert list(a.buf) == list(b.buf) and a.t == b.t
 
 
 def test_fault_slow_drum_reaches_the_trip_limit(runs, ctx):
