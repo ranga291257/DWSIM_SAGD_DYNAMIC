@@ -28,4 +28,6 @@ out/theta_tau.csv
 out/video/
 # SCN-101 exercise (python pf/exercise.py rebuilds it)
 out/exercise_scn101/
+# interactive sessions (python pf/exercise_live.py)
+out/exercise_live/
 evidence/**/*.png

@@ -648,6 +648,28 @@ flowchart LR
 - **Tests:** `tests/test_exercise.py` covers repeatability, restart from a checkpoint, event links and the point mapping, with deliberate faults to prove the checks fail. Hand checks E-01 to E-10 are within tolerance.
 - **The eight placements** are rated for training use in `placements.md`.
 
+### 9.2 SCN-101 exercise, interactive (12 Dec 2026, D-73)
+
+`python pf/exercise_live.py` serves a page on this machine only (`http://127.0.0.1:8101`; add `?role=trainee` to hide the instructor controls). The plant, the stored start, the recorder and the journal are those of section 9.1; only the source of the actions differs.
+
+```mermaid
+flowchart LR
+    T["Trainee<br/>pad steam, cooling flow,<br/>purge, light-off, XV reset"] --> S["Session<br/>one lock, one clock"]
+    I["Instructor<br/>run, pause, speed, trip,<br/>save, restore, replay"] --> S
+    S --> R["Coupled plant, 1 s"]
+    R --> P["Page: trends, OTSG states,<br/>alarms, events"]
+    R --> D["Debrief<br/>out/exercise_live/"]
+```
+
+- **Trip:** OTSG-3, 5 min after the start (`--trip-at`), or any unit from the instructor's button.
+- **Speed:** 1, 10, 60 or 300 times real time. A step takes about 0.5 ms, so the clock holds at every speed (measured: 660 s of plant time in 10.9 s at 60 times).
+- **Refused actions** change nothing and say why (purge of a running unit, light-off before purge, XV reset above the trip limit).
+- **Saved states:** the start and the moment before the trip are kept automatically; the instructor can save others. A restored state gives the same future as the first time.
+- **Shown:** model values without instrument noise; alarms are true limit crossings by the historian's own rules.
+- **Debrief:** series, historian sample (model points, simulated SP and OP), journal without acknowledgements, and `debrief.md` / `debrief.png` against the three scripted runs cut to the same length.
+- **Proof:** a session with the actions of the scripted T+6 case gives that case value for value; its alarm list equals the true crossings of its journal (`tests/test_exercise_live.py`).
+- **Not there:** faceplates for single loops (the trainee cannot take a controller to manual), malfunctions other than a burner trip, alarm acknowledgement, a link to a control system.
+
 ## 10. Limitations and known issues
 
 | ID | Issue | Effect |
@@ -741,7 +763,7 @@ The audit `docs/QA_AUDIT_2026-12-11.md` lists the findings and the order of work
 | All six pads in well-pair detail | Run time of 54 pairs, to be measured | Medium |
 | Start-up and shutdown from cold | Cold-start data and a start-up model for the OTSG coils | Large |
 | Relief and flare loads | Relief valve sizing data | Medium |
-| Operator-training use (faceplates, malfunction library) | A front end; one exercise without a front end exists (section 9.1) | Large |
+| Operator-training use (faceplates, malfunction library) | One exercise has a front end (section 9.2). Still needed: loop faceplates with manual mode, more malfunctions, the other scenarios | Large |
 | OPC UA server | Owner decision | Medium |
 
 ### 12.5 Revision history

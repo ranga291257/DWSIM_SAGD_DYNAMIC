@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCN-101 exercise</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+  --border: rgba(11,11,11,0.10); --series: #257de0; --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  --wash: rgba(11,11,11,0.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --border: rgba(255,255,255,0.10); --series: #338ced; --wash: rgba(255,255,255,0.07);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+h1 { font-size: 16px; margin: 0; }
+h2 { font-size: 13px; margin: 0 0 8px; color: var(--ink2); font-weight: 600; }
+#clock { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 92px; }
+#runstate { color: var(--ink2); }
+#msg { flex: 1 1 100%; color: var(--ink2); min-height: 20px; }
+#msg.refused { color: var(--critical); }
+main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 12px; padding: 12px 16px; }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+button, select, input { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 5px 10px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { background: var(--wash); }
+button:disabled { opacity: 0.4; cursor: default; }
+button.primary { background: var(--series); border-color: var(--series); color: #ffffff; }
+input[type=number] { width: 72px; }
+label { color: var(--ink2); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chart { position: relative; margin-bottom: 10px; }
+.chart .title { display: flex; justify-content: space-between; align-items: baseline; }
+.chart .title b { font-weight: 600; }
+.chart .title span { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+canvas { width: 100%; height: 150px; display: block; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 12px; display: none; z-index: 9; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+.units { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 700px) { .units { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.unit { border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+.unit b { display: block; }
+.unit .st { font-size: 12px; font-weight: 600; margin: 2px 0 6px; }
+.unit dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 0 6px; font-size: 12px; }
+.unit dt { color: var(--ink2); }
+.unit dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.unit .btns { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.unit .btns button { padding: 3px 6px; font-size: 12px; }
+.unit .note { font-size: 11px; color: var(--ink2); margin-top: 4px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { text-align: left; color: var(--ink2); font-weight: 600; padding: 3px 6px; border-bottom: 1px solid var(--axis); }
+td { padding: 3px 6px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+tr.active td:first-child { border-left: 3px solid var(--critical); }
+tr.cleared td { color: var(--ink2); }
+.scroll { max-height: 300px; overflow: auto; }
+.foot { color: var(--ink2); font-size: 12px; padding: 0 16px 16px; }
+body.trainee .instr { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SCN-101 exercise: OTSG trip</h1>
+  <span id="clock">0:00</span><span id="runstate"></span>
+  <span class="row instr">
+    <button id="run" class="primary">Run</button>
+    <label>Speed <select id="speed"></select></label>
+    <button id="replay" title="Back to the moment of the trip">Replay from trip</button>
+    <button id="restart" title="Back to normal operation at the start">Restart</button>
+    <button id="save">Save state</button>
+    <select id="snaps" title="Saved states"></select><button id="restore">Restore</button>
+    <button id="debrief">Debrief</button>
+  </span>
+  <div id="msg"></div>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <div class="chart"><div class="title"><b>Steam header pressure PIC-5601, kPag</b><span id="v0"></span></div><canvas id="c0"></canvas></div>
+      <div class="chart"><div class="title"><b>Pad steam flow FI-5602, t/h</b><span id="v1"></span></div><canvas id="c1"></canvas></div>
+      <div class="chart"><div class="title"><b>Firing demand of the running OTSGs, % of design</b><span id="v2"></span></div><canvas id="c2"></canvas></div>
+      <div class="chart"><div class="title"><b>Flash drum level LIC-5702, %</b><span id="v3"></span></div><canvas id="c3"></canvas></div>
+    </div>
+    <div class="card"><h2>Steam generators</h2><div class="units" id="units"></div></div>
+  </section>
+  <section>
+    <div class="card">
+      <h2>Pad steam set points (all six pads)</h2>
+      <div class="row">
+        <label>Target <input id="pct" type="number" min="50" max="100" step="1" value="100"> %</label>
+        <label>Ramp <input id="mins" type="number" min="0" max="60" step="1" value="10"> min</label>
+        <button id="pad" class="primary">Apply</button>
+      </div>
+      <p id="padnow" style="margin:8px 0 0;color:var(--ink2)"></p>
+      <div class="row" style="margin-top:8px"><span id="xv"></span><button id="xvreset">Reset XV-5783</button></div>
+    </div>
+    <div class="card"><h2 id="alarmhead">Alarms</h2><div class="scroll"><table><thead><tr><th>State</th><th>On</th><th>Tag</th><th>Limit</th><th>Now</th></tr></thead><tbody id="alarms"></tbody></table></div></div>
+    <div class="card"><h2>Events</h2><div class="scroll"><table><thead><tr><th>Time</th><th>Where</th><th>What</th></tr></thead><tbody id="events"></tbody></table></div></div>
+  </section>
+</main>
+<p class="foot">Values are model values without instrument noise. Alarms are true limit crossings. No low-pressure protection is modelled.
+Debrief writes the full series, journal and historian sample as CSV and Parquet to out/exercise_live/.</p>
+<div id="tip"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const setHTML = (id, h) => { const e = $(id); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } };   // no rebuild under the mouse
+if (new URLSearchParams(location.search).get("role") === "trainee") document.body.classList.add("trainee");
+let epoch = -1, rows = [], S = null, hoverT = null, busy = false;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = (v, d = 0) => v.toLocaleString("en-CA", {minimumFractionDigits: d, maximumFractionDigits: d});
+const STATE = {RUNNING: ["--good", "●"], FIRING: ["--warning", "▲"], PURGE: ["--serious", "◆"], TRIPPED: ["--critical", "■"]};
+
+async function send(cmd, extra) {
+  const r = await fetch("/cmd", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(Object.assign({cmd}, extra || {}))});
+  showMsg((await r.json()).msg);
+  poll();
+}
+function showMsg(m) { $("msg").textContent = m || ""; $("msg").className = (m || "").startsWith("Refused") ? "refused" : ""; }
+
+// x in minutes: from the trip once there is one, else from the start
+const xOf = t => (t - (S.t0 === null ? 0 : S.t0)) / 60;
+function nice(lo, hi, n) {
+  const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p, out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(v);
+  return out;
+}
+// series: [{col, step}] ; refs: [{y, label, status}]
+const CHARTS = [
+  {id: "c0", v: "v0", d: 0, series: [{col: 1}], refs: s => [{y: s.ref.P_sp, label: "set point"}, {y: s.ref.P_L, label: "L alarm", status: true}]},
+  {id: "c1", v: "v1", d: 0, series: [{col: 3, ref: true, label: "set point"}, {col: 2}], refs: () => []},
+  {id: "c2", v: "v2", d: 1, series: [{col: 4}], refs: s => [{y: s.ref.turnup, label: "turn-up limit"}]},
+  {id: "c3", v: "v3", d: 1, series: [{col: 5}], refs: s => [{y: s.ref.fd_trip, label: "trip", status: true}].concat(s.ref.fd_H ? [{y: s.ref.fd_H, label: "H alarm", status: true}] : [])},
+];
+function draw(ch) {
+  const cv = $(ch.id), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  if (!rows.length) return;
+  const L = 52, R = 78, T = 6, B = 20, refs = ch.refs(S);
+  let lo = Infinity, hi = -Infinity;
+  for (const r of rows) for (const s of ch.series) { lo = Math.min(lo, r[s.col]); hi = Math.max(hi, r[s.col]); }
+  for (const r of refs) { lo = Math.min(lo, r.y); hi = Math.max(hi, r.y); }
+  const pad = Math.max((hi - lo) * 0.08, Math.abs(hi) * 0.002, 0.5);
+  lo -= pad; hi += pad;
+  const x0 = xOf(rows[0][0]), x1 = Math.max(xOf(rows[rows.length - 1][0]), x0 + 10);
+  const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = y => T + (hi - y) / (hi - lo) * (H - T - B);
+  ch.geom = {X, x0, x1, L, R, W};
+  g.font = "11px system-ui, sans-serif";
+  g.lineWidth = 1;
+  g.fillStyle = css("--ink2");
+  g.textAlign = "right"; g.textBaseline = "middle";
+  for (const v of nice(lo, hi, 4)) {
+    g.strokeStyle = css("--grid"); g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke();
+    g.fillText(fmt(v), L - 6, Y(v));
+  }
+  g.textAlign = "center"; g.textBaseline = "top";
+  for (const v of nice(x0, x1, 8)) g.fillText(S.t0 === null ? fmt(v) : v > 0 ? "T+" + fmt(v) : v < 0 ? "T\u2212" + fmt(-v) : "T0", X(v), H - B + 5);
+  g.strokeStyle = css("--axis"); g.beginPath(); g.moveTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
+  g.textAlign = "left"; g.textBaseline = "middle";
+  for (const r of refs) {
+    g.strokeStyle = css(r.status ? "--critical" : "--ink2"); g.setLineDash([4, 4]);
+    g.beginPath(); g.moveTo(L, Y(r.y)); g.lineTo(W - R, Y(r.y)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = css("--ink2"); g.fillText(r.label, W - R + 6, Y(r.y));
+  }
+  for (const s of ch.series) {
+    g.strokeStyle = css(s.ref ? "--ink2" : "--series"); g.lineWidth = s.ref ? 1 : 2; g.setLineDash(s.ref ? [4, 4] : []);
+    g.lineJoin = "round"; g.beginPath();
+    rows.forEach((r, k) => k ? g.lineTo(X(xOf(r[0])), Y(r[s.col])) : g.moveTo(X(xOf(r[0])), Y(r[s.col])));
+    g.stroke(); g.setLineDash([]);
+    if (s.label) { g.fillStyle = css("--ink2"); g.fillText(s.label, W - R + 6, Y(rows[rows.length - 1][s.col]) - 8); }
+  }
+  if (hoverT !== null && hoverT >= x0 && hoverT <= x1) {
+    g.strokeStyle = css("--axis"); g.lineWidth = 1; g.beginPath(); g.moveTo(X(hoverT), T); g.lineTo(X(hoverT), H - B); g.stroke();
+    const r = rowAt(hoverT), s = ch.series[ch.series.length - 1];
+    g.fillStyle = css("--series"); g.beginPath(); g.arc(X(xOf(r[0])), Y(r[s.col]), 4, 0, 7); g.fill();
+    g.strokeStyle = css("--surface"); g.lineWidth = 2; g.stroke();
+  }
+}
+function rowAt(x) {
+  let a = 0, b = rows.length - 1;
+  while (b - a > 1) { const m = (a + b) >> 1; if (xOf(rows[m][0]) < x) a = m; else b = m; }
+  return Math.abs(xOf(rows[a][0]) - x) < Math.abs(xOf(rows[b][0]) - x) ? rows[a] : rows[b];
+}
+for (const ch of CHARTS) {
+  const cv = $(ch.id);
+  cv.addEventListener("mousemove", e => {
+    if (!ch.geom || !rows.length) return;
+    const b = cv.getBoundingClientRect(), g = ch.geom, x = g.x0 + (e.clientX - b.left - g.L) / (g.W - g.L - g.R) * (g.x1 - g.x0);
+    hoverT = Math.min(g.x1, Math.max(g.x0, x));
+    const r = rowAt(hoverT), tip = $("tip"), t = xOf(r[0]);
+    tip.innerHTML = "<b>" + (S.t0 === null ? "" : "T" + (t >= 0 ? "+" : "−")) + fmt(Math.abs(t), 1) + " min</b><br>" +
+      "Header " + fmt(r[1]) + " kPag<br>Pad steam " + fmt(r[2]) + " t/h (set point " + fmt(r[3]) + ")<br>Firing demand " + fmt(r[4], 1) + " %<br>Drum level " + fmt(r[5], 1) + " %";
+    tip.style.display = "block";
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - 230) + "px"; tip.style.top = (e.clientY + 14) + "px";
+    CHARTS.forEach(draw);
+  });
+  cv.addEventListener("mouseleave", () => { hoverT = null; $("tip").style.display = "none"; CHARTS.forEach(draw); });
+}
+
+function render() {
+  $("clock").textContent = S.clock;
+  $("runstate").textContent = S.running ? "running x" + S.speed : "paused";
+  $("run").textContent = S.running ? "Pause" : "Run";
+  if (!$("speed").options.length) for (const v of S.speeds) $("speed").add(new Option("x" + v, v));
+  if (document.activeElement !== $("speed")) $("speed").value = S.speed;
+  const names = S.snaps.join("|");
+  if ($("snaps").dataset.k !== names) { $("snaps").dataset.k = names; $("snaps").innerHTML = ""; for (const n of S.snaps) $("snaps").add(new Option(n, n)); }
+  $("replay").disabled = S.t0 === null;
+  $("v0").textContent = fmt(S.now.P_hdr); $("v1").textContent = fmt(S.now.pad_th); $("v2").textContent = fmt(S.now.dem, 1); $("v3").textContent = fmt(S.now.lvl_fd, 1);
+  CHARTS.forEach(draw);
+  $("padnow").textContent = "Now " + fmt(S.pad_pct, 1) + " % of normal" + (Math.abs(S.pad_pct - S.pad_target) > 0.01 ? ", moving to " + fmt(S.pad_target) + " %" : "");
+  $("xv").textContent = "Blowdown inlet XV-5783: " + (S.xv_open ? "open" : "CLOSED by SIF-5781");
+  $("xvreset").disabled = S.xv_open;
+  setHTML("units", S.units.map(u => {
+    const [c, icon] = STATE[u.state] || ["--ink2", "●"];
+    const b = [];
+    if (u.state === "TRIPPED") {
+      b.push(`<button data-c="cooling" data-u="${u.n}" ${u.full_cooling ? "disabled" : ""}>Full cooling flow</button>`);
+      b.push(`<button data-c="purge" data-u="${u.n}">Purge</button>`);
+    }
+    if (u.state === "PURGE") b.push(`<button data-c="light" data-u="${u.n}" ${u.waiting ? "disabled" : ""}>Light off</button>`);
+    if (u.state === "RUNNING" || u.state === "FIRING") b.push(`<button class="instr" data-c="trip" data-u="${u.n}">Trip (instructor)</button>`);
+    const note = u.waiting ? "Light-off waits: " + u.waiting : u.override ? "SIF-5" + u.n + "86 start-up override on" : "";
+    return `<div class="unit"><b>OTSG-${u.n}</b><div class="st"><span style="color:${css(c)}">${icon}</span> ${u.state}</div>
+      <dl><dt>Steam</dt><dd>${fmt(u.steam_th)} t/h</dd><dt>Pass flow</dt><dd>${fmt(u.pass_th, 1)} t/h</dd>
+      <dt>Quality</dt><dd>${fmt(u.quality, 1)} %</dd><dt>Sep. level</dt><dd>${fmt(u.level)} %</dd><dt>Fuel</dt><dd>${fmt(u.fuel)} Sm³/h</dd></dl>
+      <div class="btns">${b.join("")}</div><div class="note">${note}</div></div>`;
+  }).join(""));
+  $("alarmhead").textContent = "Alarms: " + S.n_active + " active";
+  setHTML("alarms", S.alarms.map(a => `<tr class="${a.active ? "active" : "cleared"}"><td>${a.active ? "▲ ACTIVE" : "returned " + a.rtn}</td>
+    <td>${a.on}</td><td>${a.tag}</td><td>${a.kind} ${fmt(a.limit, a.limit % 1 ? 1 : 0)} ${a.unit}</td><td>${fmt(a.value, Math.abs(a.value) < 100 ? 1 : 0)}</td></tr>`).join("") ||
+    '<tr><td colspan="5" style="color:var(--ink2)">none</td></tr>');
+  setHTML("events", S.events.map(e => `<tr><td>${e.t}</td><td>${e.unit}</td><td>${e.text}</td></tr>`).join("") ||
+    '<tr><td colspan="3" style="color:var(--ink2)">none</td></tr>');
+}
+async function poll() {
+  if (busy) return;
+  busy = true;
+  try {
+    const s = await (await fetch(`/state?since=${rows.length}&epoch=${epoch}`)).json();
+    if (s.epoch !== epoch || s.since === 0) { rows = []; epoch = s.epoch; }
+    rows = rows.concat(s.rows);
+    const first = S === null;
+    S = s;
+    if (first) showMsg(s.msg);
+    render();
+  } catch (e) { showMsg("Refused: no answer from the simulator (" + e.message + ")"); }
+  busy = false;
+}
+$("run").onclick = () => send(S && S.running ? "pause" : "run");
+$("speed").onchange = e => send("speed", {speed: +e.target.value});
+$("replay").onclick = () => send("replay");
+$("restart").onclick = () => send("restart");
+$("save").onclick = () => send("save");
+$("restore").onclick = () => send("restore", {name: $("snaps").value});
+$("debrief").onclick = () => send("debrief");
+$("pad").onclick = () => send("pad", {pct: +$("pct").value, minutes: +$("mins").value});
+$("xvreset").onclick = () => send("xv_reset");
+$("units").addEventListener("click", e => { const b = e.target.closest("button"); if (b) send(b.dataset.c, {unit: +b.dataset.u}); });
+window.addEventListener("resize", () => CHARTS.forEach(draw));
+setInterval(poll, 500);
+poll();
+</script>
+</body>
+</html>

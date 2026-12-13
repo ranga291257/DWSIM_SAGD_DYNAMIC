@@ -95,6 +95,12 @@ def action_text(a):
         return f"OTSG-{a['unit'] + 1} burner trip"
     if a["kind"] == "cooling_back":
         return f"OTSG-{a['unit'] + 1} pass flow back to {P['bfw_cooling'] * 38.2:.0f} t/h per pass"
+    if a["kind"] == "purge":                                        # purge, light_off and xv_reset: pf/exercise_live.py only
+        return f"OTSG-{a['unit'] + 1} purge started"
+    if a["kind"] == "light_off":
+        return f"OTSG-{a['unit'] + 1} light-off requested, ramp {a['minutes']:g} min"
+    if a["kind"] == "xv_reset":
+        return "XV-5783 reset"
     return f"Pad steam set points to {a['factor'] * 100:.0f} % of normal over {a['minutes']:g} min"
 
 
@@ -405,11 +411,12 @@ def journal(name, df, applied, log, loops, ctx):
     for a in applied:
         kind = "disturbance" if a["kind"] == "trip" else "action start"
         steam = a["kind"] == "pad_steam"
-        add(a["t_applied"], kind, tag="HDR-5601" if steam else "H-5301",
+        add(a["t_applied"], kind, tag="HDR-5601" if steam else f"H-5{a['unit'] + 1}01" if "unit" in a else "V-5701",
             value=100 * a["factor"] if steam else None, unit="% target" if steam else "", actor=a["actor"],
             trigger=a["trigger"], status="applied", text=action_text(a), action=a["id"], key=("act", a["id"]))
         if a["kind"] == "pad_steam":
-            done = np.flatnonzero((ts > a["t_applied"]) & (np.abs(factor - a["factor"]) < 1e-9))
+            nxt = min((b["t_applied"] for b in applied if b["kind"] == "pad_steam" and b["t_applied"] > a["t_applied"]), default=np.inf)
+            done = np.flatnonzero((ts > a["t_applied"]) & (ts <= nxt) & (np.abs(factor - a["factor"]) < 1e-9))   # a later action ends this one
             if done.size:
                 add(ts[done[0]], "action end", tag="HDR-5601", value=100 * factor[done[0]], unit="%", actor=a["actor"], trigger="ramp complete",
                     status="complete", text=f"Pad steam set points at {100 * factor[done[0]]:.0f} %", action=a["id"], cause=("act", a["id"]))
