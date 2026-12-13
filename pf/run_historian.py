@@ -20,7 +20,7 @@ Usage: python pf/run_historian.py [--days N] [--trial]      (--trial: 2 days wit
        python pf/run_historian.py --serial                  (one piece on one core; the reference for the parallel run)
 
 Parallel pieces (D-70). Loading IC-NORMAL makes the plant independent of everything before it, so the period is cut at
-the loads and the pieces run side by side, one core each. A cut is never inside a placement, and each piece runs on the
+the loads and the pieces run side by side, one thread each. A cut is never inside a placement, and each piece runs on the
 calendar clock: it starts on the second the piece before it ends. The joined files are identical to those of --serial.
 
 Time step (D-71). The plant is stepped every 1 s from each IC-NORMAL load until FINE_S after the end of its placement,
@@ -344,7 +344,7 @@ def run_pieces(plan, resumed=False):
     if n == 1:
         run_piece(plan, 0)
     else:
-        with ProcessPoolExecutor(max_workers=min(n, max(1, (os.cpu_count() or 2) // 2))) as ex:      # physical cores
+        with ProcessPoolExecutor(max_workers=min(n, os.cpu_count() or 2)) as ex:                # every thread: no piece waits
             for f in as_completed([ex.submit(run_piece, plan, k) for k in order]):
                 print(f"piece {f.result() + 1}/{n} finished, {(time.time() - t_wall) / 60:.1f} min wall", flush=True)
     join(plan, time.time() - t_wall, resumed)
