@@ -1,6 +1,6 @@
 """Rebuild every git-ignored output and rerun every check, in dependency order.
 Usage: python tools/regenerate_all.py [--serial] [--historian] [--snapshot TAG]
-       (about 2 minutes; --historian adds Phase 7: the 120-day run, historian build, gate and comparison, about 70 minutes)
+       (about 2 minutes; --historian adds Phase 7: the 120-day run, historian build, gate and comparison, about 15 minutes)
        --snapshot TAG copies the reports (REPORTS) to evidence/TAG/ after the rebuild, with SNAPSHOT.md (commit, date,
        step results). The reports in out/ are not tracked (audit C2: every rebuild changes their timings); the
        evidence of a phase or audit step is its snapshot folder, committed with the tag.
@@ -43,7 +43,7 @@ STAGES = [
         ("known findings in decision log", ["pf/known_findings.py"]),
     ],
 ]
-HISTORIAN = [                                  # Phase 7, with --historian: about 70 min, set by the 120-day run
+HISTORIAN = [                                  # Phase 7, with --historian: about 15 min, set by the 120-day run (nine parallel pieces, D-70)
     [("120-day historian run", ["pf/run_historian.py"])],
     [("historian build", ["pf/build_historian.py"])],
     [("Phase 7 gate", ["pf/test_phase7.py"]), ("scripted against computed", ["pf/compare_scripted.py"])],

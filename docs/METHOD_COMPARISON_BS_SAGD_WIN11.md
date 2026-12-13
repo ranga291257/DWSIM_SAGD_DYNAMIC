@@ -29,7 +29,7 @@ loops with limits and cascades (for example TDIC to ESP speed), with burner mana
 Only the initiating event of each scenario and the operator actions (alarm-anchored hooks) are imposed; how far
 and how fast each tag moves, which alarms fire and how the plant recovers are results. 391 points (219 loops) are
 computed; the other points of the 1,789 are copied from the scripted historian (Phase 7). The 120-day run takes
-about 34 s per simulated day on one core (about 68 min).
+about 28 s per simulated day on one core (56 min), or 12 min in nine parallel pieces cut at the scenario resets (D-70).
 
 ## 2. Point by point
 
@@ -44,7 +44,7 @@ about 34 s per simulated day on one core (about 68 min).
 | 7 | Trips and equipment states | Scripted events (TRIP, EQUIPMENT_STATE), with their effect on tags written as steps | The SIF and burner logic trip on the simulated values; their effect follows from the model | **This project** |
 | 8 | Delivering the workbook's expected alarms | All of them, by construction | Not all: F-7 (SCN-102 TI-1354 H missed by 3.8 % of scale), F-10 (SCN-103 LIC-2202A H missed, extra AI-2308A H), F-13 (SCN-106, none of 7 alarms; the coolers cannot freeze as specified) | **BS_SAGD_WIN11** when the deliverable must match the workbook story. **This project** when the question is whether the story can happen: these three findings are things the workbook owner needs to know (for example the 227 °C ESP winding normal is 2 °C above the fluid and looks like a placeholder) |
 | 9 | Repeated copies of a scenario | Same alarm times at every copy (gate H4) | Copies differ, because the plant state differs (drift, ambient, inventories) at each placement; Phase 7 gate H4 fails and is audit step 5 | Depends on the use. Identical copies make a tidy answer key; differing copies are what a real plant does |
-| 10 | Speed | About 2 min, 16 workers. A tag's trajectory does not depend on any other tag, so tags compute in parallel | About 68 min, one core. A time-stepped coupled model must run in order; only separate scenario runs can be parallel | **BS_SAGD_WIN11** |
+| 10 | Speed | About 2 min, 16 workers. A tag's trajectory does not depend on any other tag, so tags compute in parallel | About 12 min on 8 cores (56 min on one). A time-stepped coupled model must run in order; the run is cut only where the plant is reset to the stored steady state, 2 h before each scenario | **BS_SAGD_WIN11** |
 | 11 | Coverage | All 1,789 points | 391 computed points; the rest copied from the scripted historian | **BS_SAGD_WIN11** |
 | 12 | Adding or changing a scenario | Rows in the workbook and the scenario generator page; gates G1 to G4 check it before any build. No code | An initiating event and hooks in code; sometimes new model detail (SCN-106 would need a maldistributed cooler bundle) | **BS_SAGD_WIN11** |
 | 13 | Traceability | Every value traces to workbook rows (normal, DOE difference, θ, τ, noise) | Traces through the FDS, assumptions register, hand checks and decision log; a value is the result of many parameters | **BS_SAGD_WIN11** |

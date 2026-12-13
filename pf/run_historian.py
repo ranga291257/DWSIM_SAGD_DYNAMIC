@@ -16,22 +16,31 @@ Phase 6 coupled runs (out/phase6_scn10x.csv) and the SCN-105 run. Where the mode
 Output: out/work/hist_raw/<YYYY-MM-DD>.parquet (every recorded column every 5 s, float32), out/work/hist_raw/events_model.csv
 (equipment states, trips and operator actions from the model), out/work/hist_raw/run.json (placements, leads, timing).
 Usage: python pf/run_historian.py [--days N] [--trial]      (--trial: 2 days with the eight placements 5 h apart)
-       python pf/run_historian.py --resume                  (continue a stopped run from its last finished day)
+       python pf/run_historian.py --resume                  (continue a stopped run from the last finished day of each piece)
+       python pf/run_historian.py --serial                  (one piece on one core; the reference for the parallel run)
 
-Resume. At the end of every simulated day the whole run state (plant, placements and their hook state, event log,
-recording clock) is pickled to out/work/hist_raw/checkpoint.pkl, after that day's parquet file is written. --resume
-loads it, removes any parquet file of a later (unfinished) day, and continues; the result is byte-identical to an
-uninterrupted run. The steam equation model (SteamSim.m) is not pickled: it holds local functions and never changes
-during a run, so it is rebuilt from the workbook. A fresh start (no --resume) deletes the old files and checkpoint.
+Parallel pieces (D-70). Loading IC-NORMAL makes the plant independent of everything before it, so the period is cut at
+the loads and the pieces run side by side, one core each. A cut is never inside a placement, and each piece runs on the
+calendar clock: it starts on the second the piece before it ends. The joined files are identical to those of --serial.
+
+Resume. At the end of every simulated day the state of a piece (plant, placements and their hook state, event log,
+recording clock) is pickled to out/work/hist_raw/parts/<piece>/checkpoint.pkl, after that day's parquet file is written.
+--resume loads it, removes any parquet file of a later (unfinished) day, and continues; pieces already finished are kept.
+The result is byte-identical to an uninterrupted run. The steam equation model (SteamSim.m) is not pickled: it holds
+local functions and never changes during a run, so it is rebuilt from the workbook. A fresh start deletes the old files.
 """
 import json
+import math
 import os
 import pickle
+import shutil
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -44,7 +53,7 @@ import pf.run_scn105_106 as s56  # noqa: E402
 import pf.ic_normal as icn  # noqa: E402
 
 RAW = ROOT / "out" / "work" / "hist_raw"
-CHECKPOINT = RAW / "checkpoint.pkl"
+PARTS = RAW / "parts"                  # one folder per piece while the run is going on
 EVERY = 5.0
 IC_LEAD_S = 2 * 3600.0                 # load IC-NORMAL this long before each initiating event (outside every window)
 LENGTH_H = {"SCN-101": 4, "SCN-102": 6, "SCN-103": 8, "SCN-104": 8, "SCN-105": 4, "SCN-106": 6}
@@ -210,29 +219,40 @@ class Ambient:
 
 
 def save_checkpoint(state):
-    """Pickle the run state without the steam equation model; write to a temporary file, then rename."""
-    p = state["p"]
+    """Pickle the piece's state without the steam equation model; write to a temporary file, then rename."""
+    p, f = state["p"], state["dir"] / "checkpoint.pkl"
     m, p.steam.m = p.steam.m, None
     try:
-        tmp = CHECKPOINT.with_suffix(".tmp")
+        tmp = f.with_suffix(".tmp")
         tmp.write_bytes(pickle.dumps(state, protocol=pickle.HIGHEST_PROTOCOL))
-        os.replace(tmp, CHECKPOINT)
+        os.replace(tmp, f)
     finally:
         p.steam.m = m
 
 
-def load_checkpoint():
-    state = pickle.loads(CHECKPOINT.read_bytes())
+def load_checkpoint(folder):
+    state = pickle.loads((folder / "checkpoint.pkl").read_bytes())
     state["p"].steam.m = CoupledPlant(ambient=state["ambient"], drift=True).steam.m     # static: rebuilt from the workbook
     return state
 
 
-def main(days=None, trial=False, resume=False):
+def cuts(pls, t_total):
+    """Times (whole seconds) at which the run can be cut: every IC-NORMAL load that no running placement blocks."""
+    out = []
+    for q in pls:
+        t = float(math.ceil(q["t_start"] - IC_LEAD_S - 1e-9))
+        if 0 < t < t_total and not any(math.ceil(o["t_start"] - 1e-9) < t <= math.ceil(o["t_end"] - 1e-9) for o in pls if o is not q):
+            out.append(t)
+    return sorted(set(out))
+
+
+def main(days=None, trial=False, resume=False, serial=False):
+    plan_file = PARTS / "plan.pkl"
     if resume:
-        if not CHECKPOINT.exists():
-            print(f"no checkpoint in {CHECKPOINT.relative_to(ROOT)}: start a new run without --resume")
+        if not plan_file.exists():
+            print(f"no unfinished run in {PARTS.relative_to(ROOT)}: start a new run without --resume")
             return 1
-        return run(load_checkpoint())
+        return run_pieces(pickle.loads(plan_file.read_bytes()), resumed=True)
     rs, sched, scen, win = settings()
     start = datetime.fromisoformat(str(rs["start_mst"]))
     days = days or (2 if trial else int(rs["days"]))
@@ -250,39 +270,108 @@ def main(days=None, trial=False, resume=False):
     t_total = days * 86400.0
     pls = [q for q in pls if q["t_start"] < t_total]
     RAW.mkdir(parents=True, exist_ok=True)
-    for f in list(RAW.glob("*.parquet")) + [CHECKPOINT]:
+    for f in [*RAW.glob("*.parquet"), RAW / "events_model.csv", RAW / "run.json"]:
         f.unlink(missing_ok=True)
+    shutil.rmtree(PARTS, ignore_errors=True)
     if not icn.IC_FILE.exists() and icn.main():
         print("IC-NORMAL is not a steady state: see out/ic_normal.md")
         return 1
     ic = icn.IC_FILE.read_bytes()
-    ambient = Ambient(pls)
+    edges = [0.0, *([] if serial else cuts(pls, t_total)), t_total]
+    plan = dict(start=start, days=days, trial=trial, ld=ld, ic=ic, pls=pls, pieces=list(zip(edges, edges[1:], strict=False)))
+    PARTS.mkdir(parents=True)
+    plan_file.write_bytes(pickle.dumps(plan))
+    return run_pieces(plan)
+
+
+def run_pieces(plan, resumed=False):
+    """Run the pieces of the plan side by side, the longest first, then join them."""
+    t_wall, n = time.time(), len(plan["pieces"])
+    order = sorted(range(n), key=lambda k: plan["pieces"][k][0] - plan["pieces"][k][1])
+    for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ.setdefault(v, "1")                                          # read by the workers when they start
+    if n == 1:
+        run_piece(plan, 0)
+    else:
+        with ProcessPoolExecutor(max_workers=min(n, max(1, (os.cpu_count() or 2) // 2))) as ex:      # physical cores
+            for f in as_completed([ex.submit(run_piece, plan, k) for k in order]):
+                print(f"piece {f.result() + 1}/{n} finished, {(time.time() - t_wall) / 60:.1f} min wall", flush=True)
+    join(plan, time.time() - t_wall, resumed)
+    return 0
+
+
+def run_piece(plan, k):
+    """Piece k: from its first second to the first second of the next piece. Returns k."""
+    t_a, t_b = plan["pieces"][k]
+    folder = PARTS / f"{k:02d}"
+    if (folder / "done.pkl").exists():
+        return k
+    if (folder / "checkpoint.pkl").exists():
+        run(load_checkpoint(folder))
+        return k
+    folder.mkdir(exist_ok=True)
+    ambient = Ambient(plan["pls"])                                             # every placement: the weather is that of the date
     p = CoupledPlant(ambient=ambient, drift=True)
-    icn.load(p, ic)                                                            # the run starts at normal too
+    p.t = t_a
+    icn.load(p, plan["ic"])                                                    # the run starts at normal too
+    if p.field.drift_on:                                                       # the drift goes on where the piece before left it
+        p.field.rng.standard_normal(int(t_a))
     icn.settle_weather(p)
     p.wac = {"C": WacBed(x0=0.0), "D": WacBed(x0=0.0)}
     p.wac["D"].in_service = False
-    log = []
+    log, pls = [], [dict(q) for q in plan["pls"] if t_a <= q["t_start"] < t_b]
     for q in pls:
         q["st"] = {"log": log}
-    return run(dict(p=p, ambient=ambient, pls=pls, active=[], log=log, day=0, nxt=0.0, wall_before=0.0,
-                    n_state=list(p.steam.state), tripped=[w.tripped for w in p.field.wells],
-                    start=start, days=days, trial=trial, ld=ld, ic=ic))
+    run(dict(p=p, ambient=ambient, pls=pls, active=[], log=log, day=int(t_a // 86400), nxt=math.ceil(t_a / EVERY) * EVERY, wall_before=0.0,
+             n_state=list(p.steam.state), tripped=[w.tripped for w in p.field.wells], at_load={},
+             start=plan["start"], days=plan["days"], t_end=t_b, piece=k, dir=folder, ic=plan["ic"]))
+    return k
+
+
+def join(plan, wall_s, resumed):
+    """Put the pieces together: one parquet file per day, one event list, run.json. Stops if the recorded time has a gap."""
+    start, n = plan["start"], len(plan["pieces"])
+    done = [pickle.loads((PARTS / f"{k:02d}" / "done.pkl").read_bytes()) for k in range(n)]
+    nxt = 0.0
+    for d in range(plan["days"]):
+        name = f"{(start + timedelta(days=d)).date().isoformat()}.parquet"
+        df = pd.concat([pd.read_parquet(f) for f in (PARTS / f"{k:02d}" / name for k in range(n)) if f.exists()], ignore_index=True)
+        if not np.array_equal(df["t_s"].to_numpy(), nxt + EVERY * np.arange(int(86400 / EVERY))):
+            raise RuntimeError(f"{name}: recorded time is not continuous")
+        nxt += 86400.0
+        df.to_parquet(RAW / name, index=False)
+    pd.DataFrame([e for s in done for e in s["log"]],
+                 columns=["t_s", "Asset", "Event type", "State/Action", "Source"]).to_csv(RAW / "events_model.csv", index=False)
+    pls = []
+    for k, s in enumerate(done):
+        for q in s["pls"]:
+            if q["pid"] in s["at_load"]:                                       # signals that moved most at the load
+                before, after = s["at_load"][q["pid"]]
+                if q["ic_load"]["t_s"] == plan["pieces"][k][0] and k:
+                    before = done[k - 1]["last"]                               # the plant the piece before ended with
+                mv = sorted(((abs(after[c] - v) / max(abs(v), 1.0), c, v, after[c]) for c, v in before.items()
+                             if c != "t_s" and isinstance(v, (int, float))), reverse=True)
+                q["ic_load"]["largest"] = [(c, round(float(a), 4), round(float(b), 4)) for _, c, a, b in mv[:5]]
+            pls.append({c: v for c, v in q.items() if c not in ("st", "done")})
+    meta = dict(start_mst=start.isoformat(), days=plan["days"], trial=plan["trial"], every_s=EVERY, wall_s=wall_s, resumed=resumed,
+                pieces=[dict(t_start=a, t_end=b, wall_s=round(s["wall_s"], 1)) for (a, b), s in zip(plan["pieces"], done, strict=True)],
+                placements=pls, leads=plan["ld"])
+    (RAW / "run.json").write_text(json.dumps(meta, indent=1, default=str), encoding="utf-8")
+    shutil.rmtree(PARTS)
+    print(f"historian run: {plan['days']} days, {len(pls)} placements, {n} pieces, {wall_s / 60:.1f} min wall")
 
 
 def run(S):
-    """The day loop. S holds everything that changes during the run, so it can be checkpointed and resumed."""
+    """The day loop of one piece. S holds everything that changes, so it can be checkpointed and resumed."""
     p, ambient, pls, active, log = S["p"], S["ambient"], S["pls"], S["active"], S["log"]
-    start, days, trial, ld = S["start"], S["days"], S["trial"], S["ld"]
+    start, days, out = S["start"], S["days"], S["dir"]
     n_state, tripped = S["n_state"], S["tripped"]
     day, nxt = S["day"], S["nxt"]
-    t_total = days * 86400.0
-    for f in RAW.glob("*.parquet"):                                            # a later day was cut short: redo it
+    t_total = S["t_end"]
+    for f in out.glob("*.parquet"):                                            # a later day was cut short: redo it
         if f.stem > (start + timedelta(days=day - 1)).date().isoformat():
             f.unlink()
-    if day:
-        print(f"resuming at day {day + 1}/{days} (t = {p.t:.0f} s)", flush=True)
-    rows, t_wall, day0 = [], time.time(), day
+    rows, t_wall = [], time.time()
 
     def record():
         p.record()
@@ -294,7 +383,7 @@ def run(S):
     def flush(d):
         df = pd.DataFrame(rows).astype("float32")
         df["t_s"] = [r["t_s"] for r in rows]                                  # keep time exact
-        df.to_parquet(RAW / f"{(start + timedelta(days=d)).date().isoformat()}.parquet", index=False)
+        df.to_parquet(out / f"{(start + timedelta(days=d)).date().isoformat()}.parquet", index=False)
         rows.clear()
 
     def load_ic(q):
@@ -302,9 +391,8 @@ def run(S):
         icn.load(p, S["ic"])
         settle_s = icn.settle_weather(p)
         p.record(); after = p.rows.pop()
-        mv = sorted(((abs(after[k] - v) / max(abs(v), 1.0), k, v, after[k]) for k, v in before.items()
-                     if k != "t_s" and isinstance(v, (int, float))), reverse=True)
-        q["ic_load"] = dict(t_s=p.t, glycol_settle_s=settle_s, largest=[(k, round(float(a), 4), round(float(b), 4)) for _, k, a, b in mv[:5]])
+        q["ic_load"] = dict(t_s=p.t, glycol_settle_s=settle_s)
+        S["at_load"][q["pid"]] = (before, after)
         n_state[:] = list(p.steam.state)                                       # a load is not a plant event
         tripped[:] = [w.tripped for w in p.field.wells]
 
@@ -342,19 +430,15 @@ def run(S):
             S.update(day=day, nxt=nxt, wall_before=S["wall_before"] + time.time() - t_wall)
             t_wall = time.time()
             save_checkpoint(S)
-            el = S["wall_before"]
-            print(f"day {day}/{days} done, {el/60:.1f} min wall, {el/day:.0f} s per day", flush=True)
+            print(f"piece {S['piece'] + 1}: day {day}/{days} done, {S['wall_before'] / 60:.1f} min wall", flush=True)
     if rows:
         flush(day)
-    pd.DataFrame(log, columns=["t_s", "Asset", "Event type", "State/Action", "Source"]).to_csv(RAW / "events_model.csv", index=False)
-    meta = dict(start_mst=start.isoformat(), days=days, trial=trial, every_s=EVERY, wall_s=S["wall_before"] + time.time() - t_wall,
-                resumed_at_day=day0 or None,
-                placements=[{k: v for k, v in q.items() if k not in ("st", "done")} for q in pls], leads=ld)
-    (RAW / "run.json").write_text(json.dumps(meta, indent=1, default=str), encoding="utf-8")
-    print(f"historian run: {days} days, {len(pls)} placements, {meta['wall_s']/60:.1f} min wall")
-    return 0
+    p.record()
+    tmp = out / "done.tmp"
+    tmp.write_bytes(pickle.dumps(dict(log=log, pls=pls, at_load=S["at_load"], last=p.rows.pop(), wall_s=S["wall_before"] + time.time() - t_wall)))
+    os.replace(tmp, out / "done.pkl")
 
 
 if __name__ == "__main__":
     d = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else None
-    sys.exit(main(d, "--trial" in sys.argv, "--resume" in sys.argv))
+    sys.exit(main(d, "--trial" in sys.argv, "--resume" in sys.argv, "--serial" in sys.argv))
